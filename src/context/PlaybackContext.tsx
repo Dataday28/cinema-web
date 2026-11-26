@@ -4,6 +4,7 @@ import {
     type ReactNode,
 } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useMediaDetails } from './MediaDetailsContext';
 
 interface PlaybackContextValue {
     play: (
@@ -16,10 +17,13 @@ const PlaybackContext = createContext<PlaybackContextValue | undefined>(undefine
 
 export function PlaybackProvider({children}: {children: ReactNode;}) {
     const navigate = useNavigate();
+    const { closeMediaDetails } = useMediaDetails();
 
     const play = (
         itemId: string
     ) => {
+        // El modal de detalles es estado global: cerrarlo antes de entrar al reproductor.
+        closeMediaDetails();
         navigate(`/watch/${encodeURIComponent(itemId)}`);
     };
 

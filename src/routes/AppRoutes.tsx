@@ -62,15 +62,11 @@ export function AppRoutes() {
             <Route element={<RequireAuthentication />}>
                 <Route element={<AppLayout />}>
                     <Route index element={<Home />} />
-                    <Route path="watch/:itemId" element={<WatchRoute />} />
-                </Route>
-            </Route>
-
-            <Route element={<RequireAuthentication />}>
-                <Route element={<AppLayout />}>
-                    <Route index element={<Home />} />
                     <Route path="/settings" element={<Settings />} />
                 </Route>
+
+                {/* El reproductor va fuera de AppLayout: sin Navbar ni modal de detalles encima. */}
+                <Route path="watch/:itemId" element={<WatchRoute />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

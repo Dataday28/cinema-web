@@ -13,15 +13,15 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <PlaybackProvider>
-          <MediaDetailsProvider>
+        <MediaDetailsProvider>
+          <PlaybackProvider>
             <NavigationModeProvider>
               <PreviewSettingsProvider>
                 <App />
               </PreviewSettingsProvider>
             </NavigationModeProvider>
-          </MediaDetailsProvider>
-        </PlaybackProvider>
+          </PlaybackProvider>
+        </MediaDetailsProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
