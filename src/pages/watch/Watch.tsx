@@ -7,12 +7,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { getPlaybackSession, getSubtitleBlobUrl } from '../../services/jellyfin/playback';
 import type { PlaybackSession } from '../../types/playback';
-import { ticksToSeconds, secondsToTicks } from '../../utils/time';
-import {
-    reportPlaybackStart,
-    reportPlaybackProgress,
-    reportPlaybackStopped,
-} from '../../services/jellyfin/playback';
+import { ticksToSeconds } from '../../utils/time';
+import { usePlaybackReporting } from '../../hooks/player/usePlaybackReporting';
 import Hls from 'hls.js';
 import { PlayerControls } from '../../components/player/PlayerControls';
 import { useNavigate } from 'react-router-dom';
@@ -37,8 +33,6 @@ export function Watch({
     const [playback, setPlayback] = useState<PlaybackSession | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const hasReportedStart = useRef(false);
-    const hasReportedStop = useRef(false);
     const [selectedAudioStreamIndex, setSelectedAudioStreamIndex] = useState<number | undefined>(undefined);
     const pendingSeekRef = useRef<number | null>(null);
     const [selectedSubtitleStreamIndex, setSelectedSubtitleStreamIndex] = useState<number | undefined>(undefined);
@@ -119,6 +113,34 @@ export function Watch({
 
     const navigate =
         useNavigate();
+
+    const {
+        reportStart,
+        reportPause,
+        reportStopped,
+    } = usePlaybackReporting({
+        videoRef,
+        playback,
+        session,
+    });
+
+    /**
+     * Salir del reproductor: reporta Stopped (sin bloquear la navegación)
+     * y vuelve a la pantalla anterior; si no hay historial dentro de la app
+     * (enlace directo a /watch), vuelve al inicio.
+     */
+    const handleClose = useCallback(() => {
+        void reportStopped();
+
+        const historyIndex =
+            (window.history.state as { idx?: number } | null)?.idx ?? 0;
+
+        if (historyIndex > 0) {
+            navigate(-1);
+        } else {
+            onClose();
+        }
+    }, [navigate, onClose, reportStopped]);
 
     const [
         playerMenuOpen,
@@ -681,59 +703,6 @@ export function Watch({
 
     useEffect(() => {
 
-        if (
-            !playback ||
-            !session
-        ) {
-            return;
-        }
-
-        const interval = window.setInterval(async () => {
-            const video = videoRef.current;
-
-            if (
-                !video ||
-                video.paused ||
-                video.ended
-            ) {
-                return;
-            }
-
-            try {
-
-                await reportPlaybackProgress({
-                    accessToken: session.accessToken,
-                    itemId: playback.itemId,
-                    mediaSourceId: playback.mediaSourceId,
-                    playSessionId: playback.playSessionId,
-                    positionTicks: secondsToTicks(video.currentTime),
-                    isPaused: false,
-                    method: playback.method,
-                });
-
-            } catch (error) {
-                console.error('Error reportando progreso:', error);
-            }
-        },
-            10_000
-        );
-
-        return () => {
-            window.clearInterval(
-                interval
-            );
-        };
-
-    }, [playback, session]);
-
-    useEffect(() => {
-        hasReportedStart.current = false;
-        hasReportedStop.current = false;
-
-    }, [itemId]);
-
-    useEffect(() => {
-
         const video = videoRef.current;
 
         if (!video || !playback) {
@@ -993,6 +962,16 @@ export function Watch({
                 case 'F':
                     void handleFullscreen();
                     break;
+
+                // El menú de pistas intercepta Escape antes (fase de captura),
+                // así que aquí solo llega cuando no hay menú abierto.
+                case 'Escape':
+                    if (event.defaultPrevented) {
+                        return;
+                    }
+                    event.preventDefault();
+                    handleClose();
+                    return;
             }
 
             showControls();
@@ -1011,6 +990,7 @@ export function Watch({
         };
     }, [
         isPlaying,
+        handleClose,
     ]);
 
     useEffect(() => {
@@ -1174,103 +1154,18 @@ export function Watch({
         itemId
     ]);
 
-    const handlePlay = async () => {
+    const handlePlay = () => {
         setIsPlaying(true);
-        const video = videoRef.current;
-
-        if (
-            !video ||
-            !playback ||
-            !session ||
-            hasReportedStart.current
-        ) {
-            return;
-        }
-
-        hasReportedStart.current = true;
-
-        try {
-
-            await reportPlaybackStart({
-                accessToken: session.accessToken,
-                itemId: playback.itemId,
-                mediaSourceId: playback.mediaSourceId,
-                playSessionId: playback.playSessionId,
-                positionTicks: secondsToTicks(video.currentTime),
-                method: playback.method,
-            });
-
-        } catch (error) {
-            console.error('Error reportando inicio:', error);
-        }
+        void reportStart();
     };
 
-    const handlePause = async () => {
+    const handlePause = () => {
         setIsPlaying(false);
-        const video = videoRef.current;
-
-        if (
-            !video ||
-            !playback ||
-            !session ||
-            video.ended
-        ) {
-            return;
-        }
-
-        try {
-            await reportPlaybackProgress({
-                accessToken: session.accessToken,
-                itemId: playback.itemId,
-                mediaSourceId: playback.mediaSourceId,
-                playSessionId: playback.playSessionId,
-                positionTicks: secondsToTicks(video.currentTime),
-                isPaused: true,
-                method: playback.method,
-            });
-        } catch (error) {
-            console.error('Error reportando pausa:', error);
-        }
+        void reportPause();
     };
-
-    const stopPlayback = async () => {
-
-        const video = videoRef.current;
-
-        if (
-            !video ||
-            !playback ||
-            !session ||
-            hasReportedStop.current
-        ) {
-            return;
-        }
-
-        hasReportedStop.current = true;
-
-        try {
-
-            await reportPlaybackStopped({
-                accessToken: session.accessToken,
-                itemId: playback.itemId,
-                mediaSourceId: playback.mediaSourceId,
-                playSessionId: playback.playSessionId,
-                positionTicks: secondsToTicks(video.currentTime),
-                method: playback.method,
-            });
-
-        } catch (error) {
-            console.error('Error reportando parada:', error);
-        }
-    };
-
-    // const handleClose = async () => {
-    //     await stopPlayback();
-    //     onClose();
-    // };
 
     const handleEnded = async () => {
-        await stopPlayback();
+        await reportStopped();
         onClose();
     };
 
@@ -1348,7 +1243,7 @@ export function Watch({
                 </p>
 
                 <button
-                    onClick={onClose}
+                    onClick={handleClose}
                     className="
                         rounded-md
                         bg-white
@@ -1534,9 +1429,7 @@ export function Watch({
                     visible={
                         controlsVisible
                     }
-                    onBack={() =>
-                        navigate(-1)
-                    }
+                    onBack={handleClose}
                 />
             </div>
 

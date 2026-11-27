@@ -3,6 +3,8 @@ import PlayIcon from '../../assets/play.svg';
 import PlusIcon from '../../assets/plus.png';
 import HeartIcon from '../../assets/heart.png';
 import { usePlayback } from '../../context/PlaybackContext';
+import { usePlayTarget } from '../../hooks/usePlayTarget';
+import { getPlayLabel } from '../../services/jellyfin/playTarget';
 
 interface MediaDetailsHeroProps {
     item: MediaDetailsData;
@@ -30,7 +32,17 @@ function formatRuntime(minutes: number) {
 export function MediaDetailsHero({
     item,
 }: MediaDetailsHeroProps) {
-    const { play } = usePlayback();
+    const { play, playItem, resolvingItemId } = usePlayback();
+    const playTarget = usePlayTarget(item);
+    const isResolving = resolvingItemId === item.id;
+
+    const handlePlay = () => {
+        if (playTarget) {
+            play(playTarget.itemId);
+        } else {
+            void playItem(item);
+        }
+    };
 
     return (
         <>
@@ -83,7 +95,9 @@ export function MediaDetailsHero({
 
                     <div className="flex gap-3 flrx-wrap items-center">
                         <button
-                            onClick={() => play(item.id)}
+                            onClick={handlePlay}
+                            disabled={isResolving}
+                            aria-busy={isResolving}
                             className="
                                 rounded-md
                                 bg-white
@@ -93,11 +107,25 @@ export function MediaDetailsHero({
                                 transition
                                 hover:bg-gray-200
                                 cursor-pointer
+                                disabled:cursor-wait
+                                disabled:opacity-70
                             "
                         >
-                            <img src={PlayIcon} alt="Reproducir" className="mr-2 inline h-4.5 w-4.5" />
-                            Reproducir
+                            <img src={PlayIcon} alt="" className="mr-2 inline h-4.5 w-4.5" />
+                            {getPlayLabel(playTarget)}
                         </button>
+
+                        {playTarget?.progress !== undefined && playTarget.progress > 0 && (
+                            <div
+                                className="h-1 w-24 overflow-hidden rounded bg-white/30"
+                                aria-label={`Visto ${playTarget.progress}%`}
+                            >
+                                <div
+                                    className="h-full bg-red-600"
+                                    style={{ width: `${playTarget.progress}%` }}
+                                />
+                            </div>
+                        )}
 
                         <button
                             className="

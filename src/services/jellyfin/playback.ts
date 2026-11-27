@@ -446,6 +446,44 @@ export async function reportPlaybackStopped({
     });
 }
 
+/**
+ * Igual que reportPlaybackStopped, pero pensado para `pagehide`
+ * (cerrar pestaña/recargar). Axios no puede sobrevivir a la descarga de la
+ * página; `fetch` con `keepalive` sí. Best-effort: no se espera respuesta.
+ */
+export function reportPlaybackStoppedOnUnload({
+    accessToken,
+    itemId,
+    mediaSourceId,
+    playSessionId,
+    positionTicks,
+}: PlaybackReport): void {
+
+    const api =
+        createJellyfinApi(accessToken);
+
+    try {
+        void fetch(`${api.basePath}/Sessions/Playing/Stopped`, {
+            method: 'POST',
+            keepalive: true,
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: api.authorizationHeader,
+            },
+            body: JSON.stringify({
+                ItemId: itemId,
+                MediaSourceId: mediaSourceId,
+                PlaySessionId: playSessionId,
+                PositionTicks: positionTicks,
+            }),
+        }).catch(() => {
+            // La página se está cerrando: no hay nada útil que hacer con el error.
+        });
+    } catch {
+        // Algunos navegadores lanzan de forma síncrona si se excede el límite de keepalive.
+    }
+}
+
 function resolvePlayback(
     itemId: string,
     mediaSource: MediaSourceInfo,

@@ -118,7 +118,26 @@ export function MediaDetails() {
                     </p>
                 )}
 
-                <MediaDetailsHero item={item ? item : selectedItem} />
+                <MediaDetailsHero
+                    item={
+                        item
+                            ? {
+                                ...item,
+                                // Abierto desde un episodio (p. ej. "Continuar viendo"):
+                                // `details` es la serie, pero Play debe ir a ese episodio.
+                                ...(selectedItem.episodeId
+                                    ? {
+                                        episodeId: selectedItem.episodeId,
+                                        seasonNumber: selectedItem.seasonNumber,
+                                        episodeNumber: selectedItem.episodeNumber,
+                                        progress: selectedItem.progress,
+                                        type: selectedItem.type,
+                                    }
+                                    : {}),
+                            }
+                            : selectedItem
+                    }
+                />
 
                 {(selectedItem.type === 'series' || selectedItem.type === 'episode') && (
                     <SeriesDetails series={selectedItem} />

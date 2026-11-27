@@ -29,6 +29,14 @@ export interface MediaItem {
 
     progress?: number;
 
+    /**
+     * Solo para type === 'episode': `id` apunta a la serie (ver mappers.ts),
+     * así que aquí se conserva el id real del episodio y su numeración.
+     */
+    episodeId?: string;
+    seasonNumber?: number;
+    episodeNumber?: number;
+
     genres?: string[];
     cast?: Person[];
     director?: string;

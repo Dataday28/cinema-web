@@ -131,6 +131,14 @@ export function mapMediaItem(
 
         progress:
             calculateProgress(item),
+
+        ...(item.Type === 'Episode'
+            ? {
+                episodeId: item.Id,
+                seasonNumber: item.ParentIndexNumber ?? undefined,
+                episodeNumber: item.IndexNumber ?? undefined,
+            }
+            : {}),
     };
 }
 

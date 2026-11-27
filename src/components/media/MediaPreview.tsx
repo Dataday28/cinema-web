@@ -72,7 +72,7 @@ export function MediaPreview({
 }: MediaPreviewProps) {
 
     const { openMediaDetails } = useMediaDetails();
-    const { play } = usePlayback();
+    const { playItem } = usePlayback();
     const [isExpanded, setIsExpanded] = useState(false);
 
     const { session } = useAuth();
@@ -416,7 +416,7 @@ export function MediaPreview({
                             event.stopPropagation();
 
                             onDismiss?.();
-                            play(item.id);
+                            void playItem(item);
                         }}
                         className={`
                             flex h-10 w-10

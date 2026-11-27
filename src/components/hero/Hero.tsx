@@ -1,6 +1,7 @@
 import type { MediaItem } from '../../types/media';
 import PlayIcon from '../../assets/play.svg';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
+import { usePlayback } from '../../context/PlaybackContext';
 import { HeroBackground } from './HeroBackground';
 
 interface HeroProps {
@@ -16,6 +17,8 @@ function formatRuntime(minutes: number) {
 
 export function Hero({ item }: HeroProps) {
     const { openMediaDetails } = useMediaDetails();
+    const { playItem, resolvingItemId } = usePlayback();
+    const isResolving = resolvingItemId === item.id;
 
     return (
         <section
@@ -167,9 +170,14 @@ export function Hero({ item }: HeroProps) {
 
                 <div className="mt-6 flex gap-3">
 
-                    <button className="cursor-pointer rounded-3xl border-0 bg-white px-6 py-4 text-base font-semibold text-black hover:bg-white/90">
-                        <img src={PlayIcon} alt="Reproducir" className="mr-2 inline h-4.5 w-4.5" />
-                        Reproducir
+                    <button
+                        onClick={() => void playItem(item)}
+                        disabled={isResolving}
+                        aria-busy={isResolving}
+                        className="cursor-pointer rounded-3xl border-0 bg-white px-6 py-4 text-base font-semibold text-black hover:bg-white/90 disabled:cursor-wait disabled:opacity-70"
+                    >
+                        <img src={PlayIcon} alt="" className="mr-2 inline h-4.5 w-4.5" />
+                        {(item.progress ?? 0) > 0 ? 'Continuar' : 'Reproducir'}
                     </button>
 
                     <button 
