@@ -1,6 +1,7 @@
 import {
     useCallback,
     useEffect,
+    useEffectEvent,
     useRef,
     useState,
 } from 'react';
@@ -13,6 +14,7 @@ import Hls from 'hls.js';
 import { PlayerControls } from '../../components/player/PlayerControls';
 import { useNavigate } from 'react-router-dom';
 import { PlayerHeader } from '../../components/player/PlayerHeader';
+import { PlayerStatusScreen } from '../../components/player/PlayerStatusScreen';
 import type { SubtitleSize } from '../../types/media';
 import { SubtitleOverlay } from '../../components/player/SubtitleOverlay';
 import { PlayerFeedback, type PlayerFeedbackType } from '../../components/player/PlayerFeedback';
@@ -21,6 +23,33 @@ import { getTrickplayTile } from '../../services/jellyfin/trickplay';
 interface WatchProps {
     itemId: string;
     onClose: () => void;
+}
+
+/** Reintentos automáticos de hls.js antes de mostrar el error al usuario. */
+const MAX_HLS_NETWORK_RETRIES = 3;
+const MAX_HLS_MEDIA_RETRIES = 2;
+
+let nativeHlsSupport: boolean | null = null;
+
+function canPlayNativeHls(): boolean {
+    nativeHlsSupport ??= document
+        .createElement('video')
+        .canPlayType('application/vnd.apple.mpegurl') !== '';
+
+    return nativeHlsSupport;
+}
+
+function getMediaErrorMessage(code: number): string {
+    switch (code) {
+        case MediaError.MEDIA_ERR_NETWORK:
+            return 'Se perdió la conexión con el servidor durante la reproducción.';
+        case MediaError.MEDIA_ERR_DECODE:
+            return 'El video no se pudo decodificar.';
+        case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
+            return 'Este navegador no puede reproducir este formato.';
+        default:
+            return 'Ocurrió un error durante la reproducción.';
+    }
 }
 
 export function Watch({
@@ -32,7 +61,12 @@ export function Watch({
     const videoRef = useRef<HTMLVideoElement>(null);
     const [playback, setPlayback] = useState<PlaybackSession | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    /** Error al obtener la sesión de reproducción del servidor. */
     const [error, setError] = useState<string | null>(null);
+    /** Error del propio video/HLS una vez cargada la sesión. */
+    const [playbackError, setPlaybackError] = useState<string | null>(null);
+    /** Incrementarlo vuelve a pedir la sesión al servidor (Reintentar). */
+    const [reloadToken, setReloadToken] = useState(0);
     const [selectedAudioStreamIndex, setSelectedAudioStreamIndex] = useState<number | undefined>(undefined);
     const pendingSeekRef = useRef<number | null>(null);
     const [selectedSubtitleStreamIndex, setSelectedSubtitleStreamIndex] = useState<number | undefined>(undefined);
@@ -141,6 +175,34 @@ export function Watch({
             onClose();
         }
     }, [navigate, onClose, reportStopped]);
+
+    const formatError =
+        playback?.isHls && !Hls.isSupported() && !canPlayNativeHls()
+            ? 'Este navegador no puede reproducir este formato.'
+            : null;
+
+    const displayError =
+        error ?? playbackError ?? formatError;
+
+    /**
+     * Pide una sesión nueva al servidor y retoma desde la posición actual.
+     * El hook de reportes cierra la PlaySession anterior al cambiar `playback`.
+     */
+    const retryPlayback = () => {
+        const video = videoRef.current;
+
+        if (
+            video &&
+            Number.isFinite(video.currentTime) &&
+            video.currentTime > 0
+        ) {
+            pendingSeekRef.current = video.currentTime;
+        }
+
+        setError(null);
+        setPlaybackError(null);
+        setReloadToken((token) => token + 1);
+    };
 
     const [
         playerMenuOpen,
@@ -673,6 +735,7 @@ export function Watch({
 
                 if (!cancelled) {
                     setPlayback(result);
+                    setPlaybackError(null);
                 }
 
             } catch (error) {
@@ -699,7 +762,7 @@ export function Watch({
             cancelled = true;
         };
 
-    }, [itemId, session, selectedAudioStreamIndex]);
+    }, [itemId, session, selectedAudioStreamIndex, reloadToken]);
 
     useEffect(() => {
 
@@ -710,6 +773,15 @@ export function Watch({
         }
 
         let hls: Hls | null = null;
+        let networkRetries = 0;
+        let mediaRetries = 0;
+
+        const failPlayback = (message: string) => {
+            hls?.destroy();
+            hls = null;
+            setIsBuffering(false);
+            setPlaybackError(message);
+        };
 
         if (playback.isHls) {
 
@@ -718,6 +790,11 @@ export function Watch({
                 hls = new Hls();
                 hls.loadSource(playback.streamUrl);
                 hls.attachMedia(video);
+
+                // Un fragmento cargado bien significa que la red se recuperó.
+                hls.on(Hls.Events.FRAG_LOADED, () => {
+                    networkRetries = 0;
+                });
 
                 hls.on(
                     Hls.Events.MANIFEST_PARSED,
@@ -757,21 +834,42 @@ export function Watch({
 
                             case Hls.ErrorTypes.NETWORK_ERROR:
 
-                                console.warn(
-                                    'Intentando recuperar HLS por error de red'
-                                );
+                                if (networkRetries < MAX_HLS_NETWORK_RETRIES) {
+                                    networkRetries += 1;
 
-                                hls?.startLoad();
+                                    console.warn(
+                                        `Intentando recuperar HLS por error de red (${networkRetries}/${MAX_HLS_NETWORK_RETRIES})`
+                                    );
+
+                                    hls?.startLoad();
+                                } else {
+                                    failPlayback(
+                                        'Se perdió la conexión con el servidor durante la reproducción.'
+                                    );
+                                }
 
                                 break;
 
                             case Hls.ErrorTypes.MEDIA_ERROR:
 
-                                console.warn(
-                                    'Intentando recuperar HLS por error multimedia'
-                                );
+                                if (mediaRetries < MAX_HLS_MEDIA_RETRIES) {
+                                    console.warn(
+                                        'Intentando recuperar HLS por error multimedia'
+                                    );
 
-                                hls?.recoverMediaError();
+                                    // Segundo intento: cambiar el códec de audio suele resolver
+                                    // incompatibilidades del navegador.
+                                    if (mediaRetries > 0) {
+                                        hls?.swapAudioCodec();
+                                    }
+
+                                    mediaRetries += 1;
+                                    hls?.recoverMediaError();
+                                } else {
+                                    failPlayback(
+                                        'El video no se pudo decodificar.'
+                                    );
+                                }
 
                                 break;
 
@@ -781,7 +879,9 @@ export function Watch({
                                     'Error HLS no recuperable'
                                 );
 
-                                hls?.destroy();
+                                failPlayback(
+                                    'Ocurrió un error durante la reproducción.'
+                                );
 
                                 break;
                         }
@@ -800,9 +900,8 @@ export function Watch({
                 video.src =
                     playback.streamUrl;
 
-            } else {
-                console.error('Este navegador no soporta HLS');
             }
+            // Sin soporte HLS: `formatError` ya muestra el aviso en pantalla.
 
         } else {
             // Direct Play
@@ -925,18 +1024,32 @@ export function Watch({
         playback?.playSessionId,
     ]);
 
-    useEffect(() => {
-        const handleKeyDown = (
-            event: KeyboardEvent
-        ) => {
-            const video =
-                videoRef.current;
-
-            if (!video) {
+    // useEffectEvent: el listener se registra una vez, pero siempre ve el
+    // estado y los handlers del último render (isPlaying, playerMenuOpen…).
+    const onWindowKeyDown = useEffectEvent((
+        event: KeyboardEvent
+    ) => {
+        // El menú de pistas intercepta Escape antes (fase de captura),
+        // así que aquí solo llega cuando no hay menú abierto.
+        // Funciona también en las pantallas de carga y error.
+        if (event.key === 'Escape') {
+            if (event.defaultPrevented) {
                 return;
             }
+            event.preventDefault();
+            handleClose();
+            return;
+        }
 
-            switch (event.key) {
+        const video =
+            videoRef.current;
+
+        // Con un error en pantalla, Espacio/Enter deben activar sus botones.
+        if (!video || displayError) {
+            return;
+        }
+
+        switch (event.key) {
 
                 case ' ':
                     event.preventDefault();
@@ -962,20 +1075,15 @@ export function Watch({
                 case 'F':
                     void handleFullscreen();
                     break;
-
-                // El menú de pistas intercepta Escape antes (fase de captura),
-                // así que aquí solo llega cuando no hay menú abierto.
-                case 'Escape':
-                    if (event.defaultPrevented) {
-                        return;
-                    }
-                    event.preventDefault();
-                    handleClose();
-                    return;
             }
 
             showControls();
-        };
+    });
+
+    useEffect(() => {
+        const handleKeyDown = (
+            event: KeyboardEvent
+        ) => onWindowKeyDown(event);
 
         window.addEventListener(
             'keydown',
@@ -988,10 +1096,14 @@ export function Watch({
                 handleKeyDown
             );
         };
-    }, [
-        isPlaying,
-        handleClose,
-    ]);
+    }, []);
+
+    // Con un error en pantalla, no seguir reproduciendo por detrás.
+    useEffect(() => {
+        if (displayError) {
+            videoRef.current?.pause();
+        }
+    }, [displayError]);
 
     useEffect(() => {
         if (playerMenuOpen) {
@@ -1169,6 +1281,31 @@ export function Watch({
         onClose();
     };
 
+    const handleVideoError = () => {
+        const video = videoRef.current;
+        const mediaError = video?.error;
+
+        if (!video || !mediaError || !playback) {
+            return;
+        }
+
+        // hls.js gestiona (y reintenta) sus propios errores.
+        if (playback.isHls && Hls.isSupported()) {
+            return;
+        }
+
+        if (mediaError.code === MediaError.MEDIA_ERR_ABORTED) {
+            return;
+        }
+
+        console.error('Error del elemento video:', mediaError);
+
+        setIsBuffering(false);
+        setPlaybackError(
+            getMediaErrorMessage(mediaError.code)
+        );
+    };
+
     const handleAudioChange = (
         audioStreamIndex: number
     ) => {
@@ -1206,55 +1343,25 @@ export function Watch({
     };
     
 
-    if (isLoading && !playback) {
-        return (
-            <div
-                className="
-                    fixed inset-0 z-300
-                    flex
-                    items-center
-                    justify-center
-                    bg-black
-                    text-white
-                    "
-            >
-                Cargando reproducción...
-            </div>
-        );
-    }
-
-    if (error || !playback) {
-        return (
-            <div
-                className="
-                    fixed inset-0 z-300
-                    flex
-                    flex-col
-                    items-center
-                    justify-center
-                    gap-4
-                    bg-black
-                    text-white
-                    "
-            >
-                <p>
-                    {error ??
-                        'No hay fuente de reproducción.'}
-                </p>
-
-                <button
-                    onClick={handleClose}
-                    className="
-                        rounded-md
-                        bg-white
-                        px-5 py-2
-                        text-black
-                    "
-                >
-                    Volver
-                </button>
-            </div>
-        );
+    // Sin sesión todavía: pantallas completas. Con sesión, los errores se
+    // muestran encima del reproductor para no desmontar el <video>/hls.js.
+    if (!playback) {
+        return isLoading
+            ? (
+                <PlayerStatusScreen
+                    variant="loading"
+                    message="Cargando reproducción..."
+                    onBack={handleClose}
+                />
+            )
+            : (
+                <PlayerStatusScreen
+                    variant="error"
+                    message={error ?? 'No hay fuente de reproducción.'}
+                    onRetry={retryPlayback}
+                    onBack={handleClose}
+                />
+            );
     }
 
 
@@ -1284,7 +1391,17 @@ export function Watch({
             `}
         >
 
-            {isBuffering && (
+            {displayError && (
+                <PlayerStatusScreen
+                    variant="error"
+                    layout="overlay"
+                    message={displayError}
+                    onRetry={formatError ? undefined : retryPlayback}
+                    onBack={handleClose}
+                />
+            )}
+
+            {!displayError && (isBuffering || isLoading) && (
                 <div
                     className="
                         pointer-events-none
@@ -1324,6 +1441,7 @@ export function Watch({
                 onPlay={handlePlay}
                 onPause={handlePause}
                 onEnded={handleEnded}
+                onError={handleVideoError}
 
                 onTimeUpdate={
                     handleTimeUpdate
