@@ -1375,6 +1375,30 @@ export function Watch({
             return;
         }
 
+        // Accesibilidad (hallazgo 18): con el foco visible de teclado en un
+        // botón, Espacio activa ese botón (como en cualquier web). Tras un clic
+        // con el ratón no hay :focus-visible y Espacio sigue pausando.
+        const target =
+            event.target instanceof HTMLElement
+                ? event.target
+                : null;
+
+        if (
+            event.key === ' ' &&
+            target?.matches('button:focus-visible, a[href]:focus-visible')
+        ) {
+            return;
+        }
+
+        // En un deslizador (volumen, progreso) las flechas lo mueven a él.
+        if (
+            (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+            target?.matches('input[type="range"]')
+        ) {
+            showControls();
+            return;
+        }
+
         switch (event.key) {
 
                 case ' ':
