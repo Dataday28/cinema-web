@@ -1,0 +1,43 @@
+# Changelog
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según [SemVer](https://semver.org/lang/es/).
+
+## [1.0.0] — Primera versión estable para escritorio
+
+### Reproducción
+- Play unificado desde Hero, vista previa, detalles, episodios, "Continuar viendo", búsqueda y recomendaciones; las series reproducen el episodio pendiente (NextUp) o el siguiente correcto.
+- El modal de detalles ya no queda encima del reproductor; el reproductor tiene ruta propia sin barra de navegación.
+- Progreso fiable: inicio, progreso y fin se reportan al volver, con Escape, al cambiar de pista, al pasar de episodio y al cerrar la pestaña (mejor esfuerzo).
+- Siguiente episodio con tarjeta y cuenta atrás (en los créditos si hay marcadores), botón y tecla `N`; cruza temporadas y omite especiales; mantiene la pantalla completa.
+- Saltar intro y resumen con MediaSegments (tecla `S`).
+- Conversión automática en el servidor si el navegador no admite el formato.
+- Idioma de audio y subtítulos recordado por serie.
+- Recomendaciones al terminar una película.
+- Pantallas de carga y error con reintento; reintentos limitados de hls.js.
+
+### Biblioteca y descubrimiento
+- Fichas de detalle rediseñadas: abren en la temporada del episodio pendiente y lo resaltan; diálogo accesible con foco gestionado.
+- Películas y Series en cuadrícula con carga progresiva, filtros en la URL y carrusel de destacados.
+- Mi lista sincronizada con los favoritos de Jellyfin.
+- Búsqueda de películas, series y episodios.
+- Barra de navegación con rutas reales, sección activa, usuario y cierre de sesión.
+
+### Conexión y experiencia general
+- Selección de servidor con servidores recientes, sugerencias y dirección manual; sesión guardada por servidor.
+- Mensajes de error según la causa (sin conexión, tiempo de espera, sesión caducada…) y tiempo máximo de espera de 20 s.
+- Sesión caducada o revocada: vuelta al login con aviso y regreso a la página anterior.
+- Indicador de conexión con reintento automático y recarga de las páginas al recuperarse.
+- Footer, avisos globales, estados de carga/vacío/error y protección ante errores de interfaz.
+
+### Calidad
+- TypeScript estricto con comprobación de accesos a listas.
+- 63 pruebas automáticas (Vitest) de la lógica de reproducción, errores, servidores y pistas.
+- Checklist de regresión manual en `docs/regression-checklist.md`.
+- Lint sin problemas; dependencias sin vulnerabilidades conocidas.
+- Carga inicial reducida a menos de la mitad (el reproductor se descarga al usarlo).
+- Mejoras de accesibilidad con teclado en el reproductor.
+
+### Eliminado
+- Registros de depuración que mostraban datos de las peticiones en la consola.
+- Controles sin función (notificaciones, "Mi perfil", "Me gusta").
+- `.env` y volcados de datos fuera del repositorio (`.env.example` como plantilla).

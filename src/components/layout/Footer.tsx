@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useConnection } from '../../hooks/useConnection';
+import { APP_NAME, APP_VERSION } from '../../appInfo';
 
 const links = [
     { label: 'Inicio', href: '/' },
@@ -51,8 +52,8 @@ export function Footer() {
             </div>
 
             <p className="mt-6 text-xs text-white/35">
-                Cliente web personal para Jellyfin. Jellyfin es un proyecto de software libre;
-                este cliente no está afiliado al proyecto oficial.
+                {APP_NAME} {APP_VERSION} · Cliente web personal para Jellyfin. Jellyfin es un
+                proyecto de software libre; este cliente no está afiliado al proyecto oficial.
             </p>
         </footer>
     );

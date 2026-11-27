@@ -1,79 +1,80 @@
 # Jellyfin Cinema Web
 
-Cliente web para explorar y reproducir una biblioteca de películas y series alojada en Jellyfin. Construido con React, TypeScript y Vite, con una interfaz en español y un reproductor integrado.
+Cliente web para explorar y reproducir una biblioteca de películas y series alojada en Jellyfin. Construido con React, TypeScript y Vite, con una interfaz en español inspirada en las plataformas de streaming y un reproductor integrado.
 
+**Versión 1.0.0** — pensada para navegadores de escritorio. Los cambios de cada versión están en [CHANGELOG.md](./CHANGELOG.md).
 
 <!-- ![Vista de la aplicación](./demo.png) -->
 
 ## Funcionalidades
 
-- Inicio de sesión con un usuario de Jellyfin y persistencia de la sesión en el navegador.
-- Inicio con películas, series, contenido agregado recientemente y una sección para continuar viendo.
-- Fichas con imágenes, sinopsis y datos del contenido.
-- Navegación por temporadas y episodios.
-- Reproducción directa o mediante HLS, según Jellyfin y las capacidades del navegador.
-- Selección de pistas de audio y subtítulos, con ajuste del tamaño de los subtítulos.
-- Controles de reproducción, volumen, avance y retroceso, y pantalla completa.
-- Previsualizaciones en la barra de progreso cuando Jellyfin dispone de imágenes Trickplay.
-- Reporte de inicio, progreso y fin de reproducción al servidor.
+**Servidor y sesión**
+- Página de selección de servidor: servidores recientes con su estado, sugerencias automáticas y dirección manual (se prueban `http`/`https` y los puertos 8096/8920).
+- El último servidor y una sesión por servidor quedan guardados: no hay que volver a escribir la dirección ni iniciar sesión.
+- Sesión caducada o revocada: vuelve al login con aviso y, al entrar, a la misma página.
+- Indicador de conexión con el servidor, reintento automático y recarga de las páginas al recuperarse.
+
+**Biblioteca y descubrimiento**
+- Inicio con carrusel de destacados, continuar viendo, agregados recientemente, películas, series y filas por género.
+- Películas y Series en cuadrícula con carga progresiva y filtros por género, orden y estado (visto/no visto), conservados en la URL.
+- Vista previa al pasar el ratón con tráiler de YouTube, preferencias de autoplay, sonido, retardo e idioma.
+- Fichas de detalle con temporadas y episodios, que abren en el episodio pendiente.
+- **Mi lista**, sincronizada con los favoritos de Jellyfin.
+- Búsqueda de películas, series y episodios desde la barra de navegación.
+
+**Reproducción**
+- Reproducción directa o HLS, con conversión automática en el servidor si el navegador no admite el formato.
+- Reanudación, reporte de progreso a Jellyfin y siguiente episodio con cuenta atrás (también entre temporadas).
+- Saltar intro y resumen con los marcadores de Jellyfin (por ejemplo, del plugin Intro Skipper).
+- Pistas de audio y subtítulos, con el idioma elegido recordado por serie.
+- Miniaturas en la barra de progreso (Trickplay), recomendaciones al terminar una película y pantallas de error con reintento.
+
+**Calidad**
+- Navegación completa con teclado, foco visible y respeto a `prefers-reduced-motion`.
+- Avisos globales, estados de carga/vacío/error y protección ante errores de interfaz.
 
 ## Tecnologías
 
 | Tecnología | Uso |
 | --- | --- |
-| React 19 y TypeScript | Interfaz y tipado |
+| React 19 y TypeScript 6 | Interfaz y tipado estricto |
 | Vite 8 | Desarrollo y compilación |
 | Tailwind CSS 4 | Estilos |
 | React Router 7 | Navegación y rutas protegidas |
-| Jellyfin SDK | Autenticación, biblioteca y reproducción |
+| Jellyfin SDK | Autenticación, biblioteca, reproducción y descubrimiento de servidores |
 | hls.js | Reproducción de streams HLS |
 | Lucide React | Iconos |
-| ESLint | Análisis estático del código |
-
-Las dependencias se encuentran en [package.json](./package.json); `package-lock.json` registra las versiones resueltas.
+| Vitest | Pruebas automáticas (solo desarrollo) |
+| ESLint | Análisis estático |
 
 ## Requisitos
 
-- Node.js **20.19 o superior dentro de la rama 20**, o **22.12 o superior**, según el requisito de Vite instalado.
+- Node.js **20.19 o superior dentro de la rama 20**, o **22.12 o superior**.
 - npm.
-- Un servidor Jellyfin accesible desde el navegador, con bibliotecas configuradas y una cuenta con permiso de reproducción.
+- Un servidor Jellyfin accesible desde el navegador, con una cuenta con permiso de reproducción.
 
-El proyecto contiene el frontend. El servidor Jellyfin se instala y administra por separado.
+El proyecto contiene solo el frontend; Jellyfin se instala y administra por separado.
 
-## Instalación y configuración
+## Instalación
 
-1. Clona el repositorio y entra en su carpeta. Sustituye `TU_USUARIO` por el propietario del repositorio; el comando asume el nombre sugerido:
+```bash
+npm ci
+npm run dev
+```
 
-   ```bash
-   git clone https://github.com/TU_USUARIO/jellyfin-cinema-web.git
-   cd jellyfin-cinema-web
-   ```
+Abre la URL que indique Vite: la primera vez aparece la página **Conectar a un servidor**. Elige tu servidor o escribe su dirección (`192.168.1.10`, `mi-servidor:8096`, `https://jellyfin.ejemplo.com`…) e inicia sesión.
 
-2. Instala las dependencias del archivo de bloqueo:
+### Configuración opcional
 
-   ```bash
-   npm ci
-   ```
+Puedes crear un `.env` (o `.env.local`) a partir de [.env.example](./.env.example):
 
-3. Crea un archivo **`.env.local`** en la raíz, junto a `package.json`:
+```dotenv
+VITE_JELLYFIN_URL=http://192.168.1.10:8096
+```
 
-   ```dotenv
-   VITE_JELLYFIN_URL=http://localhost:8096
-   ```
+No es obligatoria: si se define, esa dirección se ofrece como sugerencia en la página de servidores. Ambos archivos están excluidos de Git. Las variables `VITE_` forman parte del frontend compilado: no coloques contraseñas ni tokens en ellas.
 
-   Reemplaza la dirección por la URL base de tu servidor Jellyfin. `localhost` sirve si el servidor está en el mismo equipo que el navegador; para otro equipo, usa su dirección de red o dominio. Si Jellyfin se publica bajo una subruta, inclúyela en la URL base.
-
-   Esta variable es obligatoria. También puede leerse desde `.env`; si ya existe, revisa su configuración. `.env.local` está excluido de Git por la regla `*.local` del proyecto. Las variables con prefijo `VITE_` forman parte del frontend compilado: no coloques contraseñas ni tokens en ellas.
-
-4. Inicia el servidor de desarrollo:
-
-   ```bash
-   npm run dev
-   ```
-
-5. Abre la URL que indique Vite en la terminal e inicia sesión con tus credenciales de Jellyfin.
-
-Después de cambiar la variable de entorno, reinicia Vite. Para una publicación, vuelve a compilar.
+> El navegador no puede detectar servidores en la red local como las apps nativas de Jellyfin (usan UDP). Las sugerencias prueban direcciones probables: la del `.env`, el mismo equipo que sirve la web y `localhost`.
 
 ## Comandos
 
@@ -81,53 +82,61 @@ Después de cambiar la variable de entorno, reinicia Vite. Para una publicación
 | --- | --- |
 | `npm ci` | Instala las dependencias a partir de `package-lock.json` |
 | `npm run dev` | Inicia Vite en modo desarrollo |
-| `npm run build` | Comprueba TypeScript y genera la aplicación en `dist/` |
-| `npm run preview` | Sirve localmente la compilación para revisarla |
+| `npm test` | Ejecuta las pruebas automáticas (Vitest) |
+| `npm run test:watch` | Pruebas en modo vigilancia |
 | `npm run lint` | Ejecuta ESLint |
+| `npm run build` | Comprueba TypeScript y genera la aplicación en `dist/` |
+| `npm run preview` | Sirve localmente la compilación |
 
-Actualmente no hay un comando de pruebas automatizadas definido en `package.json`.
+Antes de publicar una versión, repasa la [checklist de regresión manual](./docs/regression-checklist.md).
 
-## Uso y rutas
+## Rutas
 
 | Ruta | Pantalla |
 | --- | --- |
+| `/servidor` | Selección de servidor |
 | `/login` | Inicio de sesión |
-| `/` | Biblioteca principal |
-| `/peliculas` | Películas |
-| `/series` | Series |
-| `/watch/:itemId` | Reproductor del elemento seleccionado |
+| `/` | Inicio |
+| `/peliculas` | Películas (`?genero=&orden=&estado=`) |
+| `/series` | Series (mismos filtros) |
+| `/mi-lista` | Mi lista (favoritos) |
+| `/buscar?q=` | Resultados de búsqueda |
+| `/settings` | Configuración de vistas previas |
+| `/watch/:itemId` | Reproductor |
 
-Las pantallas de biblioteca y reproducción requieren una sesión. Las rutas desconocidas redirigen al inicio.
+Sin servidor configurado todo lleva a `/servidor`; sin sesión, a `/login`. Las rutas desconocidas redirigen al inicio.
 
-Durante la reproducción puedes usar estos atajos:
+## Atajos del reproductor
 
 | Tecla | Acción |
 | --- | --- |
-| Espacio | Reproducir o pausar |
-| Flecha izquierda | Retroceder 10 segundos |
-| Flecha derecha | Avanzar 10 segundos |
+| Espacio | Reproducir o pausar (activa el botón enfocado si navegas con teclado) |
+| ← / → | Retroceder / avanzar 10 segundos |
 | `M` | Activar o desactivar el sonido |
-| `F` | Alternar pantalla completa |
+| `F` | Pantalla completa |
+| `N` | Siguiente episodio |
+| `S` | Saltar intro o resumen |
+| Escape | Volver |
 
 ## Estructura del proyecto
 
 ```text
 public/                  Recursos estáticos
+docs/                    Checklist de regresión manual
 src/
-  assets/                Imágenes y recursos de la interfaz
-  components/            Navegación, catálogo, detalles y reproductor
-  context/               Estado de autenticación, detalles y reproducción
-  hooks/                 Carga de datos del inicio, series y fichas
-  pages/                 Inicio, login, películas, series y reproducción
+  assets/                Iconos de la interfaz
+  components/            Navegación, catálogo, detalles, reproductor y avisos (feedback/)
+  context/               Sesión, conexión, favoritos, detalles, reproducción y preferencias
+  hooks/                 Carga de datos, reproductor (hooks/player/) y utilidades de React
+  pages/                 Inicio, biblioteca, búsqueda, Mi lista, servidor, login y reproductor
   routes/                Rutas y protección de acceso
-  services/jellyfin/     Cliente SDK, autenticación, biblioteca, imágenes y streaming
+  services/jellyfin/     Cliente SDK, servidores, sesión, biblioteca, búsqueda, reproducción y errores
   types/                 Tipos de contenido y reproducción
-  utils/                 Utilidades de tiempo
-  App.tsx                Componente raíz
-  main.tsx               Inicialización y proveedores de contexto
+  utils/                 Lógica pura (tiempos, pistas, tráileres, navegación con teclado…)
+  appInfo.ts             Nombre y versión de la aplicación
 ```
 
-La interfaz obtiene los datos mediante los servicios de Jellyfin. Los contextos mantienen la sesión y el estado de la aplicación; el reproductor solicita la información de streaming y reporta el progreso al servidor.
+Las pruebas (`*.test.ts`) viven junto al código que prueban.
 
 ## Compilación y publicación
 
@@ -136,26 +145,25 @@ npm run build
 npm run preview
 ```
 
-Publica el contenido de `dist/` en un alojamiento de archivos estáticos. Configura el servidor para devolver `index.html` en las rutas de la aplicación, como `/series` o `/watch/:itemId`, ya que se utiliza `BrowserRouter`.
+Publica el contenido de `dist/` en un alojamiento de archivos estáticos y configúralo para devolver `index.html` en las rutas de la aplicación (se usa `BrowserRouter`).
 
-La URL de Jellyfin se incorpora durante la compilación y debe ser accesible desde los equipos que visiten la aplicación. Si el frontend se sirve mediante HTTPS, utiliza también HTTPS para Jellyfin para evitar bloqueos por contenido mixto. Si los orígenes son diferentes, revisa la configuración de acceso entre orígenes del servidor o proxy.
+El servidor Jellyfin debe ser accesible desde los equipos que usen la aplicación. Si la web se sirve por HTTPS, Jellyfin también debe usar HTTPS (el navegador bloquea el contenido mixto). Si los orígenes son distintos, revisa la configuración de acceso entre orígenes (CORS) del servidor o del proxy.
 
-## Estado actual y limitaciones
+## Limitaciones conocidas
 
-- El buscador, las notificaciones y el botón de perfil de la barra de navegación aún no tienen acciones implementadas.
-- El enlace **Mi lista** aparece en la navegación, pero no tiene una pantalla propia. El enlace **Inicio** apunta a `/inicio`, que redirige a `/` mediante la ruta de respaldo.
-- Las consultas de biblioteca limitan películas y series a 50 elementos por categoría, y las secciones de continuar viendo y recientes a 20; no hay paginación implementada.
-- La compatibilidad de vídeo, audio y subtítulos depende del navegador, del archivo y de la configuración de transcodificación de Jellyfin.
-- Las previsualizaciones Trickplay requieren que el servidor tenga los recursos correspondientes.
-- La sesión, incluido el token de acceso, se almacena en `localStorage`; la contraseña no se guarda allí. El contexto dispone de una función para cerrar sesión, aunque el botón de perfil aún no está conectado a ella.
+- Diseñada para escritorio; la adaptación a móvil y TV está planificada para después de la 1.0.
+- La detección automática de servidores se limita a direcciones probables (ver arriba).
+- La compatibilidad de vídeo, audio y subtítulos depende del navegador, del archivo y de la configuración de transcodificación de Jellyfin; la conversión automática aumenta la carga del servidor.
+- Mi lista carga hasta 500 títulos y se ordena por título (Jellyfin no guarda la fecha en que se marca un favorito).
+- El guardado del progreso al cerrar la pestaña durante la reproducción es de mejor esfuerzo y puede depender del navegador.
+- La sesión (incluido el token de acceso) se guarda en `localStorage`; la contraseña nunca se guarda.
 
 ## Solución de problemas
 
 | Problema | Qué revisar |
 | --- | --- |
-| `VITE_JELLYFIN_URL no está configurada` | Define la variable en `.env.local` y reinicia el servidor de desarrollo |
-| No se puede iniciar sesión | Comprueba las credenciales y la conectividad; el formulario muestra un mensaje genérico también si falla la conexión |
-| No carga la biblioteca | Revisa los permisos del usuario, la URL del servidor y los errores de red en la consola del navegador |
-| No se reproduce un archivo | Revisa los códecs, los permisos de transcodificación y los registros de Jellyfin |
+| "No se encontró un servidor de Jellyfin en esa dirección" | La IP/dominio y el puerto, que el servidor esté encendido y, si la web usa HTTPS, que Jellyfin también |
+| Barra ámbar "No hay conexión con el servidor" | Que el servidor esté encendido y accesible; usa **Cambiar servidor** si cambió de dirección |
+| Vuelve al login con aviso de sesión caducada | El token se revocó en Jellyfin (por ejemplo, al borrar el dispositivo): inicia sesión de nuevo |
+| No se reproduce un archivo | Códecs, permisos de transcodificación y registros de Jellyfin |
 | Una ruta falla al recargar en producción | Configura el alojamiento para devolver `index.html` en las rutas del frontend |
-

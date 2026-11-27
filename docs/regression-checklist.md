@@ -157,7 +157,7 @@ episodios, "Continuar viendo", búsqueda (episodio) y recomendaciones finales.
 
 ```text
 Fecha: 27/11/2026
-Versión / commit: V1.7.0
+Versión / commit: V1.8.0
 Navegadores: Brave
 Servidor (versión de Jellyfin): 10.11.11
 Resultado: ✅

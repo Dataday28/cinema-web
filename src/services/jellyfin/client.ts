@@ -3,6 +3,7 @@ import {
     type Api,
 } from '@jellyfin/sdk';
 import { getActiveServerAddress } from './serverStore';
+import { APP_VERSION } from '../../appInfo';
 
 /**
  * Cliente del SDK. También se usa sin servidor activo para probar
@@ -10,8 +11,10 @@ import { getActiveServerAddress } from './serverStore';
  */
 export const jellyfin = new Jellyfin({
     clientInfo: {
+        // El nombre se mantiene para no alterar cómo Jellyfin identifica las
+        // sesiones ya existentes; solo cambia la versión.
         name: 'My Jellyfin Client',
-        version: '0.1.0',
+        version: APP_VERSION,
     },
 
     deviceInfo: {
