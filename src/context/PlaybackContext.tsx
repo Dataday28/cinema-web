@@ -13,17 +13,24 @@ import { useAuth } from './AuthContext';
 import { resolvePlayTarget } from '../services/jellyfin/playTarget';
 import type { MediaItem } from '../types/media';
 
+export interface PlayOptions {
+    /** Reemplazar la entrada del historial (p. ej. desde el propio reproductor). */
+    replace?: boolean;
+}
+
 interface PlaybackContextValue {
     /** Reproduce un id ya reproducible (película o episodio). */
     play: (
-        itemId: string
+        itemId: string,
+        options?: PlayOptions
     ) => void;
     /**
      * Reproduce cualquier MediaItem: resuelve series al episodio
      * pendiente/siguiente y episodios a su id real.
      */
     playItem: (
-        item: MediaItem
+        item: MediaItem,
+        options?: PlayOptions
     ) => Promise<void>;
     /** Id (del MediaItem) que se está resolviendo, para feedback en botones. */
     resolvingItemId: string | null;
@@ -47,15 +54,20 @@ export function PlaybackProvider({children}: {children: ReactNode;}) {
     const resolvingRef = useRef(false);
 
     const play = useCallback((
-        itemId: string
+        itemId: string,
+        options?: PlayOptions
     ) => {
         // El modal de detalles es estado global: cerrarlo antes de entrar al reproductor.
         closeMediaDetails();
-        navigate(`/watch/${encodeURIComponent(itemId)}`);
+        navigate(
+            `/watch/${encodeURIComponent(itemId)}`,
+            { replace: options?.replace ?? false }
+        );
     }, [closeMediaDetails, navigate]);
 
     const playItem = useCallback(async (
-        item: MediaItem
+        item: MediaItem,
+        options?: PlayOptions
     ) => {
         if (!session || resolvingRef.current) {
             return;
@@ -74,7 +86,7 @@ export function PlaybackProvider({children}: {children: ReactNode;}) {
                 return;
             }
 
-            play(target.itemId);
+            play(target.itemId, options);
         } catch (error) {
             console.error('No se pudo resolver qué reproducir', error);
             setPlayError(`No se pudo iniciar "${item.title}". Inténtalo de nuevo.`);

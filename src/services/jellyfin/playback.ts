@@ -12,6 +12,11 @@ interface PlaybackRequest {
     audioStreamIndex?: number;
     subtitleStreamIndex?: number;
     mediaSourceId?: string;
+    /**
+     * Fallback cuando el navegador no puede reproducir el archivo original:
+     * pide al servidor convertir audio y video (más carga en el servidor).
+     */
+    forceTranscode?: boolean;
 }
 
 interface PlaybackReport {
@@ -53,7 +58,8 @@ export async function getPlaybackSession(
         userId,
         audioStreamIndex,
         subtitleStreamIndex,
-        mediaSourceId
+        mediaSourceId,
+        forceTranscode = false,
     }: PlaybackRequest
 ): Promise<PlaybackSession> {
 
@@ -77,12 +83,12 @@ export async function getPlaybackSession(
                 SubtitleStreamIndex: subtitleStreamIndex,
                 DeviceProfile: createWebDeviceProfile(),
 
-                EnableDirectPlay: true,
-                EnableDirectStream: true,
+                EnableDirectPlay: !forceTranscode,
+                EnableDirectStream: !forceTranscode,
                 EnableTranscoding: true,
 
-                AllowVideoStreamCopy: true,
-                AllowAudioStreamCopy: true,
+                AllowVideoStreamCopy: !forceTranscode,
+                AllowAudioStreamCopy: !forceTranscode,
             },
         }),
 
@@ -144,7 +150,8 @@ export async function getPlaybackSession(
     const resolved = resolvePlayback(
         itemId,
         mediaSource,
-        accessToken
+        accessToken,
+        forceTranscode
     );
 
     const videoStream = mediaSource.MediaStreams?.find(
@@ -490,13 +497,14 @@ export function reportPlaybackStoppedOnUnload({
 function resolvePlayback(
     itemId: string,
     mediaSource: MediaSourceInfo,
-    accessToken: string
+    accessToken: string,
+    forceTranscode: boolean
 ): {
     url: string;
     method: PlaybackMethod;
     isHls: boolean;
 } {
-    if (mediaSource.SupportsDirectPlay) {
+    if (mediaSource.SupportsDirectPlay && !forceTranscode) {
         return {
             method: 'DirectPlay',
 
@@ -529,7 +537,7 @@ function resolvePlayback(
 
     return {
         method:
-            mediaSource.SupportsDirectStream
+            mediaSource.SupportsDirectStream && !forceTranscode
                 ? 'DirectStream'
                 : 'Transcode',
 

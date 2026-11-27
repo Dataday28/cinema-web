@@ -241,6 +241,35 @@ export async function getRecentlyAdded({
         .map(mapMediaItem);
 }
 
+/** Títulos similares (para recomendar al terminar una película). */
+export async function getSimilarItems(
+    itemId: string,
+    {
+        accessToken,
+        userId,
+    }: JellyfinRequest,
+    limit = 6
+): Promise<MediaItem[]> {
+    const api = createJellyfinApi(accessToken);
+
+    const response = await getLibraryApi(api).getSimilarItems({
+        itemId,
+        userId,
+        limit,
+        fields: [
+            ItemFields.Overview,
+            ItemFields.Genres,
+        ],
+    });
+
+    return (response.data.Items ?? [])
+        .filter((item) =>
+            item.Id &&
+            (item.Type === 'Movie' || item.Type === 'Series')
+        )
+        .map(mapMediaItem);
+}
+
 export async function getGenres({
     accessToken,
     userId,

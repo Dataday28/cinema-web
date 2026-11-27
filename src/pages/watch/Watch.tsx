@@ -9,6 +9,12 @@ import { useAuth } from '../../context/AuthContext';
 import { getPlaybackSession, getSubtitleBlobUrl } from '../../services/jellyfin/playback';
 import type { PlaybackSession } from '../../types/playback';
 import { ticksToSeconds } from '../../utils/time';
+import {
+    getSeriesTrackPreference,
+    pickAudioTrack,
+    pickSubtitleTrack,
+    saveSeriesTrackPreference,
+} from '../../utils/trackPreferences';
 import { usePlaybackReporting } from '../../hooks/player/usePlaybackReporting';
 import { useNextEpisode } from '../../hooks/player/useNextEpisode';
 import { useMediaSegments } from '../../hooks/player/useMediaSegments';
@@ -19,7 +25,10 @@ import { PlayerControls } from '../../components/player/PlayerControls';
 import { useNavigate } from 'react-router-dom';
 import { PlayerHeader } from '../../components/player/PlayerHeader';
 import { PlayerStatusScreen } from '../../components/player/PlayerStatusScreen';
-import type { SubtitleSize } from '../../types/media';
+import type { MediaItem, SubtitleSize } from '../../types/media';
+import { usePlayback } from '../../context/PlaybackContext';
+import { getSimilarItems } from '../../services/jellyfin/library';
+import { PlayerEndScreen } from '../../components/player/PlayerEndScreen';
 import { SubtitleOverlay } from '../../components/player/SubtitleOverlay';
 import { PlayerFeedback, type PlayerFeedbackType } from '../../components/player/PlayerFeedback';
 import { getTrickplayTile } from '../../services/jellyfin/trickplay';
@@ -216,6 +225,54 @@ export function Watch({
         setPlaybackError(null);
         setReloadToken((token) => token + 1);
     };
+
+    /**
+     * V4.2b: episodio/película para el que se pidió conversión en el servidor
+     * porque el navegador no pudo reproducir el original. Al cambiar de
+     * itemId deja de aplicar solo (cada archivo se intenta primero directo).
+     */
+    const [transcodeFor, setTranscodeFor] =
+        useState<string | null>(null);
+
+    const forceTranscode =
+        transcodeFor === itemId;
+
+    /**
+     * Si el fallo es de formato y aún no se convirtió, pide una sesión con
+     * conversión conservando la posición. Devuelve false si no aplica
+     * (ya se estaba convirtiendo): entonces se muestra el error.
+     */
+    const tryTranscodeFallback = (): boolean => {
+        if (
+            forceTranscode ||
+            !playback ||
+            playback.method === 'Transcode'
+        ) {
+            return false;
+        }
+
+        const video = videoRef.current;
+
+        if (
+            video &&
+            Number.isFinite(video.currentTime) &&
+            video.currentTime > 0
+        ) {
+            pendingSeekRef.current = video.currentTime;
+        }
+
+        console.warn(
+            'Formato no compatible con el navegador: reintentando con conversión en el servidor.'
+        );
+
+        setPlaybackError(null);
+        setTranscodeFor(itemId);
+        return true;
+    };
+
+    const onHlsDecodeFailure = useEffectEvent(
+        (): boolean => tryTranscodeFallback()
+    );
 
     const [
         playerMenuOpen,
@@ -433,6 +490,40 @@ export function Watch({
             `/watch/${encodeURIComponent(nextEpisode.id)}`,
             { replace: true }
         );
+    };
+
+    /*
+     * V4.5: recomendaciones al terminar una película. Asociadas al itemId
+     * para que desaparezcan solas al reproducir otro título.
+     */
+    const { playItem, resolvingItemId } = usePlayback();
+
+    const [endScreen, setEndScreen] =
+        useState<{ itemId: string; items: MediaItem[] } | null>(null);
+
+    const isEndScreenVisible =
+        endScreen?.itemId === itemId;
+
+    const mountedRef = useRef(false);
+
+    useEffect(() => {
+        mountedRef.current = true;
+
+        return () => {
+            mountedRef.current = false;
+        };
+    }, []);
+
+    const replayFromStart = () => {
+        setEndScreen(null);
+        // Sesión nueva: la anterior ya se reportó como Stopped.
+        pendingSeekRef.current = 0;
+        setReloadToken((token) => token + 1);
+    };
+
+    const playRecommendation = (item: MediaItem) => {
+        // replace: "Volver" sigue llevando a donde se abrió la película.
+        void playItem(item, { replace: true });
     };
 
     /** Evita disparar el avance dos veces mientras llega el nuevo itemId. */
@@ -885,7 +976,7 @@ export function Watch({
 
             try {
 
-                const result = await getPlaybackSession(
+                let result = await getPlaybackSession(
                     itemId,
                     {
                         accessToken:
@@ -902,12 +993,56 @@ export function Watch({
                             selectedAudioStreamIndex !== undefined
                                 ? playback?.mediaSourceId
                                 : undefined,
+
+                        forceTranscode,
                     }
                 );
+
+                /*
+                 * V4.3b: sin elección manual en este episodio, aplicar el
+                 * idioma recordado para la serie. El audio requiere pedir
+                 * otra sesión antes de empezar (la primera no se reproduce).
+                 */
+                let preferredSubtitleIndex: number | undefined;
+
+                if (
+                    selectedAudioStreamIndex === undefined &&
+                    result.seriesId
+                ) {
+                    const preference =
+                        getSeriesTrackPreference(result.seriesId);
+
+                    const audioIndex =
+                        pickAudioTrack(result.audioTracks, preference);
+
+                    if (
+                        !cancelled &&
+                        audioIndex !== undefined &&
+                        audioIndex !== result.selectedAudioStreamIndex
+                    ) {
+                        result = await getPlaybackSession(
+                            itemId,
+                            {
+                                accessToken: session.accessToken,
+                                userId: session.userId,
+                                audioStreamIndex: audioIndex,
+                                mediaSourceId: result.mediaSourceId,
+                                forceTranscode,
+                            }
+                        );
+                    }
+
+                    preferredSubtitleIndex =
+                        pickSubtitleTrack(result.subtitleTracks, preference);
+                }
 
                 if (!cancelled) {
                     setPlayback(result);
                     setPlaybackError(null);
+
+                    if (preferredSubtitleIndex !== undefined) {
+                        setSelectedSubtitleStreamIndex(preferredSubtitleIndex);
+                    }
                 }
 
             } catch (error) {
@@ -934,7 +1069,7 @@ export function Watch({
             cancelled = true;
         };
 
-    }, [itemId, session, selectedAudioStreamIndex, reloadToken]);
+    }, [itemId, session, selectedAudioStreamIndex, reloadToken, forceTranscode]);
 
     useEffect(() => {
 
@@ -1037,6 +1172,10 @@ export function Watch({
 
                                     mediaRetries += 1;
                                     hls?.recoverMediaError();
+                                } else if (onHlsDecodeFailure()) {
+                                    // Se pidió una sesión con conversión.
+                                    hls?.destroy();
+                                    hls = null;
                                 } else {
                                     failPlayback(
                                         'El video no se pudo decodificar.'
@@ -1216,8 +1355,8 @@ export function Watch({
         const video =
             videoRef.current;
 
-        // Con un error en pantalla, Espacio/Enter deben activar sus botones.
-        if (!video || displayError) {
+        // Con un error o la pantalla final, Espacio/Enter activan sus botones.
+        if (!video || displayError || isEndScreenVisible) {
             return;
         }
 
@@ -1465,6 +1604,31 @@ export function Watch({
         }
 
         await reportStopped();
+
+        // Películas: ofrecer títulos similares antes de cerrar.
+        if (playback && !playback.seriesId && session) {
+            const endedItemId = itemId;
+            let items: MediaItem[] = [];
+
+            try {
+                items = await getSimilarItems(endedItemId, session);
+            } catch (error) {
+                console.warn('No se pudieron obtener recomendaciones:', error);
+            }
+
+            // El usuario pudo salir (Escape/Volver) mientras se consultaba.
+            if (!mountedRef.current) {
+                return;
+            }
+
+            if (items.length > 0) {
+                setEndScreen({ itemId: endedItemId, items });
+                // Mostrar el cursor (el contenedor lo oculta con los controles).
+                setControlsVisible(true);
+                return;
+            }
+        }
+
         onClose();
     };
 
@@ -1486,6 +1650,16 @@ export function Watch({
         }
 
         console.error('Error del elemento video:', mediaError);
+
+        if (
+            (
+                mediaError.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED ||
+                mediaError.code === MediaError.MEDIA_ERR_DECODE
+            ) &&
+            tryTranscodeFallback()
+        ) {
+            return;
+        }
 
         setIsBuffering(false);
         setPlaybackError(
@@ -1512,6 +1686,18 @@ export function Watch({
         setSelectedAudioStreamIndex(
             audioStreamIndex
         );
+
+        const language =
+            playback?.audioTracks.find(
+                (track) => track.index === audioStreamIndex
+            )?.language;
+
+        if (playback?.seriesId && language) {
+            saveSeriesTrackPreference(
+                playback.seriesId,
+                { audioLanguage: language }
+            );
+        }
     };
 
     const handleSubtitleChange = (
@@ -1520,6 +1706,30 @@ export function Watch({
         setSelectedSubtitleStreamIndex(
             subtitleStreamIndex
         );
+
+        if (playback?.seriesId) {
+            const track =
+                subtitleStreamIndex === undefined
+                    ? undefined
+                    : playback.subtitleTracks.find(
+                        (subtitle) => subtitle.index === subtitleStreamIndex
+                    );
+
+            if (subtitleStreamIndex === undefined) {
+                saveSeriesTrackPreference(
+                    playback.seriesId,
+                    { subtitleLanguage: null }
+                );
+            } else if (track?.language) {
+                saveSeriesTrackPreference(
+                    playback.seriesId,
+                    {
+                        subtitleLanguage: track.language,
+                        subtitleForced: track.isForced,
+                    }
+                );
+            }
+        }
 
         if (
             subtitleStreamIndex ===
@@ -1594,6 +1804,17 @@ export function Watch({
                     secondsRemaining={secondsUntilNext}
                     onPlayNow={goToNextEpisode}
                     onDismiss={() => setNextDismissedFor(itemId)}
+                />
+            )}
+
+            {isEndScreenVisible && endScreen && (
+                <PlayerEndScreen
+                    title={playerTitle ?? playback?.title ?? ''}
+                    items={endScreen.items}
+                    resolvingItemId={resolvingItemId}
+                    onSelect={playRecommendation}
+                    onReplay={replayFromStart}
+                    onBack={handleClose}
                 />
             )}
 
