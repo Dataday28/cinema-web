@@ -3,6 +3,7 @@ import {
     Outlet,
     Route,
     Routes,
+    useLocation,
     useParams,
 } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
@@ -17,19 +18,40 @@ import { MyList } from '../pages/my-list/MyList';
 import { Search } from '../pages/search/Search';
 import Settings from '../pages/settings/Settings';
 
-function RequireAuthentication() {
-    const { isAuthenticated } = useAuth();
+interface LoginRedirectState {
+    from?: string;
+}
 
-    return isAuthenticated
-        ? <Outlet />
-        : <Navigate to="/login" replace />;
+function RequireAuthentication() {
+    const { isAuthenticated, sessionExpired } = useAuth();
+    const location = useLocation();
+
+    if (isAuthenticated) {
+        return <Outlet />;
+    }
+
+    // Si la sesión caducó, volver a esta página tras iniciar sesión.
+    const state: LoginRedirectState | undefined = sessionExpired
+        ? { from: `${location.pathname}${location.search}` }
+        : undefined;
+
+    return <Navigate to="/login" replace state={state} />;
 }
 
 function RedirectAuthenticatedUsers() {
     const { isAuthenticated } = useAuth();
+    const location = useLocation();
+
+    const from = (location.state as LoginRedirectState | null)?.from;
+
+    // Solo rutas internas (evita redirecciones abiertas).
+    const target =
+        from && from.startsWith('/') && !from.startsWith('//')
+            ? from
+            : '/';
 
     return isAuthenticated
-        ? <Navigate to="/" replace />
+        ? <Navigate to={target} replace />
         : <Outlet />;
 }
 

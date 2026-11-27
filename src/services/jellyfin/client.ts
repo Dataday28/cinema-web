@@ -46,6 +46,70 @@ export function createJellyfinApi(
     return api;
 }
 
+/* ---------- Sesión caducada (401) ---------- */
+
+/**
+ * Recibe la cabecera Authorization de la petición rechazada (para ignorar
+ * respuestas tardías de un token anterior). No se registra en ningún sitio.
+ */
+type UnauthorizedHandler = (authorizationHeader?: string) => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+let interceptorInstalled = false;
+
+/** El login responde 401 con credenciales incorrectas: no es "sesión caducada". */
+const AUTH_ENDPOINT = '/Users/AuthenticateByName';
+
+/**
+ * Registra qué hacer cuando el servidor rechaza el token (401) en cualquier
+ * petición del SDK. Lo usa AuthProvider para cerrar la sesión. Devuelve la
+ * función para quitarlo.
+ */
+export function setUnauthorizedHandler(
+    handler: UnauthorizedHandler
+): () => void {
+    unauthorizedHandler = handler;
+
+    if (!interceptorInstalled) {
+        interceptorInstalled = true;
+
+        // Instancia global de axios: la que usan todas las Api del SDK.
+        const api = jellyfin.createApi(JELLYFIN_URL);
+
+        api.axiosInstance.interceptors.response.use(
+            (response) => response,
+            (error: unknown) => {
+                const { response, config } = (error ?? {}) as {
+                    response?: { status?: number };
+                    config?: {
+                        url?: string;
+                        headers?: { get?: (name: string) => unknown };
+                    };
+                };
+
+                if (
+                    response?.status === 401 &&
+                    !config?.url?.includes(AUTH_ENDPOINT)
+                ) {
+                    const header = config?.headers?.get?.('Authorization');
+
+                    unauthorizedHandler?.(
+                        typeof header === 'string' ? header : undefined
+                    );
+                }
+
+                return Promise.reject(error);
+            }
+        );
+    }
+
+    return () => {
+        if (unauthorizedHandler === handler) {
+            unauthorizedHandler = null;
+        }
+    };
+}
+
 export function getJellyfinUrl() {
     return JELLYFIN_URL;
 }

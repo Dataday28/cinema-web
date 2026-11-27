@@ -6,6 +6,7 @@ import {
 } from 'react';
 
 import type { MediaItem } from '../types/media';
+import { useAuth } from './AuthContext';
 
 interface MediaDetailsContextValue {
     selectedItem: MediaItem | null;
@@ -30,6 +31,16 @@ export function MediaDetailsProvider({
 
     const [selectedItem, setSelectedItem] =
         useState<MediaItem | null>(null);
+
+    // Si la sesión termina (logout o caducada), no reabrir el modal al volver a entrar.
+    const { session } = useAuth();
+    const [sessionUserId, setSessionUserId] =
+        useState(session?.userId ?? null);
+
+    if ((session?.userId ?? null) !== sessionUserId) {
+        setSessionUserId(session?.userId ?? null);
+        setSelectedItem(null);
+    }
 
     const openMediaDetails = (item: MediaItem) => {
         setSelectedItem(item);

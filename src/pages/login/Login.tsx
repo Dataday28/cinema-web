@@ -13,6 +13,7 @@ export function Login() {
     const {
         login,
         isLoading,
+        sessionExpired,
     } = useAuth();
 
     const [username, setUsername] =
@@ -90,6 +91,22 @@ export function Login() {
                 >
                     Accede a tu biblioteca
                 </p>
+
+                {sessionExpired && !error && (
+                    <p
+                        role="status"
+                        className="
+                            mb-6
+                            rounded-md
+                            border border-amber-400/30
+                            bg-amber-400/10
+                            px-4 py-3
+                            text-sm text-amber-200
+                        "
+                    >
+                        Tu sesión ha caducado o se cerró desde el servidor. Vuelve a iniciar sesión para continuar.
+                    </p>
+                )}
 
                 <form
                     onSubmit={handleSubmit}

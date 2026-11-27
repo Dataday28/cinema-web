@@ -1,20 +1,32 @@
 import {
     createContext,
+    useCallback,
     useContext,
+    useEffect,
+    useRef,
     useState,
     type ReactNode,
 } from 'react';
 import {
     login as jellyfinLogin,
     endServerSession,
+    validateSession,
     type JellyfinSession,
 } from '../services/jellyfin/auth';
+import { setUnauthorizedHandler } from '../services/jellyfin/client';
+import { classifyJellyfinError } from '../services/jellyfin/errors';
 
 interface AuthContextValue {
     session: JellyfinSession | null;
 
     isAuthenticated: boolean;
     isLoading: boolean;
+
+    /**
+     * true si la última sesión terminó porque el servidor rechazó el token
+     * (caducado, revocado o dispositivo eliminado). Lo muestra el Login.
+     */
+    sessionExpired: boolean;
 
     login: (
         username: string,
@@ -31,6 +43,30 @@ const AuthContext =
 
 const SESSION_KEY = 'jellyfin-session';
 
+function readStoredSession(): JellyfinSession | null {
+    try {
+        const stored = localStorage.getItem(SESSION_KEY);
+
+        return stored ? JSON.parse(stored) : null;
+    } catch {
+        try {
+            localStorage.removeItem(SESSION_KEY);
+        } catch {
+            // Almacenamiento no disponible.
+        }
+
+        return null;
+    }
+}
+
+function clearStoredSession() {
+    try {
+        localStorage.removeItem(SESSION_KEY);
+    } catch {
+        // Almacenamiento no disponible.
+    }
+}
+
 export function AuthProvider({
     children,
 }: {
@@ -38,28 +74,63 @@ export function AuthProvider({
 }) {
 
     const [session, setSession] =
-        useState<JellyfinSession | null>(() => {
-
-            const stored =
-                localStorage.getItem(SESSION_KEY);
-
-            if (!stored) {
-                return null;
-            }
-
-            try {
-                return JSON.parse(stored);
-            } catch {
-                localStorage.removeItem(
-                    SESSION_KEY
-                );
-
-                return null;
-            }
-        });
+        useState<JellyfinSession | null>(readStoredSession);
 
     const [isLoading, setIsLoading] =
         useState(false);
+
+    const [sessionExpired, setSessionExpired] =
+        useState(false);
+
+    /**
+     * El servidor rechazó el token: borrar la sesión local sin avisar al
+     * servidor (el token ya no sirve). RequireAuthentication redirige a /login.
+     */
+    const sessionRef = useRef(session);
+
+    useEffect(() => {
+        sessionRef.current = session;
+    }, [session]);
+
+    const expireSession = useCallback((authorizationHeader?: string) => {
+        const current = sessionRef.current;
+
+        // Varias peticiones pueden fallar a la vez: solo la primera cuenta.
+        if (!current) return;
+
+        // Respuesta tardía de un token anterior (p. ej. tras volver a entrar).
+        if (
+            authorizationHeader &&
+            !authorizationHeader.includes(current.accessToken)
+        ) {
+            return;
+        }
+
+        sessionRef.current = null;
+        clearStoredSession();
+        setSession(null);
+        setSessionExpired(true);
+    }, []);
+
+    // Cualquier 401 de una petición del SDK (salvo el propio login) cierra la sesión.
+    useEffect(() => setUnauthorizedHandler(expireSession), [expireSession]);
+
+    // Al arrancar (o al cambiar de sesión), comprobar que el token sigue valiendo.
+    // Si el servidor no responde se mantiene la sesión: no es un problema de sesión.
+    const accessToken = session?.accessToken;
+
+    useEffect(() => {
+        if (!accessToken) return;
+
+        validateSession(accessToken).catch((error) => {
+            const kind = classifyJellyfinError(error);
+
+            // El 401 ya lo gestiona el interceptor; aquí solo se registra lo demás.
+            if (kind !== 'unauthorized') {
+                console.warn('No se pudo validar la sesión:', kind);
+            }
+        });
+    }, [accessToken]);
 
     const login = async (
         username: string,
@@ -81,6 +152,8 @@ export function AuthProvider({
                 JSON.stringify(newSession)
             );
 
+            sessionRef.current = newSession;
+            setSessionExpired(false);
             setSession(newSession);
 
         } finally {
@@ -99,10 +172,9 @@ export function AuthProvider({
                 });
         }
 
-        localStorage.removeItem(
-            SESSION_KEY
-        );
-
+        sessionRef.current = null;
+        clearStoredSession();
+        setSessionExpired(false);
         setSession(null);
     };
 
@@ -115,6 +187,7 @@ export function AuthProvider({
                     session !== null,
 
                 isLoading,
+                sessionExpired,
 
                 login,
                 logout,

@@ -2,6 +2,7 @@ import {
     getAuthenticationApi,
 } from '@jellyfin/sdk/lib/utils/api/authentication-api';
 import { getSessionApi } from '@jellyfin/sdk/lib/utils/api/session-api';
+import { getUserApi } from '@jellyfin/sdk/lib/utils/api/user-api';
 import { createJellyfinApi } from './client';
 
 export interface JellyfinSession {
@@ -45,6 +46,18 @@ export async function login(
         username:
             result.User.Name ?? username,
     };
+}
+
+/**
+ * Comprueba que el token guardado sigue siendo válido. Lanza el error del
+ * SDK (401 si caducó/se revocó; de red si el servidor no responde).
+ */
+export async function validateSession(
+    accessToken: string
+): Promise<void> {
+    const api = createJellyfinApi(accessToken);
+
+    await getUserApi(api).getCurrentUser();
 }
 
 /**
