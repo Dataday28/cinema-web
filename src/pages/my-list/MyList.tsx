@@ -10,7 +10,7 @@ import { useFavorites } from '../../hooks/useFavorites';
 /** "Mi lista" = películas y series marcadas como favoritas en Jellyfin. */
 export function MyList() {
     const navigate = useNavigate();
-    const { items, isLoading, error, retry } = useFavoriteItems();
+    const { items, isLoading, error, errorMessage, retry } = useFavoriteItems();
     const { isFavorite } = useFavorites();
 
     // Lo que se quita durante la visita desaparece al momento.
@@ -25,6 +25,7 @@ export function MyList() {
             return (
                 <ErrorState
                     title="No pudimos cargar Mi lista"
+                    message={errorMessage ?? undefined}
                     onRetry={retry}
                 />
             );

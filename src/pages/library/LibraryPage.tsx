@@ -76,6 +76,7 @@ export function LibraryPage({ kind }: LibraryPageProps) {
         totalCount,
         isLoading,
         error,
+        errorMessage,
         hasMore,
         isLoadingMore,
         loadMoreError,
@@ -120,6 +121,7 @@ export function LibraryPage({ kind }: LibraryPageProps) {
             return (
                 <ErrorState
                     title={texts.errorTitle}
+                    message={errorMessage ?? undefined}
                     onRetry={retry}
                 />
             );

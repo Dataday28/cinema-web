@@ -9,6 +9,7 @@ import { useAuth } from './AuthContext';
 import { FavoritesContext } from './favoritesContext';
 import { useToast } from '../hooks/useToast';
 import { setFavorite } from '../services/jellyfin/userData';
+import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
 import type { MediaItem } from '../types/media';
 
 const NO_OVERRIDES: Record<string, boolean> = {};
@@ -103,7 +104,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
             showToast({
                 variant: 'error',
-                message: `No se pudo actualizar Mi lista para "${item.title}". Inténtalo de nuevo.`,
+                message: `No se pudo actualizar Mi lista para "${item.title}". ${getJellyfinErrorMessage(error)}`,
             });
         } finally {
             setPending(id, false);

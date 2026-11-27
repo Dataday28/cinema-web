@@ -4,6 +4,10 @@ import {
     searchLibrary,
     type SearchResults,
 } from '../services/jellyfin/search';
+import {
+    classifyJellyfinError,
+    getJellyfinErrorMessage,
+} from '../services/jellyfin/errors';
 
 /** Por debajo de esto no se busca (resultados demasiado amplios). */
 export const MIN_SEARCH_LENGTH = 2;
@@ -11,7 +15,7 @@ export const MIN_SEARCH_LENGTH = 2;
 interface SearchState {
     key: string;
     results: SearchResults | null;
-    error: boolean;
+    errorMessage: string | null;
 }
 
 /**
@@ -34,13 +38,22 @@ export function useSearchResults(query: string) {
 
         searchLibrary(term, session, controller.signal)
             .then((results) => {
-                setState({ key, results, error: false });
+                setState({ key, results, errorMessage: null });
             })
             .catch((error) => {
-                if (controller.signal.aborted) return;
+                if (
+                    controller.signal.aborted ||
+                    classifyJellyfinError(error) === 'cancelled'
+                ) {
+                    return;
+                }
 
                 console.error('Error en la búsqueda:', error);
-                setState({ key, results: null, error: true });
+                setState({
+                    key,
+                    results: null,
+                    errorMessage: getJellyfinErrorMessage(error),
+                });
             });
 
         return () => controller.abort();
@@ -61,7 +74,8 @@ export function useSearchResults(query: string) {
         isSearchable,
         results: current ? current.results : previousResults,
         isLoading: isSearchable && current === null,
-        error: current?.error ?? false,
+        error: current?.errorMessage != null,
+        errorMessage: current?.errorMessage ?? null,
         retry,
     };
 }

@@ -3,6 +3,10 @@ import {
     type FormEvent,
 } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import {
+    classifyJellyfinError,
+    getJellyfinErrorMessage,
+} from '../../services/jellyfin/errors';
 
 export function Login() {
 
@@ -37,10 +41,15 @@ export function Login() {
 
         } catch (error) {
 
-            console.error(error);
+            const kind = classifyJellyfinError(error);
 
+            console.error('Error al iniciar sesión:', kind);
+
+            // En el login, 401 significa credenciales incorrectas (no sesión caducada).
             setError(
-                'Usuario o contraseña incorrectos.'
+                kind === 'unauthorized'
+                    ? 'Usuario o contraseña incorrectos.'
+                    : getJellyfinErrorMessage(kind)
             );
 
         }
@@ -140,7 +149,7 @@ export function Login() {
                     />
 
                     {error && (
-                        <p className="text-sm text-red-400">
+                        <p role="alert" className="text-sm text-red-400">
                             {error}
                         </p>
                     )}

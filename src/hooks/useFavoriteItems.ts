@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getFavorites } from '../services/jellyfin/library';
+import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
 import type { MediaItem } from '../types/media';
 
 interface FavoritesState {
     key: string;
     items: MediaItem[];
-    error: boolean;
+    errorMessage: string | null;
 }
 
 /**
@@ -28,11 +29,13 @@ export function useFavoriteItems() {
 
         getFavorites(session)
             .then((page) => {
-                if (!cancelled) setState({ key, items: page.items, error: false });
+                if (!cancelled) setState({ key, items: page.items, errorMessage: null });
             })
             .catch((error) => {
                 console.error('Error cargando Mi lista:', error);
-                if (!cancelled) setState({ key, items: [], error: true });
+                if (!cancelled) {
+                    setState({ key, items: [], errorMessage: getJellyfinErrorMessage(error) });
+                }
             });
 
         return () => {
@@ -49,7 +52,8 @@ export function useFavoriteItems() {
     return {
         items: current?.items ?? [],
         isLoading: current === null,
-        error: current?.error ?? false,
+        error: current?.errorMessage != null,
+        errorMessage: current?.errorMessage ?? null,
         retry,
     };
 }

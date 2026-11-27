@@ -4,6 +4,7 @@ import {
     getLibraryPage,
     type LibraryQuery,
 } from '../services/jellyfin/library';
+import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
 import type { MediaItem } from '../types/media';
 
 /** Múltiplo de 2, 3, 4, 6 y 8: filas completas en casi cualquier ancho. */
@@ -15,6 +16,8 @@ interface LibraryState {
     items: MediaItem[];
     totalCount: number;
     error: boolean;
+    /** Mensaje según el tipo de error (sin red, timeout, servidor…). */
+    errorMessage: string | null;
     isLoadingMore: boolean;
     loadMoreError: boolean;
 }
@@ -68,6 +71,7 @@ export function useLibraryItems(query: LibraryQuery) {
                     items: page.items,
                     totalCount: page.totalCount,
                     error: false,
+                    errorMessage: null,
                     isLoadingMore: false,
                     loadMoreError: false,
                 });
@@ -82,6 +86,7 @@ export function useLibraryItems(query: LibraryQuery) {
                     items: [],
                     totalCount: 0,
                     error: true,
+                    errorMessage: getJellyfinErrorMessage(error),
                     isLoadingMore: false,
                     loadMoreError: false,
                 });
@@ -175,6 +180,7 @@ export function useLibraryItems(query: LibraryQuery) {
         totalCount: current?.totalCount ?? 0,
         isLoading: current === null,
         error: current?.error ?? false,
+        errorMessage: current?.errorMessage ?? null,
         hasMore,
         isLoadingMore: current?.isLoadingMore ?? false,
         loadMoreError: current?.loadMoreError ?? false,

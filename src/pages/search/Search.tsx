@@ -51,6 +51,7 @@ export function Search() {
         results,
         isLoading,
         error,
+        errorMessage,
         retry,
     } = useSearchResults(query);
 
@@ -79,6 +80,7 @@ export function Search() {
             return (
                 <ErrorState
                     title="No se pudo completar la búsqueda"
+                    message={errorMessage ?? undefined}
                     onRetry={retry}
                 />
             );

@@ -10,6 +10,10 @@ import { getPlaybackSession, getSubtitleBlobUrl } from '../../services/jellyfin/
 import type { PlaybackSession } from '../../types/playback';
 import { ticksToSeconds } from '../../utils/time';
 import {
+    classifyJellyfinError,
+    getJellyfinErrorMessage,
+} from '../../services/jellyfin/errors';
+import {
     getSeriesTrackPreference,
     pickAudioTrack,
     pickSubtitleTrack,
@@ -1050,7 +1054,14 @@ export function Watch({
                 console.error('Playback error:', error);
 
                 if (!cancelled) {
-                    setError('No se pudo iniciar la reproducción.');
+                    const kind = classifyJellyfinError(error);
+
+                    // Mensaje concreto (sin red, timeout, no existe…) salvo errores genéricos.
+                    setError(
+                        kind === 'unknown' || kind === 'server'
+                            ? 'No se pudo iniciar la reproducción.'
+                            : getJellyfinErrorMessage(kind)
+                    );
                 }
 
             } finally {

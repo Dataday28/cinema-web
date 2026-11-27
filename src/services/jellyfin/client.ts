@@ -24,13 +24,26 @@ const jellyfin = new Jellyfin({
     },
 });
 
+/**
+ * Límite de espera de las peticiones del SDK. Sin él, con el servidor
+ * colgado la app se quedaba "cargando" indefinidamente. Las respuestas
+ * normales tardan muy por debajo de esto.
+ */
+export const REQUEST_TIMEOUT_MS = 20_000;
+
 export function createJellyfinApi(
     accessToken?: string
 ): Api {
-    return jellyfin.createApi(
+    const api = jellyfin.createApi(
         JELLYFIN_URL,
         accessToken
     );
+
+    // El SDK usa la instancia global de axios (solo la usa el SDK): fijarlo
+    // aquí es idempotente y cubre todas las peticiones.
+    api.axiosInstance.defaults.timeout = REQUEST_TIMEOUT_MS;
+
+    return api;
 }
 
 export function getJellyfinUrl() {

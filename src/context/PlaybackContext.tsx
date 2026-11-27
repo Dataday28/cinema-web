@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMediaDetails } from './MediaDetailsContext';
 import { useAuth } from './AuthContext';
 import { useToast } from '../hooks/useToast';
+import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
 import { resolvePlayTarget } from '../services/jellyfin/playTarget';
 import type { MediaItem } from '../types/media';
 
@@ -90,7 +91,7 @@ export function PlaybackProvider({children}: {children: ReactNode;}) {
             console.error('No se pudo resolver qué reproducir', error);
             showToast({
                 variant: 'error',
-                message: `No se pudo iniciar "${item.title}". Inténtalo de nuevo.`,
+                message: `No se pudo iniciar "${item.title}". ${getJellyfinErrorMessage(error)}`,
             });
         } finally {
             resolvingRef.current = false;
