@@ -198,11 +198,12 @@ export async function getNextEpisode(
     const currentIndex =
         items.findIndex((episode) => episode.Id === currentEpisodeId);
 
-    if (currentIndex === -1) {
+    const current = items[currentIndex];
+
+    if (!current) {
         return null;
     }
 
-    const current = items[currentIndex];
     const currentIsSpecial = current.ParentIndexNumber === 0;
 
     const next = items

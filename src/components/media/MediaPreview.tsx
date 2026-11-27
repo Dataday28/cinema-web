@@ -150,10 +150,16 @@ export function MediaPreview({
                     settings.language
                 );
 
+                const firstTrailer = sortedTrailers[0];
+
+                if (!firstTrailer) {
+                    return;
+                }
+
                 activatePreview(previewInstanceId.current);
                 setAvailableTrailers(sortedTrailers);
                 setTrailerIndex(0);
-                setTrailerId(sortedTrailers[0].id);
+                setTrailerId(firstTrailer.id);
                 setShowTrailer(true);
 
             } catch (error) {
@@ -193,9 +199,9 @@ export function MediaPreview({
 
         const nextIndex = trailerIndex + 1;
 
-        if (nextIndex < availableTrailers.length) {
-            const nextTrailer = availableTrailers[nextIndex];
+        const nextTrailer = availableTrailers[nextIndex];
 
+        if (nextTrailer) {
             console.info(
                 'Intentando tráiler alternativo:',
                 nextTrailer.name

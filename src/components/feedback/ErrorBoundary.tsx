@@ -27,17 +27,17 @@ interface ErrorBoundaryState {
  * Para reiniciarlo al cambiar de página, pasar `resetKey={location.pathname}`.
  */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-    state: ErrorBoundaryState = { hasError: false };
+    override state: ErrorBoundaryState = { hasError: false };
 
     static getDerivedStateFromError(): ErrorBoundaryState {
         return { hasError: true };
     }
 
-    componentDidCatch(error: Error, info: ErrorInfo) {
+    override componentDidCatch(error: Error, info: ErrorInfo) {
         console.error('Error de interfaz capturado:', error, info.componentStack);
     }
 
-    componentDidUpdate(previousProps: ErrorBoundaryProps) {
+    override componentDidUpdate(previousProps: ErrorBoundaryProps) {
         if (
             this.state.hasError &&
             previousProps.resetKey !== this.props.resetKey
@@ -55,7 +55,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         window.location.assign('/');
     };
 
-    render() {
+    override render() {
         if (!this.state.hasError) {
             return this.props.children;
         }

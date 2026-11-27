@@ -1268,9 +1268,13 @@ export function Watch({
             i++
         ) {
             const subtitle =
-                availableSubtitleTracks![i];
+                availableSubtitleTracks?.[i];
 
-            textTracks[i].mode =
+            const textTrack = textTracks[i];
+
+            if (!textTrack) continue;
+
+            textTrack.mode =
                 subtitle?.index ===
                     selectedSubtitleStreamIndex
                     ? 'showing'

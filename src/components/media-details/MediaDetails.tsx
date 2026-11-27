@@ -117,13 +117,13 @@ export function MediaDetails() {
             dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
         ).filter((element) => element.getClientRects().length > 0);
 
-        if (focusable.length === 0) {
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (!first || !last) {
             event.preventDefault();
             return;
         }
-
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
         const active = document.activeElement;
 
         if (event.shiftKey && (active === first || !dialogRef.current.contains(active))) {

@@ -50,7 +50,7 @@ function getYouTubeVideoId(url: string): string | null {
                 id = match?.[1] ?? null;
             }
         } else if (host === 'youtu.be' || host === 'www.youtu.be') {
-            id = parsed.pathname.slice(1).split('/')[0];
+            id = parsed.pathname.slice(1).split('/')[0] ?? null;
         }
 
         return id && /^[a-zA-Z0-9_-]{11}$/.test(id)

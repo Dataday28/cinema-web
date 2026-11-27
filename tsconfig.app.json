@@ -17,6 +17,12 @@
     "jsx": "react-jsx",
 
     /* Linting */
+    /* strict ya es el valor por defecto en TypeScript 6; se deja explícito (V7.1). */
+    "strict": true,
+    /* list[i] y record[key] pueden ser undefined: obliga a comprobarlo (V7.1). */
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,

@@ -87,7 +87,9 @@ async function resolveSeriesTarget(
         const episodes =
             await getEpisodes(seriesId, season.id, auth);
 
-        if (episodes.length === 0) {
+        const first = episodes[0];
+
+        if (!first) {
             continue;
         }
 
@@ -98,7 +100,7 @@ async function resolveSeriesTarget(
             progress: episode.progress,
         });
 
-        firstEpisode ??= toTarget(episodes[0]);
+        firstEpisode ??= toTarget(first);
 
         const unwatched =
             episodes.find((episode) => !episode.watched);

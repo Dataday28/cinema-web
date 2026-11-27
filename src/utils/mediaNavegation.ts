@@ -149,7 +149,11 @@ export function getVerticalMediaCard(
         index >= 0 && index < rows.length;
         index += step
     ) {
-        const cards = getVisibleMediaCards(rows[index]);
+        const row = rows[index];
+
+        if (!row) continue;
+
+        const cards = getVisibleMediaCards(row);
 
         if (cards.length === 0) continue;
 

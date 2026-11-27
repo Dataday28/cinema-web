@@ -7,10 +7,14 @@ function shuffle<T>(items: T[]): T[] {
     for (let i = result.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
 
-        [result[i], result[j]] = [
-            result[j],
-            result[i],
-        ];
+        const current = result[i];
+        const other = result[j];
+
+        // i y j están siempre dentro del rango; la comprobación es para el tipo.
+        if (current === undefined || other === undefined) continue;
+
+        result[i] = other;
+        result[j] = current;
     }
 
     return result;

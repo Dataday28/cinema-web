@@ -18,9 +18,13 @@ export function HeroCarousel({
 
     const total = items.length;
 
-    useEffect(() => {
+    // Lista nueva → volver al primero (ajuste durante el render, sin efecto).
+    const [currentItems, setCurrentItems] = useState(items);
+
+    if (currentItems !== items) {
+        setCurrentItems(items);
         setActiveIndex(0);
-    }, [items]);
+    }
 
     useEffect(() => {
         if (isPaused || total <= 1) return;
@@ -40,7 +44,10 @@ export function HeroCarousel({
         );
     };
 
-    if (total === 0) return null;
+    // Si la lista se acortó, nunca pasar `undefined` al Hero.
+    const activeItem = items[activeIndex] ?? items[0];
+
+    if (!activeItem) return null;
 
     return (
         <section
@@ -59,7 +66,7 @@ export function HeroCarousel({
                 }
             }}
         >
-            <Hero item={items[activeIndex]} />
+            <Hero item={activeItem} />
 
             {total > 1 && (
                 <>

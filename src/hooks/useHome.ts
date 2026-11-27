@@ -99,7 +99,7 @@ export function useHome() {
                 // Mensaje según la causa (sin red, timeout, servidor…).
                 setError(
                     getJellyfinErrorMessage(
-                        firstFailure.status === 'rejected'
+                        firstFailure?.status === 'rejected'
                             ? firstFailure.reason
                             : undefined
                     )
