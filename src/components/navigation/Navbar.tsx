@@ -3,6 +3,7 @@ import { LogOut, Settings } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useMediaDetails } from '../../context/MediaDetailsContext'
+import { NavbarSearch } from './NavbarSearch'
 
 const links = [
 	{ label: 'Inicio', href: '/', end: true },
@@ -109,23 +110,7 @@ function Navbar() {
 				</div>
 
 				<div className="ml-auto flex items-center gap-4 sm:gap-6">
-					{/* Deshabilitado hasta V5.4 (búsqueda). Notificaciones retirado: sin funcionalidad. */}
-					<label
-						title="La búsqueda estará disponible próximamente"
-						className="hidden h-10 w-[min(24vw,280px)] cursor-not-allowed items-center gap-2.5 rounded-full border border-white/10 bg-black/40 px-4 text-white/40 sm:flex"
-					>
-						<svg aria-hidden="true" className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none">
-							<circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.8" />
-							<path d="m16 16 4.2 4.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-						</svg>
-						<input
-							aria-label="Buscar películas o series (próximamente)"
-							className="min-w-0 flex-1 cursor-not-allowed bg-transparent text-xs text-white outline-none placeholder:text-white/40"
-							placeholder="Búsqueda próximamente"
-							type="search"
-							disabled
-						/>
-					</label>
+					<NavbarSearch />
 
 					<div
 						className="relative"

@@ -36,6 +36,8 @@ export interface MediaItem {
     episodeId?: string;
     seasonNumber?: number;
     episodeNumber?: number;
+    /** Solo episodios: nombre de la serie (el `title` es el del episodio). */
+    seriesName?: string;
 
     genres?: string[];
     cast?: Person[];

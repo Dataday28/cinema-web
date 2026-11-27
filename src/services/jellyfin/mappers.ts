@@ -142,6 +142,7 @@ export function mapMediaItem(
                 episodeId: item.Id,
                 seasonNumber: item.ParentIndexNumber ?? undefined,
                 episodeNumber: item.IndexNumber ?? undefined,
+                seriesName: item.SeriesName ?? undefined,
             }
             : {}),
     };
