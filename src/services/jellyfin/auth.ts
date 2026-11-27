@@ -1,6 +1,7 @@
 import {
     getAuthenticationApi,
 } from '@jellyfin/sdk/lib/utils/api/authentication-api';
+import { getSessionApi } from '@jellyfin/sdk/lib/utils/api/session-api';
 import { createJellyfinApi } from './client';
 
 export interface JellyfinSession {
@@ -44,4 +45,16 @@ export async function login(
         username:
             result.User.Name ?? username,
     };
+}
+
+/**
+ * Avisa al servidor de que la sesión terminó (invalida el token).
+ * Best-effort: si falla (servidor caído), la sesión local se borra igual.
+ */
+export async function endServerSession(
+    accessToken: string
+): Promise<void> {
+    const api = createJellyfinApi(accessToken);
+
+    await getSessionApi(api).reportSessionEnded();
 }

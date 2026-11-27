@@ -6,6 +6,7 @@ import {
 } from 'react';
 import {
     login as jellyfinLogin,
+    endServerSession,
     type JellyfinSession,
 } from '../services/jellyfin/auth';
 
@@ -90,6 +91,14 @@ export function AuthProvider({
     };
 
     const logout = () => {
+        if (session) {
+            // Sin esperar: la salida local no depende del servidor.
+            endServerSession(session.accessToken)
+                .catch((error) => {
+                    console.warn('No se pudo cerrar la sesión en el servidor:', error);
+                });
+        }
+
         localStorage.removeItem(
             SESSION_KEY
         );
