@@ -2,7 +2,9 @@ import {
     useState,
     type FormEvent,
 } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getActiveServer } from '../../services/jellyfin/serverStore';
 import {
     classifyJellyfinError,
     getJellyfinErrorMessage,
@@ -15,6 +17,9 @@ export function Login() {
         isLoading,
         sessionExpired,
     } = useAuth();
+
+    // Fijo durante la visita: cambiar de servidor recarga la página.
+    const [activeServer] = useState(getActiveServer);
 
     const [username, setUsername] =
         useState('');
@@ -91,6 +96,24 @@ export function Login() {
                 >
                     Accede a tu biblioteca
                 </p>
+
+                {activeServer && (
+                    <div className="mb-6 flex items-center justify-between gap-3 rounded-md border border-white/10 bg-white/5 px-4 py-3 text-sm">
+                        <span className="min-w-0">
+                            <span className="block text-xs text-white/50">Servidor</span>
+                            <span className="block truncate font-medium">
+                                {activeServer.name ?? activeServer.address}
+                            </span>
+                        </span>
+
+                        <Link
+                            to="/servidor"
+                            className="shrink-0 rounded px-2 py-1 font-semibold text-sky-300 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                        >
+                            Cambiar
+                        </Link>
+                    </div>
+                )}
 
                 {sessionExpired && !error && (
                     <p

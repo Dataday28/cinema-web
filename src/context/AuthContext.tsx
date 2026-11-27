@@ -14,6 +14,12 @@ import {
     type JellyfinSession,
 } from '../services/jellyfin/auth';
 import { setUnauthorizedHandler } from '../services/jellyfin/client';
+import { getActiveServerAddress } from '../services/jellyfin/serverStore';
+import {
+    clearServerSession,
+    readServerSession,
+    saveServerSession,
+} from '../services/jellyfin/sessionStore';
 import { classifyJellyfinError } from '../services/jellyfin/errors';
 
 interface AuthContextValue {
@@ -41,30 +47,24 @@ const AuthContext =
         undefined
     );
 
-const SESSION_KEY = 'jellyfin-session';
-
+/*
+ * Sesión del servidor activo (V6.5: una por servidor). Cambiar de servidor
+ * recarga la página (ServerSelect), así que basta con leerla al iniciar.
+ */
 function readStoredSession(): JellyfinSession | null {
-    try {
-        const stored = localStorage.getItem(SESSION_KEY);
+    return readServerSession(getActiveServerAddress());
+}
 
-        return stored ? JSON.parse(stored) : null;
-    } catch {
-        try {
-            localStorage.removeItem(SESSION_KEY);
-        } catch {
-            // Almacenamiento no disponible.
-        }
+function storeSession(session: JellyfinSession) {
+    const server = getActiveServerAddress();
 
-        return null;
+    if (server) {
+        saveServerSession(server, session);
     }
 }
 
 function clearStoredSession() {
-    try {
-        localStorage.removeItem(SESSION_KEY);
-    } catch {
-        // Almacenamiento no disponible.
-    }
+    clearServerSession(getActiveServerAddress());
 }
 
 export function AuthProvider({
@@ -147,10 +147,7 @@ export function AuthProvider({
                     password
                 );
 
-            localStorage.setItem(
-                SESSION_KEY,
-                JSON.stringify(newSession)
-            );
+            storeSession(newSession);
 
             sessionRef.current = newSession;
             setSessionExpired(false);

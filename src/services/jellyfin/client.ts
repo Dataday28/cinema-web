@@ -2,17 +2,13 @@ import {
     Jellyfin,
     type Api,
 } from '@jellyfin/sdk';
+import { getActiveServerAddress } from './serverStore';
 
-const JELLYFIN_URL =
-    import.meta.env.VITE_JELLYFIN_URL;
-
-if (!JELLYFIN_URL) {
-    throw new Error(
-        'VITE_JELLYFIN_URL no está configurada'
-    );
-}
-
-const jellyfin = new Jellyfin({
+/**
+ * Cliente del SDK. También se usa sin servidor activo para probar
+ * direcciones (discovery) en la página de selección de servidor.
+ */
+export const jellyfin = new Jellyfin({
     clientInfo: {
         name: 'My Jellyfin Client',
         version: '0.1.0',
@@ -31,11 +27,15 @@ const jellyfin = new Jellyfin({
  */
 export const REQUEST_TIMEOUT_MS = 20_000;
 
+// También para peticiones sin createJellyfinApi (discovery en /servidor).
+jellyfin.createApi('http://localhost').axiosInstance.defaults.timeout =
+    REQUEST_TIMEOUT_MS;
+
 export function createJellyfinApi(
     accessToken?: string
 ): Api {
     const api = jellyfin.createApi(
-        JELLYFIN_URL,
+        getJellyfinUrl(),
         accessToken
     );
 
@@ -70,7 +70,7 @@ function installInterceptor() {
     interceptorInstalled = true;
 
     // Instancia global de axios: la que usan todas las Api del SDK.
-    const api = jellyfin.createApi(JELLYFIN_URL);
+    const api = jellyfin.createApi(getJellyfinUrl() || 'http://localhost');
 
     api.axiosInstance.interceptors.response.use(
         (response) => response,
@@ -140,8 +140,12 @@ export function setNetworkErrorHandler(
     };
 }
 
-export function getJellyfinUrl() {
-    return JELLYFIN_URL;
+/**
+ * Dirección del servidor activo (elegido en /servidor). Cadena vacía si no
+ * hay ninguno: las rutas protegidas redirigen a /servidor antes de pedir datos.
+ */
+export function getJellyfinUrl(): string {
+    return getActiveServerAddress() ?? '';
 }
 
 function getDeviceId(): string {

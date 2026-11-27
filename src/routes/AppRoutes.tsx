@@ -18,6 +18,10 @@ import { Series } from '../pages/series/Series';
 import { MyList } from '../pages/my-list/MyList';
 import { Search } from '../pages/search/Search';
 import Settings from '../pages/settings/Settings';
+import { SelectServer } from '../pages/server/SelectServer';
+import { getActiveServerAddress } from '../services/jellyfin/serverStore';
+
+const SERVER_PATH = '/servidor';
 
 interface LoginRedirectState {
     from?: string;
@@ -71,35 +75,42 @@ function WatchRoute() {
         : <Navigate to="/" replace />;
 }
 
+/**
+ * Sin servidor configurado (primera vez o tras olvidarlo), todo lleva a la
+ * página de selección. El servidor solo cambia con recarga completa, así que
+ * basta con leerlo al renderizar.
+ */
+function RequireServer() {
+    return getActiveServerAddress()
+        ? <Outlet />
+        : <Navigate to={SERVER_PATH} replace />;
+}
+
 export function AppRoutes() {
     return (
         <Routes>
-            <Route element={<RedirectAuthenticatedUsers />}>
-                <Route path="/login" element={<Login />} />
-            </Route>
+            {/* Siempre accesible: primera configuración y "Cambiar servidor". */}
+            <Route path={SERVER_PATH} element={<SelectServer />} />
 
-            <Route element={<RequireAuthentication />}>
-                <Route element={<AppLayout />}>
-                    <Route path="/peliculas" element={<Movies />} />
-                </Route>
-            </Route>
-
-            <Route element={<RequireAuthentication />}>
-                <Route element={<AppLayout />}>
-                    <Route path="/series" element={<Series />} />
-                </Route>
-            </Route>
-
-            <Route element={<RequireAuthentication />}>
-                <Route element={<AppLayout />}>
-                    <Route index element={<Home />} />
-                    <Route path="/mi-lista" element={<MyList />} />
-                    <Route path="/buscar" element={<Search />} />
-                    <Route path="/settings" element={<Settings />} />
+            <Route element={<RequireServer />}>
+                <Route element={<RedirectAuthenticatedUsers />}>
+                    <Route path="/login" element={<Login />} />
                 </Route>
 
-                {/* El reproductor va fuera de AppLayout: sin Navbar ni modal de detalles encima. */}
-                <Route path="watch/:itemId" element={<WatchRoute />} />
+                <Route element={<RequireAuthentication />}>
+                    {/* Un solo AppLayout: Navbar y Footer no se remontan al cambiar de sección. */}
+                    <Route element={<AppLayout />}>
+                        <Route index element={<Home />} />
+                        <Route path="/peliculas" element={<Movies />} />
+                        <Route path="/series" element={<Series />} />
+                        <Route path="/mi-lista" element={<MyList />} />
+                        <Route path="/buscar" element={<Search />} />
+                        <Route path="/settings" element={<Settings />} />
+                    </Route>
+
+                    {/* El reproductor va fuera de AppLayout: sin Navbar ni modal de detalles encima. */}
+                    <Route path="watch/:itemId" element={<WatchRoute />} />
+                </Route>
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

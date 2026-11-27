@@ -10,6 +10,8 @@ import { ConnectionBanner } from '../components/feedback/ConnectionBanner';
 import { useToast } from '../hooks/useToast';
 import { setNetworkErrorHandler } from '../services/jellyfin/client';
 import { pingServer, type ServerInfo } from '../services/jellyfin/system';
+import { getActiveServerAddress } from '../services/jellyfin/serverStore';
+import { useLocation } from 'react-router-dom';
 import {
     ConnectionContext,
     type ConnectionStatus,
@@ -33,6 +35,7 @@ function isBrowserOnline() {
  */
 export function ConnectionProvider({ children }: { children: ReactNode }) {
     const { showToast } = useToast();
+    const isServerPage = useLocation().pathname === '/servidor';
 
     const [status, setStatus] = useState<ConnectionStatus>(
         isBrowserOnline() ? 'online' : 'browser-offline'
@@ -63,7 +66,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     }, [showToast]);
 
     const check = useCallback(async () => {
-        if (checkingRef.current) return;
+        // Sin servidor elegido (página /servidor) no hay nada que vigilar.
+        if (checkingRef.current || !getActiveServerAddress()) return;
 
         if (!isBrowserOnline()) {
             applyStatus('browser-offline');
@@ -164,7 +168,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         <ConnectionContext.Provider value={value}>
             {children}
 
-            {status !== 'online' && (
+            {/* En /servidor el propio usuario está eligiendo otro: sin aviso. */}
+            {status !== 'online' && !isServerPage && (
                 <ConnectionBanner
                     status={status}
                     isChecking={isChecking}

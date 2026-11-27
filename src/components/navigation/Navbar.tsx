@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LogOut, Settings } from 'lucide-react'
+import { LogOut, Server, Settings } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useMediaDetails } from '../../context/MediaDetailsContext'
@@ -142,6 +142,10 @@ function Navbar() {
 								<Link to="/settings" onClick={() => setProfileMenuOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none">
 									<Settings aria-hidden="true" className="h-4 w-4" />
 									Configuración
+								</Link>
+								<Link to="/servidor" onClick={() => setProfileMenuOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none">
+									<Server aria-hidden="true" className="h-4 w-4" />
+									Cambiar servidor
 								</Link>
 								<button type="button" onClick={handleLogout} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none">
 									<LogOut aria-hidden="true" className="h-4 w-4" />

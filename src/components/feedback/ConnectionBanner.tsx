@@ -1,4 +1,5 @@
 import { WifiOff } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { ConnectionStatus } from '../../context/connectionContext';
 
 interface ConnectionBannerProps {
@@ -61,6 +62,22 @@ export function ConnectionBanner({
             >
                 Reintentar ahora
             </button>
+
+            {/* Se conserva el servidor actual: elegirlo de nuevo no pide la dirección. */}
+            <Link
+                to="/servidor"
+                className="
+                    rounded
+                    px-2 py-1
+                    text-xs font-semibold text-black underline
+                    hover:bg-black/10
+                    focus:outline-none
+                    focus-visible:ring-2
+                    focus-visible:ring-black
+                "
+            >
+                Cambiar servidor
+            </Link>
         </div>
     );
 }
