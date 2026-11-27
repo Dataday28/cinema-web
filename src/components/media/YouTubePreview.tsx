@@ -3,6 +3,12 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 interface YouTubePreviewProps {
     videoId: string;
     muted: boolean;
+    /**
+     * Aplicar `muted` al arrancar el vídeo (Hero y detalles). Sin él, el vídeo
+     * empieza con sonido y `muted` solo actúa al cambiar (comportamiento
+     * validado de MediaPreview V2, que no lo usa).
+     */
+    syncMuteOnReady?: boolean;
     onReady?: () => void;
     onEnded?: () => void;
     onError?: () => void;
@@ -98,6 +104,7 @@ function loadYouTubeAPI(): Promise<YTNamespace> {
 export function YouTubePreview({
     videoId,
     muted,
+    syncMuteOnReady = false,
     onReady,
     onEnded,
     onError,
@@ -110,6 +117,7 @@ export function YouTubePreview({
     const emitReady = useEffectEvent(() => onReady?.());
     const emitEnded = useEffectEvent(() => onEnded?.());
     const emitError = useEffectEvent(() => onError?.());
+    const shouldStartMuted = useEffectEvent(() => syncMuteOnReady && muted);
 
     useEffect(() => {
         let cancelled = false;
@@ -161,8 +169,14 @@ export function YouTubePreview({
                         onReady: (event) => {
                             if (cancelled) return;
 
-                            //event.target.mute();
                             event.target.setVolume(70);
+
+                            // Silenciar antes de playVideo: el navegador permite
+                            // el autoplay silenciado sin interacción previa.
+                            if (shouldStartMuted()) {
+                                event.target.mute();
+                            }
+
                             event.target.playVideo();
                         },
                         onStateChange: (event) => {

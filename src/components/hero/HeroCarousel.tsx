@@ -15,6 +15,8 @@ export function HeroCarousel({
 }: HeroCarouselProps) {
     const [activeIndex, setActiveIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
+    // Mientras el tráiler del destacado se prepara o se ve, no se avanza solo.
+    const [trailerActive, setTrailerActive] = useState(false);
 
     const total = items.length;
 
@@ -27,7 +29,7 @@ export function HeroCarousel({
     }
 
     useEffect(() => {
-        if (isPaused || total <= 1) return;
+        if (isPaused || trailerActive || total <= 1) return;
 
         const timer = window.setInterval(() => {
             setActiveIndex((current) =>
@@ -36,7 +38,15 @@ export function HeroCarousel({
         }, interval);
 
         return () => window.clearInterval(timer);
-    }, [isPaused, total, interval]);
+    }, [isPaused, trailerActive, total, interval]);
+
+    // Al terminar el tráiler se pasa al siguiente (salvo con el ratón o el
+    // foco encima: entonces sigue el intervalo normal al salir).
+    const handleTrailerEnded = () => {
+        if (isPaused || total <= 1) return;
+
+        setActiveIndex((current) => (current + 1) % total);
+    };
 
     const goTo = (index: number) => {
         setActiveIndex(
@@ -66,7 +76,11 @@ export function HeroCarousel({
                 }
             }}
         >
-            <Hero item={activeItem} />
+            <Hero
+                item={activeItem}
+                onTrailerActiveChange={setTrailerActive}
+                onTrailerEnded={handleTrailerEnded}
+            />
 
             {total > 1 && (
                 <>

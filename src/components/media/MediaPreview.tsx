@@ -4,7 +4,7 @@ import type { MediaItem } from '../../types/media';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { usePlayback } from '../../context/PlaybackContext';
 import type { PreviewPosition } from './MediaCard';
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useId, useState, type RefObject } from 'react';
 import { Play, Plus, Check, ChevronDown } from "lucide-react";
 import { useFavorites } from '../../hooks/useFavorites';
 import { useAuth } from '../../context/AuthContext';
@@ -80,28 +80,28 @@ export function MediaPreview({
     const [isExpanded, setIsExpanded] = useState(false);
 
     const { session } = useAuth();
+    const { settings } = usePreviewSettings();
 
     const [trailerId, setTrailerId] = useState<string | null>(null);
     const [showTrailer, setShowTrailer] = useState(false);
     const [trailerPlaying, setTrailerPlaying] = useState(false);
 
-    const [trailerMuted, setTrailerMuted] = useState(false);
+    // Con sonido por defecto; "Iniciar sin sonido" (Configuración) lo silencia.
+    const [trailerMuted, setTrailerMuted] = useState(settings.startMuted);
     const [trailerFinished, setTrailerFinished] = useState(false);
 
-    const previewInstanceId = useRef(
-        crypto.randomUUID()
-    );
+    // useId en vez de crypto.randomUUID: este no existe en http fuera de
+    // localhost (p. ej. la web abierta por IP en la red local).
+    const previewInstanceId = useId();
 
     const [availableTrailers, setAvailableTrailers] =
         useState<TrailerInfo[]>([]);
 
     const [trailerIndex, setTrailerIndex] = useState(0);
 
-    const { settings } = usePreviewSettings();
-    
     useEffect(() => {
         return subscribeToPreview((activeId) => {
-            if (activeId === previewInstanceId.current) {
+            if (activeId === previewInstanceId) {
                 return;
             }
 
@@ -110,7 +110,7 @@ export function MediaPreview({
             setTrailerMuted(true);
             setTrailerFinished(true);
         });
-    }, []);
+    }, [previewInstanceId]);
 
     useEffect(() => {
         // En el siguiente frame del navegador, activamos la expansión
@@ -161,7 +161,7 @@ export function MediaPreview({
                     return;
                 }
 
-                activatePreview(previewInstanceId.current);
+                activatePreview(previewInstanceId);
                 setAvailableTrailers(sortedTrailers);
                 setTrailerIndex(0);
                 setTrailerId(firstTrailer.id);
@@ -183,7 +183,8 @@ export function MediaPreview({
         trailerFinished,
         settings.autoplay,
         settings.delay,
-        settings.language
+        settings.language,
+        previewInstanceId,
     ]);
 
     // Si se desactiva el autoplay con la vista previa abierta, detener el
@@ -205,8 +206,9 @@ export function MediaPreview({
     }, []);
 
     const handleTrailerError = useCallback(() => {
+        // Se conserva la elección de sonido: el tráiler alternativo arranca
+        // igual (antes el icono quedaba en "silenciado" pero sonaba).
         setTrailerPlaying(false);
-        setTrailerMuted(true);
 
         const nextIndex = trailerIndex + 1;
 
@@ -390,6 +392,7 @@ export function MediaPreview({
                             key={trailerId}
                             videoId={trailerId}
                             muted={trailerMuted}
+                            syncMuteOnReady
                             onReady={handleTrailerReady}
                             onEnded={handleTrailerEnded}
                             onError={handleTrailerError}

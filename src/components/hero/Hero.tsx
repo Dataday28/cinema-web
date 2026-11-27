@@ -3,9 +3,17 @@ import PlayIcon from '../../assets/play.svg';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { usePlayback } from '../../context/PlaybackContext';
 import { HeroBackground } from './HeroBackground';
+import { useEffect, useRef, useState } from 'react';
+import { usePreviewSettings } from '../../context/PreviewSettingsContext';
+import { usePageVisible, usePrefersReducedMotion } from '../../hooks/useBrowserState';
+import { TrailerBackdrop } from '../media/TrailerBackdrop';
 
 interface HeroProps {
     item: MediaItem;
+    /** `true` mientras el tráiler se prepara o se reproduce. */
+    onTrailerActiveChange?: (active: boolean) => void;
+    /** El tráiler llegó al final. */
+    onTrailerEnded?: () => void;
 }
 
 function formatRuntime(minutes: number) {
@@ -15,13 +23,60 @@ function formatRuntime(minutes: number) {
     return `${hours}h ${remainingMinutes}m`;
 }
 
-export function Hero({ item }: HeroProps) {
-    const { openMediaDetails } = useMediaDetails();
+/** El navegador permite sonido automático si ya hubo interacción con la página. */
+function canPlayWithSound(): boolean {
+    const activation = (
+        navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }
+    ).userActivation;
+
+    // Sin la API no se puede saber: silenciado, para que el autoplay no falle.
+    return activation?.hasBeenActive ?? false;
+}
+
+export function Hero({ item, onTrailerActiveChange, onTrailerEnded }: HeroProps) {
+    const { openMediaDetails, isOpen: detailsOpen } = useMediaDetails();
     const { playItem, resolvingItemId } = usePlayback();
     const isResolving = resolvingItemId === item.id;
 
+    const { settings } = usePreviewSettings();
+    const pageVisible = usePageVisible();
+    const reducedMotion = usePrefersReducedMotion();
+
+    // Con sonido por defecto ("Iniciar sin sonido" lo silencia). Si aún no ha
+    // habido interacción con la página (p. ej. recarga), el navegador bloquea
+    // el autoplay con sonido: se empieza silenciado para que el tráiler se vea.
+    // La elección se conserva al pasar de un destacado a otro.
+    const [trailerMuted, setTrailerMuted] = useState(
+        () => settings.startMuted || !canPlayWithSound()
+    );
+    const playButtonRef = useRef<HTMLButtonElement>(null);
+
+    const sectionRef = useRef<HTMLElement>(null);
+    const [inView, setInView] = useState(true);
+
+    useEffect(() => {
+        const section = sectionRef.current;
+
+        if (!section) return;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => setInView((entry?.intersectionRatio ?? 0) >= 0.5),
+            { threshold: [0, 0.5] }
+        );
+
+        observer.observe(section);
+
+        return () => observer.disconnect();
+    }, []);
+
+    // Sin tráiler si está desactivado en Configuración, con movimiento
+    // reducido, fuera de pantalla, con detalles abiertos o la pestaña oculta.
+    const trailerEnabled =
+        settings.autoplay && !reducedMotion && inView && !detailsOpen && pageVisible;
+
     return (
         <section
+            ref={sectionRef}
             className="
                 group/hero
                 relative
@@ -57,6 +112,18 @@ export function Hero({ item }: HeroProps) {
             // }}
         >
             <HeroBackground imageUrl={item.backdrop ?? ''} duration={700} />
+
+            <TrailerBackdrop
+                key={item.id}
+                itemId={item.id}
+                enabled={trailerEnabled}
+                muted={trailerMuted}
+                onToggleMute={() => setTrailerMuted((current) => !current)}
+                onActiveChange={onTrailerActiveChange}
+                onEnded={onTrailerEnded}
+                onSoundButtonHidden={() => playButtonRef.current?.focus()}
+                soundButtonClassName="bottom-20 right-4 sm:right-8 md:right-12 lg:right-16"
+            />
 
             {/* Gradiente lateral para mejorar la legibilidad */}
             <div
@@ -171,6 +238,7 @@ export function Hero({ item }: HeroProps) {
                 <div className="mt-6 flex gap-3">
 
                     <button
+                        ref={playButtonRef}
                         onClick={() => void playItem(item)}
                         disabled={isResolving}
                         aria-busy={isResolving}

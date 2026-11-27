@@ -1,4 +1,7 @@
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
+import { usePreviewSettings } from '../../context/PreviewSettingsContext';
+import { usePageVisible } from '../../hooks/useBrowserState';
+import { TrailerBackdrop } from '../media/TrailerBackdrop';
 import type { MediaDetailsData } from '../../types/media';
 import PlayIcon from '../../assets/play.svg';
 import { Check } from 'lucide-react';
@@ -59,6 +62,12 @@ export function MediaDetailsHero({
     const inMyList = isFavorite(item);
     const isFavoritePending = isPending(item);
 
+    // Detalles se abre con un clic: el sonido sigue la preferencia
+    // "Iniciar sin sonido" de Configuración.
+    const { settings } = usePreviewSettings();
+    const pageVisible = usePageVisible();
+    const [trailerMuted, setTrailerMuted] = useState(settings.startMuted);
+
     const handlePlay = () => {
         if (playTarget) {
             play(playTarget.itemId);
@@ -73,6 +82,7 @@ export function MediaDetailsHero({
                 className="
                     relative
                     aspect-16/7
+                    overflow-hidden
                     bg-cover
                     bg-center
                     "
@@ -81,6 +91,18 @@ export function MediaDetailsHero({
                         }")`,
                 }}
             >
+                {/* `item.id` es la serie también en episodios: sus tráileres. */}
+                <TrailerBackdrop
+                    key={item.id}
+                    itemId={item.id}
+                    enabled={settings.autoplay && pageVisible}
+                    muted={trailerMuted}
+                    onToggleMute={() => setTrailerMuted((current) => !current)}
+                    announce
+                    onSoundButtonHidden={() => playButtonRef?.current?.focus()}
+                    soundButtonClassName="bottom-8 right-8"
+                />
+
                 <div
                     className="
                         absolute inset-0
