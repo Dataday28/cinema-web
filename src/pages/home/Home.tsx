@@ -151,6 +151,7 @@ export function Home() {
                     <MediaRow
                         title="Continuar viendo"
                         items={continueWatching}
+                        primaryAction="play"
                     />
                 )}
 

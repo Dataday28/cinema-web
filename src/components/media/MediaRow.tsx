@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MediaItem } from '../../types/media';
-import { MediaCard } from './MediaCard';
+import { MediaCard, type MediaCardPrimaryAction } from './MediaCard';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface MediaRowProps {
@@ -13,6 +13,9 @@ interface MediaRowProps {
     isLoadingMore?: boolean;
 
     loadError?: boolean;
+
+    /** Qué hace Enter/Espacio sobre una tarjeta. "play" para filas de reanudación. */
+    primaryAction?: MediaCardPrimaryAction;
 }
 
 interface ScrollState {
@@ -28,6 +31,7 @@ export function MediaRow({
     isLoadingMore = false,
     onLoadMore,
     loadError = false,
+    primaryAction = 'details',
 }: MediaRowProps) {
     const listRef = useRef<HTMLDivElement>(null);
     const [scrollState, setScrollState] = useState<ScrollState>({
@@ -233,8 +237,9 @@ export function MediaRow({
                     "
                 >
                     {items.map((item) => (
-                        <div key={item.id} className="snap-start shrink-0">
-                            <MediaCard item={item} />
+                        // En episodios `id` es el de la serie: usar episodeId para no repetir claves.
+                        <div key={item.episodeId ?? item.id} className="snap-start shrink-0">
+                            <MediaCard item={item} primaryAction={primaryAction} />
                         </div>
                     ))}
 

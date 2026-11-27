@@ -1,9 +1,20 @@
 import { createPortal } from 'react-dom';
-import { useEffect } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { MediaDetailsHero } from './MediaDetailsHero';
 import { SeriesDetails } from './SeriesDetails';
 import { useMediaDetailsData } from '../../hooks/useMediaDetailsData';
+import { usePlayTarget } from '../../hooks/usePlayTarget';
+import type { MediaDetailsData } from '../../types/media';
+
+const FOCUSABLE_SELECTOR = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])',
+].join(',');
 
 export function MediaDetails() {
     const {
@@ -20,8 +31,29 @@ export function MediaDetails() {
         selectedItem?.id
     );
 
-    const item =
-        details;
+    const dialogRef = useRef<HTMLDivElement>(null);
+    const playButtonRef = useRef<HTMLButtonElement>(null);
+
+    // `details` es la serie/película completa. Si se abrió desde un episodio
+    // (p. ej. "Continuar viendo"), conservar ese episodio para Play.
+    const heroItem: MediaDetailsData | null =
+        !selectedItem
+            ? null
+            : !details
+                ? selectedItem
+                : selectedItem.episodeId
+                    ? {
+                        ...details,
+                        episodeId: selectedItem.episodeId,
+                        seasonNumber: selectedItem.seasonNumber,
+                        episodeNumber: selectedItem.episodeNumber,
+                        progress: selectedItem.progress,
+                        type: selectedItem.type,
+                    }
+                    : details;
+
+    // Un solo cálculo compartido por el botón principal y la lista de episodios.
+    const playTarget = usePlayTarget(heroItem);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -33,10 +65,29 @@ export function MediaDetails() {
         };
     }, [isOpen]);
 
+    // Al abrir: guardar el foco previo y llevarlo a "Reproducir".
+    // Al cerrar: devolverlo a donde estaba (tarjeta, botón "Más info"…).
     useEffect(() => {
         if (!isOpen) return;
 
-        const handleKeyDown = (event: KeyboardEvent) => {
+        const previouslyFocused =
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+
+        (playButtonRef.current ?? dialogRef.current)?.focus({ preventScroll: true });
+
+        return () => {
+            if (previouslyFocused?.isConnected) {
+                previouslyFocused.focus({ preventScroll: true });
+            }
+        };
+    }, [isOpen]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+
+        const handleKeyDown = (event: globalThis.KeyboardEvent) => {
             if (event.key === 'Escape') {
                 closeMediaDetails();
             }
@@ -52,9 +103,40 @@ export function MediaDetails() {
         };
     }, [isOpen, closeMediaDetails]);
 
-    if (!isOpen || !selectedItem) {
+    // Mantener Tab / Shift+Tab dentro del modal.
+    const handleDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.key !== 'Tab' || !dialogRef.current) {
+            return;
+        }
+
+        const focusable = Array.from(
+            dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((element) => element.getClientRects().length > 0);
+
+        if (focusable.length === 0) {
+            event.preventDefault();
+            return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey && (active === first || !dialogRef.current.contains(active))) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && active === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    };
+
+    if (!isOpen || !selectedItem || !heroItem) {
         return null;
     }
+
+    const isSeries =
+        selectedItem.type === 'series' || selectedItem.type === 'episode';
 
     return createPortal(
         <div
@@ -68,6 +150,12 @@ export function MediaDetails() {
             onClick={closeMediaDetails}
         >
             <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                tabIndex={-1}
+                aria-label={heroItem.title}
+                onKeyDown={handleDialogKeyDown}
                 className="
                     relative
                     mx-auto
@@ -81,6 +169,8 @@ export function MediaDetails() {
                 onClick={(event) => event.stopPropagation()}
             >
                 <button
+                    type="button"
+                    aria-label="Cerrar detalles"
                     onClick={closeMediaDetails}
                     className="
                         absolute right-4 top-4 z-50
@@ -92,6 +182,9 @@ export function MediaDetails() {
                         transition
                         hover:bg-[#333]
                         cursor-pointer
+                        focus:outline-none
+                        focus-visible:ring-2
+                        focus-visible:ring-sky-400
                     "
                 >
                     ✕
@@ -119,49 +212,18 @@ export function MediaDetails() {
                 )}
 
                 <MediaDetailsHero
-                    item={
-                        item
-                            ? {
-                                ...item,
-                                // Abierto desde un episodio (p. ej. "Continuar viendo"):
-                                // `details` es la serie, pero Play debe ir a ese episodio.
-                                ...(selectedItem.episodeId
-                                    ? {
-                                        episodeId: selectedItem.episodeId,
-                                        seasonNumber: selectedItem.seasonNumber,
-                                        episodeNumber: selectedItem.episodeNumber,
-                                        progress: selectedItem.progress,
-                                        type: selectedItem.type,
-                                    }
-                                    : {}),
-                            }
-                            : selectedItem
-                    }
+                    item={heroItem}
+                    playTarget={playTarget}
+                    playButtonRef={playButtonRef}
                 />
 
-                {(selectedItem.type === 'series' || selectedItem.type === 'episode') && (
-                    <SeriesDetails series={selectedItem} />
+                {isSeries && (
+                    <SeriesDetails
+                        series={selectedItem}
+                        preferredSeasonNumber={playTarget?.seasonNumber}
+                        highlightEpisodeId={playTarget?.itemId}
+                    />
                 )}
-
-                {details?.people &&
-                    details.people.length > 0 && (
-                        <p className="px-8 pb-4 text-sm">
-                            <span className="text-gray-500">
-                                Reparto:{' '}
-                            </span>
-
-                            {details.people
-                                .filter(
-                                    (person) =>
-                                        person.type === 'Actor'
-                                )
-                                .slice(0, 5)
-                                .map(
-                                    (person) => person.name
-                                )
-                                .join(', ')}
-                        </p>
-                    )}
 
                 {details?.directors &&
                     details.directors.length > 0 && (
@@ -180,7 +242,7 @@ export function MediaDetails() {
 
                 {details?.studios &&
                     details.studios.length > 0 && (
-                        <p className="px-8 pb-4 text-sm">
+                        <p className="px-8 pb-8 text-sm">
                             <span className="text-gray-500">
                                 Estudio:{' '}
                             </span>

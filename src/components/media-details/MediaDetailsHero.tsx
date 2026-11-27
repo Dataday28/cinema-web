@@ -1,14 +1,31 @@
+import type { RefObject } from 'react';
 import type { MediaDetailsData } from '../../types/media';
 import PlayIcon from '../../assets/play.svg';
 import PlusIcon from '../../assets/plus.png';
 import HeartIcon from '../../assets/heart.png';
 import { usePlayback } from '../../context/PlaybackContext';
-import { usePlayTarget } from '../../hooks/usePlayTarget';
-import { getPlayLabel } from '../../services/jellyfin/playTarget';
+import { getPlayLabel, type PlayTarget } from '../../services/jellyfin/playTarget';
 
 interface MediaDetailsHeroProps {
     item: MediaDetailsData;
+    /** Resuelto en MediaDetails (compartido con la lista de episodios). */
+    playTarget: PlayTarget | null;
+    playButtonRef?: RefObject<HTMLButtonElement | null>;
 }
+
+const iconButtonClass = `
+    flex h-9 w-9
+    items-center justify-center
+    rounded-full
+    border border-gray-400
+    text-2xl
+    transition
+    hover:border-white
+    cursor-pointer
+    focus:outline-none
+    focus-visible:ring-2
+    focus-visible:ring-sky-400
+`;
 
 function Badge({
     children,
@@ -31,9 +48,10 @@ function formatRuntime(minutes: number) {
 
 export function MediaDetailsHero({
     item,
+    playTarget,
+    playButtonRef,
 }: MediaDetailsHeroProps) {
     const { play, playItem, resolvingItemId } = usePlayback();
-    const playTarget = usePlayTarget(item);
     const isResolving = resolvingItemId === item.id;
 
     const handlePlay = () => {
@@ -93,8 +111,10 @@ export function MediaDetailsHero({
                         </h1>
                     )}
 
-                    <div className="flex gap-3 flrx-wrap items-center">
+                    <div className="flex flex-wrap items-center gap-3">
                         <button
+                            ref={playButtonRef}
+                            type="button"
                             onClick={handlePlay}
                             disabled={isResolving}
                             aria-busy={isResolving}
@@ -109,6 +129,11 @@ export function MediaDetailsHero({
                                 cursor-pointer
                                 disabled:cursor-wait
                                 disabled:opacity-70
+                                focus:outline-none
+                                focus-visible:ring-2
+                                focus-visible:ring-sky-400
+                                focus-visible:ring-offset-2
+                                focus-visible:ring-offset-[#181818]
                             "
                         >
                             <img src={PlayIcon} alt="" className="mr-2 inline h-4.5 w-4.5" />
@@ -127,34 +152,21 @@ export function MediaDetailsHero({
                             </div>
                         )}
 
+                        {/* Sin acción todavía: se conectan en V5.3 (Mi lista / favoritos). */}
                         <button
-                            className="
-                                flex h-9 w-9
-                                items-center justify-center
-                                rounded-full
-                                border border-gray-400
-                                text-2xl
-                                transition
-                                hover:border-white
-                                cursor-pointer
-                            "
+                            type="button"
+                            aria-label="Añadir a Mi lista"
+                            className={iconButtonClass}
                         >
-                            <img src={PlusIcon} alt="Añadir a la lista" className="h-4.5 w-4.5" />
+                            <img src={PlusIcon} alt="" className="h-4.5 w-4.5" />
                         </button>
 
                         <button
-                            className="
-                                flex h-9 w-9
-                                items-center justify-center
-                                rounded-full
-                                border border-gray-400
-                                text-2xl
-                                transition
-                                hover:border-white
-                                cursor-pointer
-                            "
+                            type="button"
+                            aria-label="Marcar como favorito"
+                            className={iconButtonClass}
                         >
-                            <img src={HeartIcon} alt="Añadir a la lista" className="h-4.5 w-4.5" />
+                            <img src={HeartIcon} alt="" className="h-4.5 w-4.5" />
                         </button>
                     </div>
                 </div>
@@ -163,14 +175,26 @@ export function MediaDetailsHero({
             <div className="grid gap-8 px-8 pb-8 md:grid-cols-[2fr_1fr]">
 
                 <div>
-                    <div className="mb-4 flex flex-wrap gap-3 text-sm text-gray-300">
+                    <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-gray-300">
 
                         {item.year && (
                             <span>{item.year}</span>
                         )}
 
-                        {item.runtime && (
+                        {item.officialRating && (
+                            <Badge>
+                                {item.officialRating}
+                            </Badge>
+                        )}
+
+                        {item.type === 'movie' && item.runtime && (
                             <span>{formatRuntime(item.runtime)}</span>
+                        )}
+
+                        {item.rating !== undefined && (
+                            <span aria-label={`Valoración ${item.rating.toFixed(1)} de 10`}>
+                                ★ {item.rating.toFixed(1)}
+                            </span>
                         )}
 
                         {item.quality?.resolution && (
@@ -186,6 +210,12 @@ export function MediaDetailsHero({
                         )}
 
                     </div>
+
+                    {item.tagline && (
+                        <p className="mb-3 text-lg italic text-gray-300">
+                            {item.tagline}
+                        </p>
+                    )}
 
                     <p className="leading-relaxed text-gray-200">
                         {item.description}
@@ -214,7 +244,7 @@ export function MediaDetailsHero({
                         </p>
                     )}
 
-                    {item.genres && (
+                    {item.genres && item.genres.length > 0 && (
                         <p>
                             <span className="text-gray-500">
                                 Géneros:{' '}
@@ -231,32 +261,6 @@ export function MediaDetailsHero({
                             </span>
 
                             {item.director}
-                        </p>
-                    )}
-
-                    {item.officialRating && (
-                        <span
-                            className="
-                                border
-                                border-white/30
-                                px-1.5
-                                text-xs
-                                "
-                        >
-                            {item.officialRating}
-                        </span>
-                    )}
-
-                    {item.tagline && (
-                        <p
-                            className="
-                            mb-3
-                            text-lg
-                            italic
-                            text-gray-300
-                            "
-                        >
-                            {item.tagline}
                         </p>
                     )}
 

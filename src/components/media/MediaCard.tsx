@@ -11,11 +11,16 @@ import type {
 import type { MediaItem } from '../../types/media';
 import { MediaPreview } from './MediaPreview';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
+import { usePlayback } from '../../context/PlaybackContext';
 import { getAdjacentMediaCard, getVerticalMediaCard } from '../../utils/mediaNavegation';
 import { useNavigationMode } from '../../context/NavigationModeContext';
 
+export type MediaCardPrimaryAction = 'details' | 'play';
+
 interface MediaCardProps {
     item: MediaItem;
+    /** Enter/Espacio: abrir detalles (por defecto) o reproducir directamente. */
+    primaryAction?: MediaCardPrimaryAction;
 }
 
 export interface PreviewPosition {
@@ -27,9 +32,10 @@ export interface PreviewPosition {
 const PREVIEW_WIDTH = 360;
 const SCREEN_MARGIN = 16;
 
-export function MediaCard({ item }: MediaCardProps) {
+export function MediaCard({ item, primaryAction = 'details' }: MediaCardProps) {
 
     const { openMediaDetails } = useMediaDetails();
+    const { playItem } = usePlayback();
     const [showPreview, setShowPreview] = useState(false);
     const [previewPosition, setPreviewPosition] = useState<PreviewPosition | null>(null);
     const cardRef = useRef<HTMLElement>(null);
@@ -225,7 +231,12 @@ export function MediaCard({ item }: MediaCardProps) {
             event.stopPropagation();
 
             closePreview();
-            openMediaDetails(item);
+
+            if (primaryAction === 'play') {
+                void playItem(item);
+            } else {
+                openMediaDetails(item);
+            }
             return;
         }
 
@@ -270,15 +281,6 @@ export function MediaCard({ item }: MediaCardProps) {
             event.stopPropagation();
 
             keyboardDismissed.current = true;
-            setShowPreview(false);
-            return;
-        }
-
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            event.stopPropagation();
-
-            openMediaDetails(item);
             setShowPreview(false);
             return;
         }
@@ -425,7 +427,11 @@ export function MediaCard({ item }: MediaCardProps) {
             ref={cardRef}
             tabIndex={0}
             role="button"
-            aria-label={`Ver detalles de ${item.title}`}
+            aria-label={
+                primaryAction === 'play'
+                    ? `Continuar ${item.title}`
+                    : `Ver detalles de ${item.title}`
+            }
             aria-haspopup="true"
             aria-expanded={showPreview}
             onFocus={handleCardFocus}

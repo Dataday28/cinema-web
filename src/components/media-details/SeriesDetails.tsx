@@ -16,10 +16,16 @@ import {
 
 interface SeriesDetailsProps {
     series: MediaItem;
+    /** Temporada a mostrar al abrir (la del episodio pendiente). */
+    preferredSeasonNumber?: number;
+    /** Episodio que reproducirá el botón principal, para resaltarlo. */
+    highlightEpisodeId?: string;
 }
 
 export function SeriesDetails({
     series,
+    preferredSeasonNumber,
+    highlightEpisodeId,
 }: SeriesDetailsProps) {
 
     const {
@@ -30,7 +36,7 @@ export function SeriesDetails({
         isLoadingSeasons,
         isLoadingEpisodes,
         error,
-    } = useSeries(series.id);
+    } = useSeries(series.id, preferredSeasonNumber);
 
     if (isLoadingSeasons) {
         return (
@@ -91,6 +97,7 @@ export function SeriesDetails({
 
                 <EpisodeList
                     episodes={episodes}
+                    highlightEpisodeId={highlightEpisodeId}
                 />
 
             )}

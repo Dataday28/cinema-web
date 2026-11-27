@@ -4,10 +4,12 @@ import { EpisodeCard } from './EpisodeCard';
 
 interface EpisodeListProps {
     episodes: Episode[];
+    highlightEpisodeId?: string;
 }
 
 export function EpisodeList({
     episodes,
+    highlightEpisodeId,
 }: EpisodeListProps) {
     return (
         <div className="divide-y divide-white/10">
@@ -15,6 +17,7 @@ export function EpisodeList({
                 <EpisodeCard
                     key={episode.id}
                     episode={episode}
+                    isHighlighted={episode.id === highlightEpisodeId}
                 />
             ))}
         </div>

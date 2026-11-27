@@ -63,6 +63,7 @@ export function Movies() {
                     <MediaRow
                         title="Continuar viendo"
                         items={continueWatching}
+                        primaryAction="play"
                     />
                 )}
 

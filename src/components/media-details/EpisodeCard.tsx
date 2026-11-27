@@ -5,17 +5,30 @@ import { usePlayback } from '../../context/PlaybackContext';
 
 interface EpisodeCardProps {
     episode: Episode;
+    /** Es el episodio que reproducirá el botón principal. */
+    isHighlighted?: boolean;
 }
 
 export function EpisodeCard({
     episode,
+    isHighlighted = false,
 }: EpisodeCardProps) {
     const { play } = usePlayback();
 
     return (
         <article
+            role="button"
+            tabIndex={0}
+            aria-label={`Reproducir episodio ${episode.episodeNumber}: ${episode.title}`}
+            aria-current={isHighlighted ? 'true' : undefined}
             onClick={() => play(episode.id)}
-            className="
+            onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    play(episode.id);
+                }
+            }}
+            className={`
                 group
                 grid
                 cursor-pointer
@@ -26,7 +39,11 @@ export function EpisodeCard({
                 p-4
                 transition
                 hover:bg-white/5
-            "
+                focus:outline-none
+                focus-visible:ring-2
+                focus-visible:ring-sky-400
+                ${isHighlighted ? 'bg-white/10' : ''}
+            `}
         >
             <div
                 className="
@@ -125,6 +142,12 @@ export function EpisodeCard({
                 >
                     <h3 className="font-semibold">
                         {episode.title}
+
+                        {isHighlighted && (
+                            <span className="ml-2 rounded bg-red-600 px-1.5 py-0.5 align-middle text-xs font-semibold">
+                                {(episode.progress ?? 0) > 0 ? 'Continuar' : 'Siguiente'}
+                            </span>
+                        )}
                     </h3>
 
                     {episode.runtime && (
