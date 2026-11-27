@@ -51,6 +51,8 @@ const NEXT_EPISODE_CARD_SECONDS = 20;
  */
 const OUTRO_AUTO_ADVANCE_SECONDS = 30;
 
+const NO_SUBTITLE_LINES: string[] = [];
+
 /** Reintentos automáticos de hls.js antes de mostrar el error al usuario. */
 const MAX_HLS_NETWORK_RETRIES = 3;
 const MAX_HLS_MEDIA_RETRIES = 2;
@@ -96,13 +98,32 @@ export function Watch({
     const [selectedAudioStreamIndex, setSelectedAudioStreamIndex] = useState<number | undefined>(undefined);
     const pendingSeekRef = useRef<number | null>(null);
     const [selectedSubtitleStreamIndex, setSelectedSubtitleStreamIndex] = useState<number | undefined>(undefined);
-    const [subtitleBlobUrl, setSubtitleBlobUrl] = useState<string | null>(null);
     const selectedSubtitleTrack =
         playback?.subtitleTracks.find(
             track =>
                 track.index ===
                 selectedSubtitleStreamIndex
         );
+
+    /*
+     * Subtítulo descargado, asociado a la pista y sesión que lo pidieron:
+     * al cambiar de pista o sesión deja de usarse sin setState en el efecto
+     * (V7.5). null mientras carga, sin subtítulos o si falla la descarga.
+     */
+    const [subtitleBlob, setSubtitleBlob] =
+        useState<{ key: string; url: string | null } | null>(null);
+
+    const subtitleDeliveryUrl = selectedSubtitleTrack?.deliveryUrl;
+
+    const subtitleKey =
+        subtitleDeliveryUrl && session
+            ? `${subtitleDeliveryUrl}|${playback?.playSessionId ?? ''}`
+            : null;
+
+    const subtitleBlobUrl =
+        subtitleBlob && subtitleBlob.key === subtitleKey
+            ? subtitleBlob.url
+            : null;
 
     const playerRef =
         useRef<HTMLDivElement>(
@@ -164,9 +185,14 @@ export function Watch({
     });
 
     const [
-        controlsVisible,
+        controlsShown,
         setControlsVisible
     ] = useState(true);
+
+    // En pausa los controles siempre se ven (antes un temporizador de
+    // ocultación pendiente podía esconderlos con el video pausado). V7.5.
+    const controlsVisible =
+        controlsShown || !isPlaying;
 
     const controlsTimeoutRef =
         useRef<number | null>(null);
@@ -329,6 +355,13 @@ export function Watch({
         subtitleLines,
         setSubtitleLines
     ] = useState<string[]>([]);
+
+    // Sin subtítulo cargado no se muestran líneas (antes se vaciaban con
+    // setState en el efecto; V7.5).
+    const visibleSubtitleLines =
+        subtitleBlobUrl
+            ? subtitleLines
+            : NO_SUBTITLE_LINES;
 
     const [
         subtitleTrackElement,
@@ -556,6 +589,12 @@ export function Watch({
             new Map()
         );
 
+    // Valores primitivos como dependencias (V7.5: el compilador de React no
+    // podía conservar la memoización con `playback?.x`).
+    const accessToken = session?.accessToken;
+    const mediaSourceId = playback?.mediaSourceId;
+    const trickplayWidth = playback?.trickplay?.width;
+
     const handleGetTrickplayImage =
         useCallback(
             async (
@@ -570,8 +609,8 @@ export function Watch({
                 }
 
                 if (
-                    !playback?.trickplay ||
-                    !playback.mediaSourceId
+                    !trickplayWidth ||
+                    !mediaSourceId
                 ) {
                     throw new Error(
                         'Trickplay no disponible'
@@ -581,9 +620,9 @@ export function Watch({
                 const blob =
                     await getTrickplayTile(
                         itemId,
-                        session?.accessToken ?? '',
-                        playback.mediaSourceId,
-                        playback.trickplay.width,
+                        accessToken ?? '',
+                        mediaSourceId,
+                        trickplayWidth,
                         tileIndex
                     );
 
@@ -602,8 +641,9 @@ export function Watch({
             },
             [
                 itemId,
-                playback?.mediaSourceId,
-                playback?.trickplay,
+                accessToken,
+                mediaSourceId,
+                trickplayWidth,
             ]
         );
 
@@ -779,7 +819,14 @@ export function Watch({
         }
     };
 
-    const showControls = () => {
+    /**
+     * Muestra los controles y, si se está reproduciendo, programa su
+     * ocultación. `playing` permite indicarlo desde el evento `play`, antes
+     * de que `isPlaying` se actualice.
+     */
+    const showControls = (
+        playing: boolean = isPlaying
+    ) => {
         setControlsVisible(true);
 
         if (
@@ -791,7 +838,7 @@ export function Watch({
         }
 
         if (
-            isPlaying &&
+            playing &&
             !playerMenuOpen
         ) {
             controlsTimeoutRef.current =
@@ -944,15 +991,6 @@ export function Watch({
     }, []);
 
     useEffect(() => {
-        if (!isPlaying) {
-            setControlsVisible(true);
-            return;
-        }
-
-        showControls();
-    }, [isPlaying]);
-
-    useEffect(() => {
         return () => {
             if (
                 controlsTimeoutRef.current !==
@@ -964,6 +1002,12 @@ export function Watch({
             }
         };
     }, []);
+
+    // Al cambiar de audio se pide la sesión para la misma fuente. Se lee sin
+    // ser dependencia: si lo fuera, cada sesión nueva volvería a cargar (bucle).
+    const getCurrentMediaSourceId = useEffectEvent(
+        () => playback?.mediaSourceId
+    );
 
     useEffect(() => {
 
@@ -995,7 +1039,7 @@ export function Watch({
 
                         mediaSourceId:
                             selectedAudioStreamIndex !== undefined
-                                ? playback?.mediaSourceId
+                                ? getCurrentMediaSourceId()
                                 : undefined,
 
                         forceTranscode,
@@ -1288,10 +1332,10 @@ export function Watch({
 
     useEffect(() => {
         if (
-            !selectedSubtitleTrack?.deliveryUrl ||
+            !subtitleKey ||
+            !subtitleDeliveryUrl ||
             !session
         ) {
-            setSubtitleBlobUrl(null);
             return;
         }
 
@@ -1299,13 +1343,12 @@ export function Watch({
         let objectUrl: string | null = null;
 
         const loadSubtitle = async () => {
-            setSubtitleBlobUrl(null);
             setSubtitleLines([]);
 
             try {
                 const url =
                     await getSubtitleBlobUrl(
-                        selectedSubtitleTrack.deliveryUrl!,
+                        subtitleDeliveryUrl,
                         session.accessToken
                     );
 
@@ -1315,7 +1358,7 @@ export function Watch({
                 }
 
                 objectUrl = url;
-                setSubtitleBlobUrl(url);
+                setSubtitleBlob({ key: subtitleKey, url });
 
             } catch (error) {
                 console.error(
@@ -1323,7 +1366,9 @@ export function Watch({
                     error
                 );
 
-                setSubtitleBlobUrl(null);
+                if (!cancelled) {
+                    setSubtitleBlob({ key: subtitleKey, url: null });
+                }
             }
         };
 
@@ -1345,9 +1390,9 @@ export function Watch({
         };
 
     }, [
-        selectedSubtitleTrack?.deliveryUrl,
+        subtitleKey,
+        subtitleDeliveryUrl,
         session,
-        playback?.playSessionId,
     ]);
 
     // useEffectEvent: el listener se registra una vez, pero siempre ve el
@@ -1465,11 +1510,21 @@ export function Watch({
         }
     }, [displayError]);
 
-    useEffect(() => {
-        if (playerMenuOpen) {
+    // Con el menú de audio/subtítulos abierto, los controles no se ocultan.
+    // Se hace al abrirlo (evento) en vez de con un efecto (V7.5). Estable:
+    // PlayerControls lo usa en las dependencias de sus efectos.
+    const handleMenuOpenChange = useCallback((open: boolean) => {
+        setPlayerMenuOpen(open);
+
+        if (open) {
+            if (controlsTimeoutRef.current !== null) {
+                window.clearTimeout(controlsTimeoutRef.current);
+                controlsTimeoutRef.current = null;
+            }
+
             setControlsVisible(true);
         }
-    }, [playerMenuOpen]);
+    }, []);
 
     useEffect(() => {
         const handleFullscreenChange =
@@ -1499,23 +1554,16 @@ export function Watch({
             !subtitleTrackElement ||
             !subtitleBlobUrl
         ) {
-            setSubtitleLines([]);
             return;
         }
 
         const textTrack =
             subtitleTrackElement.track;
 
-        // console.log(
-        //     'SUB: TextTrack encontrado',
-        //     {
-        //         mode: textTrack.mode,
-        //         language: textTrack.language,
-        //         label: textTrack.label,
-        //         cues: textTrack.cues?.length,
-        //     }
-        // );
-
+        // Es un objeto del DOM (TextTrack del <track>), no estado de React:
+        // cambiar `mode` es la API del navegador para que emita los cues sin
+        // pintarlos (los pinta SubtitleOverlay). Falso positivo de la regla.
+        // eslint-disable-next-line react-hooks/immutability
         textTrack.mode =
             'hidden';
 
@@ -1559,11 +1607,6 @@ export function Watch({
                 }
             }
 
-            // console.log(
-            //     'SUB active:',
-            //     lines
-            // );
-
             setSubtitleLines(
                 lines
             );
@@ -1602,8 +1645,12 @@ export function Watch({
 
         video.muted =
             isMuted;
+        // volume/isMuted ya se aplican en sus handlers; como dependencias solo
+        // vuelven a fijar el mismo valor (inofensivo) y cumplen la regla.
     }, [
         playback?.playSessionId,
+        volume,
+        isMuted,
     ]);
 
     useEffect(() => {
@@ -1628,6 +1675,9 @@ export function Watch({
 
     const handlePlay = () => {
         setIsPlaying(true);
+        // Al empezar a reproducir: mostrar controles y programar su ocultación
+        // (antes lo hacía un efecto sobre `isPlaying`). En pausa se ven siempre.
+        showControls(true);
         void reportStart();
     };
 
@@ -1807,7 +1857,7 @@ export function Watch({
             data-subtitle-size={
                 subtitleSize
             }
-            onMouseMove={showControls}
+            onMouseMove={() => showControls()}
             onMouseLeave={() => {
                 if (isPlaying) {
                     setControlsVisible(false);
@@ -1961,7 +2011,7 @@ export function Watch({
 
             <SubtitleOverlay
                 lines={
-                    subtitleLines
+                    visibleSubtitleLines
                 }
                 size={
                     subtitleSize
@@ -2092,7 +2142,7 @@ export function Watch({
                     }
 
                     onMenuOpenChange={
-                        setPlayerMenuOpen
+                        handleMenuOpenChange
                     }
 
                     onSkip={handleSkip}

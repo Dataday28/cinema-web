@@ -106,19 +106,32 @@ export function ProgressBar({
         trickplayPosition
             ?.tileIndex;
 
-    useEffect(() => {
-        if (
-            previewTime !== null &&
-            previewTime > duration
-        ) {
-            setPreviewTime(
-                duration
-            );
-        }
-    }, [
-        duration,
-        previewTime,
-    ]);
+    // Ajustes durante el render en vez de setState en efectos (V7.5); ambos
+    // convergen en el siguiente render.
+    // 1) La vista previa nunca más allá de la duración.
+    if (
+        previewTime !== null &&
+        previewTime > duration
+    ) {
+        setPreviewTime(
+            duration
+        );
+    }
+
+    const hasTrickplayTile =
+        currentTileIndex !== undefined &&
+        Boolean(getTrickplayImage);
+
+    // 2) Sin miniatura que mostrar: olvidar la anterior (no reaparece al
+    //    volver a pasar el ratón por otra posición).
+    if (
+        !hasTrickplayTile &&
+        trickplayImageUrl !== null
+    ) {
+        setTrickplayImageUrl(
+            null
+        );
+    }
 
     useEffect(() => {
         if (
@@ -126,10 +139,6 @@ export function ProgressBar({
             undefined ||
             !getTrickplayImage
         ) {
-            setTrickplayImageUrl(
-                null
-            );
-
             return;
         }
 

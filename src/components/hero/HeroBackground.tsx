@@ -16,7 +16,6 @@ export function HeroBackground({
     const [incomingImage, setIncomingImage] = useState<string | null>(null);
     const [isFading, setIsFading] = useState(false);
 
-    const requestId = useRef(0);
     const transitionTimer = useRef<number | null>(null);
     const frameId = useRef<number | null>(null);
 
@@ -25,9 +24,29 @@ export function HeroBackground({
     const visibleRef = useRef<string | null>(imageUrl || null);
     const incomingRef = useRef<string | null>(null);
 
+    // Casos sin carga (sin imagen, o vuelve a la que ya se ve): se ajusta
+    // el estado durante el render en vez de con setState en el efecto (V7.5).
+    const [previousUrl, setPreviousUrl] = useState(imageUrl);
+
+    if (previousUrl !== imageUrl) {
+        setPreviousUrl(imageUrl);
+
+        const nextUrl = imageUrl || null;
+
+        if (!nextUrl) {
+            setVisibleImage(null);
+            setIncomingImage(null);
+            setIsFading(false);
+        } else if (nextUrl === visibleImage) {
+            setIncomingImage(null);
+            setIsFading(false);
+        }
+    }
+
     useEffect(() => {
         const nextUrl = imageUrl || null;
-        const id = ++requestId.current;
+        // Cada ejecución del efecto invalida las cargas/animaciones anteriores.
+        let active = true;
 
         if (transitionTimer.current !== null) {
             window.clearTimeout(transitionTimer.current);
@@ -42,23 +61,18 @@ export function HeroBackground({
         if (!nextUrl) {
             visibleRef.current = null;
             incomingRef.current = null;
-            setVisibleImage(null);
-            setIncomingImage(null);
-            setIsFading(false);
             return;
         }
 
         if (nextUrl === visibleRef.current) {
             incomingRef.current = null;
-            setIncomingImage(null);
-            setIsFading(false);
             return;
         }
 
         const image = new Image();
 
         image.onload = () => {
-            if (id !== requestId.current) return;
+            if (!active) return;
 
             incomingRef.current = nextUrl;
             setIncomingImage(nextUrl);
@@ -68,12 +82,12 @@ export function HeroBackground({
             // registre primero la opacidad inicial.
             frameId.current = requestAnimationFrame(() => {
                 frameId.current = requestAnimationFrame(() => {
-                    if (id !== requestId.current) return;
+                    if (!active) return;
 
                     setIsFading(true);
 
                     transitionTimer.current = window.setTimeout(() => {
-                        if (id !== requestId.current) return;
+                        if (!active) return;
 
                         visibleRef.current = nextUrl;
                         incomingRef.current = null;
@@ -87,7 +101,7 @@ export function HeroBackground({
         };
 
         image.onerror = () => {
-            if (id !== requestId.current) return;
+            if (!active) return;
 
             console.warn('No se pudo cargar el fondo del Hero.');
         };
@@ -95,7 +109,7 @@ export function HeroBackground({
         image.src = nextUrl;
 
         return () => {
-            requestId.current++;
+            active = false;
 
             if (transitionTimer.current !== null) {
                 window.clearTimeout(transitionTimer.current);

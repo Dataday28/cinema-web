@@ -30,10 +30,28 @@ export function useGenreCarousels({
     userId,
     enabled = true,
 }: UseGenreCarouselsParams) {
+    /** Qué se debe cargar; null = nada (sin sesión o desactivado). */
+    const requestKey =
+        enabled && accessToken && userId
+            ? `${accessToken}|${userId}`
+            : null;
+
     const [rows, setRows] = useState<GenreCarousel[]>([]);
     const [pendingGenres, setPendingGenres] = useState(0);
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(requestKey !== null);
     const [error, setError] = useState<string | null>(null);
+
+    // Nueva sesión/usuario: descartar lo anterior durante el render
+    // (sin setState síncrono en el efecto, V7.5).
+    const [loadedKey, setLoadedKey] = useState(requestKey);
+
+    if (loadedKey !== requestKey) {
+        setLoadedKey(requestKey);
+        setRows([]);
+        setPendingGenres(0);
+        setError(null);
+        setIsLoading(requestKey !== null);
+    }
 
     const rowsRef = useRef<GenreCarousel[]>([]);
     const loadingRef = useRef(new Set<string>());
@@ -44,19 +62,16 @@ export function useGenreCarousels({
     }, [rows]);
 
     useEffect(() => {
-        setRows([]);
-        setPendingGenres(0);
-        setError(null);
-
         if (!enabled || !accessToken || !userId) {
-            setIsLoading(false);
             return;
         }
 
         let cancelled = false;
 
         const credentials = { accessToken, userId };
-        ++generationRef.current;
+        // Copia del objeto ref (estable) para usarlo también en la limpieza.
+        const generation = generationRef;
+        ++generation.current;
         loadingRef.current.clear();
 
         async function loadGenres() {
@@ -163,7 +178,8 @@ export function useGenreCarousels({
 
         return () => {
             cancelled = true;
-            generationRef.current++;
+            // Invalida respuestas de "cargar más" de esta carga.
+            generation.current++;
         };
     }, [accessToken, userId, enabled]);
 

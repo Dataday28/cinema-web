@@ -45,11 +45,9 @@ export function useHome() {
     useEffect(() => {
         let cancelled = false;
 
+        // Sin sesión no se carga nada; el valor devuelto se deriva abajo
+        // (sin setState síncrono en el efecto, V7.5).
         if (!accessToken || !userId) {
-            setData(initialData);
-            setIsLoading(false);
-            setError(null);
-            setHasPartialError(false);
             return;
         }
 
@@ -141,11 +139,13 @@ export function useHome() {
         };
     }, [accessToken, userId, retryCount]);
 
+    const hasSession = Boolean(accessToken && userId);
+
     return {
-        ...data,
-        isLoading,
-        error,
-        hasPartialError,
+        ...(hasSession ? data : initialData),
+        isLoading: hasSession && isLoading,
+        error: hasSession ? error : null,
+        hasPartialError: hasSession && hasPartialError,
         retry,
     };
 }

@@ -1,8 +1,8 @@
 import {
+    useCallback,
     useEffect,
     useRef,
     useState,
-    
 } from 'react';
 import type {
     FocusEvent,
@@ -68,6 +68,24 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
         };
     }, []);
 
+    // Solo usa refs y el setter: estable entre renders (V7.5). Declarada antes
+    // del efecto que la usa.
+    const closePreview = useCallback(() => {
+        if (openTimeout.current !== null) {
+            window.clearTimeout(openTimeout.current);
+            openTimeout.current = null;
+        }
+
+        if (closeTimeout.current !== null) {
+            window.clearTimeout(closeTimeout.current);
+            closeTimeout.current = null;
+        }
+
+        setShowPreview(false);
+    }, []);
+
+    // Cerrar al perder el foco de la ventana o cambiar de pestaña.
+    // Antes se volvía a registrar en cada render (sin dependencias).
     useEffect(() => {
         const handleWindowBlur = () => {
             closePreview();
@@ -97,7 +115,7 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
                 handleVisibilityChange
             );
         };
-    });
+    }, [closePreview]);
 
     function getNextFocusableElement(
         current: HTMLElement
@@ -408,20 +426,6 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
         target.focus({
             preventScroll: true,
         });
-    };
-
-    const closePreview = () => {
-        if (openTimeout.current !== null) {
-            window.clearTimeout(openTimeout.current);
-            openTimeout.current = null;
-        }
-
-        if (closeTimeout.current !== null) {
-            window.clearTimeout(closeTimeout.current);
-            closeTimeout.current = null;
-        }
-
-        setShowPreview(false);
     };
 
     return (

@@ -4,7 +4,7 @@ import type { MediaItem } from '../../types/media';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { usePlayback } from '../../context/PlaybackContext';
 import type { PreviewPosition } from './MediaCard';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 import { Play, Plus, Check, ChevronDown } from "lucide-react";
 import { useFavorites } from '../../hooks/useFavorites';
 import { useAuth } from '../../context/AuthContext';
@@ -120,11 +120,16 @@ export function MediaPreview({
         return () => cancelAnimationFrame(animationFrame);
     }, []);
 
+    // Se lee al ejecutar el efecto sin reiniciarlo cuando cambia (p. ej. al
+    // pasar el ratón por una vista previa abierta con teclado): mismo
+    // comportamiento validado que antes (V7.5).
+    const isKeyboardTrigger = useEffectEvent(() => trigger === 'keyboard');
+
     useEffect(() => {
         if (
             !session ||
             !settings.autoplay ||
-            trigger === 'keyboard' ||
+            isKeyboardTrigger() ||
             !supportsTrailerPreview(item.type) ||
             trailerFinished
         ) {
@@ -181,13 +186,19 @@ export function MediaPreview({
         settings.language
     ]);
 
-    useEffect(() => {
-        if (settings.autoplay) return;
+    // Si se desactiva el autoplay con la vista previa abierta, detener el
+    // tráiler. Ajuste durante el render en vez de setState en un efecto.
+    const [autoplaySetting, setAutoplaySetting] = useState(settings.autoplay);
 
-        setShowTrailer(false);
-        setTrailerPlaying(false);
-        setTrailerMuted(true);
-    }, [settings.autoplay]);
+    if (autoplaySetting !== settings.autoplay) {
+        setAutoplaySetting(settings.autoplay);
+
+        if (!settings.autoplay) {
+            setShowTrailer(false);
+            setTrailerPlaying(false);
+            setTrailerMuted(true);
+        }
+    }
 
     const handleTrailerReady = useCallback(() => {
         setTrailerPlaying(true);

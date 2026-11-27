@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 interface YouTubePreviewProps {
     videoId: string;
@@ -105,12 +105,23 @@ export function YouTubePreview({
     const containerRef = useRef<HTMLDivElement>(null);
     const playerRef = useRef<YTPlayer | null>(null);
 
+    // Callbacks del padre leídos al ocurrir el evento: el reproductor solo se
+    // recrea al cambiar de vídeo, no cuando cambia la identidad de un callback.
+    const emitReady = useEffectEvent(() => onReady?.());
+    const emitEnded = useEffectEvent(() => onEnded?.());
+    const emitError = useEffectEvent(() => onError?.());
+
     useEffect(() => {
         let cancelled = false;
         let player: YTPlayer | null = null;
         let playbackStarted = false;
         let failureReported = false;
 
+        // El contenedor ya existe al ejecutarse el efecto; se usa la misma
+        // referencia en la limpieza.
+        const container = containerRef.current;
+
+        // Un solo aviso de error por vídeo (antes se avisaba dos veces).
         const reportFailure = () => {
             if (cancelled || failureReported || playbackStarted) {
                 return;
@@ -118,26 +129,21 @@ export function YouTubePreview({
 
             failureReported = true;
             window.clearTimeout(playbackTimeout);
-            onError?.();
+            emitError();
         };
 
-        const playbackTimeout = window.setTimeout(() => {
-            reportFailure()
-            if (!cancelled && !playbackStarted) {
-                onError?.();
-            }
-        }, 12000);
+        const playbackTimeout = window.setTimeout(reportFailure, 12000);
 
         const initialize = async () => {
             try {
                 const YT = await loadYouTubeAPI();
 
-                if (cancelled || !containerRef.current) {
+                if (cancelled || !container) {
                     return;
                 }
 
                 const element = document.createElement('div');
-                containerRef.current.appendChild(element);
+                container.appendChild(element);
 
                 player = new YT.Player(element, {
                     videoId,
@@ -166,22 +172,24 @@ export function YouTubePreview({
                                 case 1:
                                     playbackStarted = true;
                                     window.clearTimeout(playbackTimeout);
-                                    onReady?.();
+                                    emitReady();
                                     break;
 
                                 case 0:
                                     // El tráiler terminó
-                                    onEnded?.();
+                                    emitEnded();
                                     break;
                             }
                         },
                         onError: () => {
-                            reportFailure()
                             window.clearTimeout(playbackTimeout);
 
-                            if (!cancelled) {
-                                onError?.();
-                            }
+                            // Como antes: un error del reproductor también cuenta
+                            // si ya había empezado (pasa al siguiente tráiler).
+                            if (cancelled || failureReported) return;
+
+                            failureReported = true;
+                            emitError();
                         },
                     },
                 });
@@ -189,10 +197,7 @@ export function YouTubePreview({
                 playerRef.current = player;
             } catch (error) {
                 console.warn('YouTube preview:', error);
-
-                if (!cancelled) {
-                    onError?.();
-                }
+                reportFailure();
             }
         };
 
@@ -207,9 +212,9 @@ export function YouTubePreview({
                 player.destroy();
             }
 
-            containerRef.current?.replaceChildren();
+            container?.replaceChildren();
         };
-    }, [videoId, onReady, onError]);
+    }, [videoId]);
 
     useEffect(() => {
         const player = playerRef.current;
