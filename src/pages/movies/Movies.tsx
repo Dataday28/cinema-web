@@ -1,3 +1,7 @@
+import { Film } from 'lucide-react';
+import { EmptyState } from '../../components/feedback/EmptyState';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { LoadingState } from '../../components/feedback/LoadingState';
 import { Hero } from '../../components/hero/Hero';
 import { MediaRow } from '../../components/media/MediaRow';
 import { useHome } from '../../hooks/useHome';
@@ -10,21 +14,46 @@ export function Movies() {
         recentlyAdded,
         isLoading,
         error,
+        hasPartialError,
+        retry,
     } = useHome();
+
+    // Si falló justo la consulta de películas, no decir "no hay películas".
+    const failed =
+        error !== null ||
+        (movies.length === 0 && hasPartialError);
 
     if (isLoading) {
         return (
-            <div className="min-h-screen bg-[#080a0d] text-white">
-                Cargando...
-            </div>
+            <main>
+                <LoadingState fullScreen label="Cargando películas…" />
+            </main>
         );
     }
 
-    if (error) {
+    if (failed) {
         return (
-            <div className="min-h-screen bg-[#080a0d] text-white">
-                {error}
-            </div>
+            <main>
+                <ErrorState
+                    fullScreen
+                    title="No pudimos cargar las películas"
+                    onRetry={retry}
+                />
+            </main>
+        );
+    }
+
+    if (movies.length === 0) {
+        return (
+            <main>
+                <EmptyState
+                    fullScreen
+                    icon={<Film size={48} />}
+                    title="No hay películas"
+                    description="Cuando añadas películas a Jellyfin aparecerán aquí."
+                    action={{ label: 'Volver a cargar', onClick: retry }}
+                />
+            </main>
         );
     }
 

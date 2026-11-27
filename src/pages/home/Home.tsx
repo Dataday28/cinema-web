@@ -1,3 +1,6 @@
+import { Film } from 'lucide-react';
+import { EmptyState } from '../../components/feedback/EmptyState';
+import { ErrorState } from '../../components/feedback/ErrorState';
 import { HeroCarousel } from '../../components/hero/HeroCarousel';
 import { MediaRow } from '../../components/media/MediaRow';
 import { GenreRowSkeleton } from '../../components/skeletons/GenreRowSkeleton';
@@ -44,45 +47,33 @@ export function Home() {
 
     if (error) {
         return (
-            <main
-                className="
-                flex
-                min-h-screen
-                flex-col
-                items-center
-                justify-center
-                gap-5
-                bg-[#080a0d]
-                px-6
-                text-center
-                text-white
-            "
-            >
-                <h2 className="text-2xl font-semibold">
-                    No pudimos cargar tu biblioteca
-                </h2>
+            <main>
+                <ErrorState
+                    fullScreen
+                    title="No pudimos cargar tu biblioteca"
+                    onRetry={retry}
+                />
+            </main>
+        );
+    }
 
-                <p className="max-w-md text-white/60">
-                    Comprueba la conexión con Jellyfin e inténtalo de nuevo.
-                </p>
+    const isLibraryEmpty =
+        movies.length === 0 &&
+        series.length === 0 &&
+        continueWatching.length === 0 &&
+        recentlyAdded.length === 0;
 
-                <button
-                    type="button"
-                    onClick={retry}
-                    className="
-                    cursor-pointer
-                    rounded-md
-                    bg-white
-                    px-6
-                    py-3
-                    font-semibold
-                    text-black
-                    transition-colors
-                    hover:bg-white/80
-                "
-                >
-                    Reintentar
-                </button>
+    // Sin contenido y sin errores parciales: biblioteca realmente vacía.
+    if (isLibraryEmpty && !hasPartialError) {
+        return (
+            <main>
+                <EmptyState
+                    fullScreen
+                    icon={<Film size={48} />}
+                    title="Tu biblioteca está vacía"
+                    description="Añade películas o series a Jellyfin y vuelve a cargar."
+                    action={{ label: 'Volver a cargar', onClick: retry }}
+                />
             </main>
         );
     }

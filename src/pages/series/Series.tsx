@@ -1,3 +1,7 @@
+import { Tv } from 'lucide-react';
+import { EmptyState } from '../../components/feedback/EmptyState';
+import { ErrorState } from '../../components/feedback/ErrorState';
+import { LoadingState } from '../../components/feedback/LoadingState';
 import { Hero } from '../../components/hero/Hero';
 import { MediaRow } from '../../components/media/MediaRow';
 import { useHome } from '../../hooks/useHome';
@@ -10,21 +14,46 @@ export function Series() {
         recentlyAdded,
         isLoading,
         error,
+        hasPartialError,
+        retry,
     } = useHome();
+
+    // Si falló justo la consulta de series, no decir "no hay series".
+    const failed =
+        error !== null ||
+        (series.length === 0 && hasPartialError);
 
     if (isLoading) {
         return (
-            <div className="min-h-screen bg-[#080a0d] text-white">
-                Cargando...
-            </div>
+            <main>
+                <LoadingState fullScreen label="Cargando series…" />
+            </main>
         );
     }
 
-    if (error) {
+    if (failed) {
         return (
-            <div className="min-h-screen bg-[#080a0d] text-white">
-                {error}
-            </div>
+            <main>
+                <ErrorState
+                    fullScreen
+                    title="No pudimos cargar las series"
+                    onRetry={retry}
+                />
+            </main>
+        );
+    }
+
+    if (series.length === 0) {
+        return (
+            <main>
+                <EmptyState
+                    fullScreen
+                    icon={<Tv size={48} />}
+                    title="No hay series"
+                    description="Cuando añadas series a Jellyfin aparecerán aquí."
+                    action={{ label: 'Volver a cargar', onClick: retry }}
+                />
+            </main>
         );
     }
 

@@ -8,21 +8,24 @@ import { AuthProvider } from './context/AuthContext.tsx'
 import { PlaybackProvider } from './context/PlaybackContext.tsx'
 import { PreviewSettingsProvider } from './context/PreviewSettingsContext.tsx'
 import { NavigationModeProvider } from './context/NavigationModeContext.tsx'
+import { ToastProvider } from './context/ToastProvider.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <MediaDetailsProvider>
-          <PlaybackProvider>
-            <NavigationModeProvider>
-              <PreviewSettingsProvider>
-                <App />
-              </PreviewSettingsProvider>
-            </NavigationModeProvider>
-          </PlaybackProvider>
-        </MediaDetailsProvider>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MediaDetailsProvider>
+            <PlaybackProvider>
+              <NavigationModeProvider>
+                <PreviewSettingsProvider>
+                  <App />
+                </PreviewSettingsProvider>
+              </NavigationModeProvider>
+            </PlaybackProvider>
+          </MediaDetailsProvider>
+        </AuthProvider>
+      </ToastProvider>
     </BrowserRouter>
   </StrictMode>,
 )
