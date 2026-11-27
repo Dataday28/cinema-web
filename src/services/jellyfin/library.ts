@@ -4,7 +4,11 @@ import {
 
 import {
     BaseItemKind,
+    ImageType,
     ItemFields,
+    ItemFilter,
+    ItemSortBy,
+    SortOrder,
 } from '@jellyfin/sdk/lib/generated-client/models';
 
 import type {
@@ -241,6 +245,125 @@ export async function getRecentlyAdded({
         .map(mapMediaItem);
 }
 
+/* ---------- Páginas de biblioteca (Películas / Series) ---------- */
+
+export type LibraryKind = 'movie' | 'series';
+export type LibrarySort = 'name' | 'added' | 'released' | 'rating';
+export type LibraryPlayedFilter = 'all' | 'unplayed' | 'played';
+
+export interface LibraryQuery {
+    kind: LibraryKind;
+    sort: LibrarySort;
+    played: LibraryPlayedFilter;
+    genreId?: string;
+}
+
+const LIBRARY_ITEM_TYPES: Record<LibraryKind, BaseItemKind> = {
+    movie: BaseItemKind.Movie,
+    series: BaseItemKind.Series,
+};
+
+/** SortName al final como desempate estable entre páginas. */
+const LIBRARY_SORTS: Record<LibrarySort, {
+    sortBy: ItemSortBy[];
+    sortOrder: SortOrder;
+}> = {
+    name: {
+        sortBy: [ItemSortBy.SortName],
+        sortOrder: SortOrder.Ascending,
+    },
+    added: {
+        sortBy: [ItemSortBy.DateCreated, ItemSortBy.SortName],
+        sortOrder: SortOrder.Descending,
+    },
+    released: {
+        sortBy: [ItemSortBy.PremiereDate, ItemSortBy.ProductionYear, ItemSortBy.SortName],
+        sortOrder: SortOrder.Descending,
+    },
+    rating: {
+        sortBy: [ItemSortBy.CommunityRating, ItemSortBy.SortName],
+        sortOrder: SortOrder.Descending,
+    },
+};
+
+const PLAYED_FILTERS: Record<LibraryPlayedFilter, ItemFilter[] | undefined> = {
+    all: undefined,
+    unplayed: [ItemFilter.IsUnplayed],
+    played: [ItemFilter.IsPlayed],
+};
+
+export async function getLibraryPage(
+    query: LibraryQuery,
+    { accessToken, userId }: JellyfinRequest,
+    startIndex: number,
+    limit: number
+): Promise<MediaPage> {
+    const api = createJellyfinApi(accessToken);
+    const sort = LIBRARY_SORTS[query.sort];
+
+    const response = await getLibraryApi(api).getItems({
+        userId,
+        recursive: true,
+        includeItemTypes: [LIBRARY_ITEM_TYPES[query.kind]],
+
+        genreIds: query.genreId ? [query.genreId] : undefined,
+        filters: PLAYED_FILTERS[query.played],
+
+        sortBy: sort.sortBy,
+        sortOrder: sort.sortBy.map(() => sort.sortOrder),
+
+        startIndex,
+        limit,
+        enableTotalRecordCount: true,
+
+        enableImages: true,
+        enableUserData: true,
+        fields: [
+            ItemFields.Overview,
+            ItemFields.Genres,
+        ],
+    });
+
+    return {
+        items: (response.data.Items ?? [])
+            .filter((item) => item.Id)
+            .map(mapMediaItem),
+        totalCount: response.data.TotalRecordCount ?? 0,
+    };
+}
+
+/**
+ * Destacados para el carrusel del Hero de Películas/Series: selección
+ * aleatoria (como Inicio), distinta en cada visita.
+ */
+export async function getFeaturedLibraryItems(
+    kind: LibraryKind,
+    { accessToken, userId }: JellyfinRequest,
+    limit = 8
+): Promise<MediaItem[]> {
+    const api = createJellyfinApi(accessToken);
+
+    const response = await getLibraryApi(api).getItems({
+        userId,
+        recursive: true,
+        includeItemTypes: [LIBRARY_ITEM_TYPES[kind]],
+        sortBy: [ItemSortBy.Random],
+        limit,
+        // Solo títulos con fondo: el Hero lo necesita.
+        imageTypes: [ImageType.Backdrop],
+        enableImages: true,
+        enableUserData: true,
+        fields: [
+            ItemFields.Overview,
+            ItemFields.Genres,
+        ],
+    });
+
+    return (response.data.Items ?? [])
+        .filter((item) => item.Id)
+        .map(mapMediaItem);
+}
+
 /** Títulos similares (para recomendar al terminar una película). */
 export async function getSimilarItems(
     itemId: string,
@@ -270,18 +393,25 @@ export async function getSimilarItems(
         .map(mapMediaItem);
 }
 
-export async function getGenres({
-    accessToken,
-    userId,
-}: JellyfinRequest): Promise<JellyfinGenre[]> {
+export async function getGenres(
+    {
+        accessToken,
+        userId,
+    }: JellyfinRequest,
+    /** Por defecto, géneros de películas y series. */
+    kind?: LibraryKind
+): Promise<JellyfinGenre[]> {
     const api = createJellyfinApi(accessToken);
 
     const response = await getGenreApi(api).getGenres({
         userId,
-        includeItemTypes: [
-            BaseItemKind.Movie,
-            BaseItemKind.Series,
-        ],
+        includeItemTypes: kind
+            ? [LIBRARY_ITEM_TYPES[kind]]
+            : [
+                BaseItemKind.Movie,
+                BaseItemKind.Series,
+            ],
+        sortBy: [ItemSortBy.SortName],
     });
 
     return (response.data.Items ?? [])

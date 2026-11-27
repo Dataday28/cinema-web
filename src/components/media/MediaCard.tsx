@@ -21,6 +21,8 @@ interface MediaCardProps {
     item: MediaItem;
     /** Enter/Espacio: abrir detalles (por defecto) o reproducir directamente. */
     primaryAction?: MediaCardPrimaryAction;
+    /** Ocupa el ancho de su celda (MediaGrid) en vez del ancho fijo de carrusel. */
+    fluid?: boolean;
 }
 
 export interface PreviewPosition {
@@ -32,7 +34,7 @@ export interface PreviewPosition {
 const PREVIEW_WIDTH = 360;
 const SCREEN_MARGIN = 16;
 
-export function MediaCard({ item, primaryAction = 'details' }: MediaCardProps) {
+export function MediaCard({ item, primaryAction = 'details', fluid = false }: MediaCardProps) {
 
     const { openMediaDetails } = useMediaDetails();
     const { playItem } = usePlayback();
@@ -449,7 +451,11 @@ export function MediaCard({ item, primaryAction = 'details' }: MediaCardProps) {
             }}
             className={`
                 relative
-                w-[75vw] sm:w-70 md:w-[320px] lg:w-69
+                ${fluid
+                    // scroll-mt: que el Navbar fijo no tape la tarjeta al navegar con flechas.
+                    ? 'w-full scroll-mt-28 scroll-mb-8'
+                    : 'w-[75vw] sm:w-70 md:w-[320px] lg:w-69'
+                }
                 shrink-0 cursor-pointer
 
                 transition-all duration-200

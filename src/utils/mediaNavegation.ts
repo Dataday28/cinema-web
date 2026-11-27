@@ -53,6 +53,54 @@ function getVisibleMediaCards(
     });
 }
 
+/**
+ * Dentro de una cuadrícula (MediaGrid, `data-media-grid`), la tarjeta de la
+ * fila visual de arriba/abajo más cercana en horizontal. null si la tarjeta
+ * ya está en la primera/última fila visual.
+ */
+function getVerticalCardInGrid(
+    grid: HTMLElement,
+    currentCard: HTMLElement,
+    direction: VerticalDirection
+): HTMLElement | null {
+    const currentRect = currentCard.getBoundingClientRect();
+    const currentCenterX = currentRect.left + currentRect.width / 2;
+    // Margen para no confundir tarjetas de la misma fila (escala del foco).
+    const tolerance = currentRect.height / 2;
+
+    const candidates = getVisibleMediaCards(grid)
+        .filter((card) => card !== currentCard)
+        .map((card) => ({ card, rect: card.getBoundingClientRect() }))
+        .filter(({ rect }) =>
+            direction === 'down'
+                ? rect.top > currentRect.top + tolerance
+                : rect.top < currentRect.top - tolerance
+        );
+
+    if (candidates.length === 0) return null;
+
+    // Primero la fila visual más cercana; dentro de ella, la más alineada.
+    const rowTop = direction === 'down'
+        ? Math.min(...candidates.map(({ rect }) => rect.top))
+        : Math.max(...candidates.map(({ rect }) => rect.top));
+
+    let nearest: HTMLElement | null = null;
+    let nearestDistance = Infinity;
+
+    for (const { card, rect } of candidates) {
+        if (Math.abs(rect.top - rowTop) > tolerance) continue;
+
+        const distance = Math.abs(rect.left + rect.width / 2 - currentCenterX);
+
+        if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearest = card;
+        }
+    }
+
+    return nearest;
+}
+
 export function getVerticalMediaCard(
     currentCard: HTMLElement,
     direction: VerticalDirection
@@ -62,6 +110,17 @@ export function getVerticalMediaCard(
     );
 
     if (!currentRow) return null;
+
+    if (currentRow.dataset.mediaGrid === 'true') {
+        const inGrid = getVerticalCardInGrid(
+            currentRow,
+            currentCard,
+            direction
+        );
+
+        // En el borde de la cuadrícula se sigue con otras filas (si las hay).
+        if (inGrid) return inGrid;
+    }
 
     const rows = Array.from(
         document.querySelectorAll<HTMLElement>(
