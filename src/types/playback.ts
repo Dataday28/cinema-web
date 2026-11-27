@@ -64,6 +64,8 @@ export interface PlaybackSession {
     selectedSubtitleStreamIndex?: number;
 
     title: string;
+    /** Solo episodios: para buscar el siguiente episodio. */
+    seriesId?: string;
     seriesName?: string;
     seasonName?: string;
     episodeNumber?: number;

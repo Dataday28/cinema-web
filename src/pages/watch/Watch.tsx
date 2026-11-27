@@ -10,6 +10,8 @@ import { getPlaybackSession, getSubtitleBlobUrl } from '../../services/jellyfin/
 import type { PlaybackSession } from '../../types/playback';
 import { ticksToSeconds } from '../../utils/time';
 import { usePlaybackReporting } from '../../hooks/player/usePlaybackReporting';
+import { useNextEpisode } from '../../hooks/player/useNextEpisode';
+import { NextEpisodeCard } from '../../components/player/NextEpisodeCard';
 import Hls from 'hls.js';
 import { PlayerControls } from '../../components/player/PlayerControls';
 import { useNavigate } from 'react-router-dom';
@@ -24,6 +26,9 @@ interface WatchProps {
     itemId: string;
     onClose: () => void;
 }
+
+/** Segundos finales en los que aparece la tarjeta "Siguiente episodio". */
+const NEXT_EPISODE_CARD_SECONDS = 20;
 
 /** Reintentos automáticos de hls.js antes de mostrar el error al usuario. */
 const MAX_HLS_NETWORK_RETRIES = 3;
@@ -281,6 +286,66 @@ export function Watch({
 
     const videoClickTimeoutRef =
         useRef<number | null>(null);
+
+    /*
+     * Al pasar al siguiente episodio Watch NO se desmonta (así se conserva la
+     * pantalla completa). Se reinicia aquí el estado propio del episodio
+     * anterior; `playback` se mantiene hasta que llega la nueva sesión.
+     * Patrón "ajustar estado cuando cambia una prop" de React.
+     */
+    const [stateItemId, setStateItemId] = useState(itemId);
+
+    if (stateItemId !== itemId) {
+        setStateItemId(itemId);
+        setError(null);
+        setPlaybackError(null);
+        setSelectedAudioStreamIndex(undefined);
+        setSelectedSubtitleStreamIndex(undefined);
+        setSubtitleLines([]);
+        setCurrentTime(0);
+        setDuration(0);
+    }
+
+    const nextEpisode =
+        useNextEpisode(playback, session);
+
+    /** Episodio en el que el usuario ocultó la tarjeta (no auto-avanzar). */
+    const [nextDismissedFor, setNextDismissedFor] =
+        useState<string | null>(null);
+
+    const isNextDismissed =
+        nextDismissedFor === itemId;
+
+    const secondsRemaining =
+        duration > 0
+            ? duration - currentTime
+            : Infinity;
+
+    const showNextEpisodeCard =
+        nextEpisode !== null &&
+        !isNextDismissed &&
+        !isLoading &&
+        !displayError &&
+        playback?.itemId === itemId &&
+        currentTime > 0 &&
+        secondsRemaining <= NEXT_EPISODE_CARD_SECONDS;
+
+    const goToNextEpisode = () => {
+        if (!nextEpisode) {
+            return;
+        }
+
+        // Reportar Stopped antes de que el evento pause llegue al hook.
+        void reportStopped();
+        videoRef.current?.pause();
+        pendingSeekRef.current = null;
+
+        // replace: "Volver" lleva a donde se abrió el primer episodio.
+        navigate(
+            `/watch/${encodeURIComponent(nextEpisode.id)}`,
+            { replace: true }
+        );
+    };
 
     const trickplayCacheRef =
         useRef<
@@ -1075,6 +1140,11 @@ export function Watch({
                 case 'F':
                     void handleFullscreen();
                     break;
+
+                case 'n':
+                case 'N':
+                    goToNextEpisode();
+                    return;
             }
 
             showControls();
@@ -1277,6 +1347,11 @@ export function Watch({
     };
 
     const handleEnded = async () => {
+        if (nextEpisode && !isNextDismissed) {
+            goToNextEpisode();
+            return;
+        }
+
         await reportStopped();
         onClose();
     };
@@ -1398,6 +1473,15 @@ export function Watch({
                     message={displayError}
                     onRetry={formatError ? undefined : retryPlayback}
                     onBack={handleClose}
+                />
+            )}
+
+            {showNextEpisodeCard && nextEpisode && (
+                <NextEpisodeCard
+                    episode={nextEpisode}
+                    secondsRemaining={secondsRemaining}
+                    onPlayNow={goToNextEpisode}
+                    onDismiss={() => setNextDismissedFor(itemId)}
                 />
             )}
 
@@ -1650,6 +1734,12 @@ export function Watch({
 
                     getTrickplayImage={
                         handleGetTrickplayImage
+                    }
+
+                    onNextEpisode={
+                        nextEpisode
+                            ? goToNextEpisode
+                            : undefined
                     }
                 />
             </div>

@@ -4,7 +4,7 @@ import type { AudioTrack, SubtitleTrack, TrickplayInfo } from "../../types/playb
 import { ProgressBar } from "./ProgressBar";
 import { VolumeControl } from "./VolumeControl";
 import { TrackMenu } from "./TrackMenu";
-import { Captions, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw } from "lucide-react";
+import { Captions, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, SkipForward } from "lucide-react";
 import type { SubtitleSize } from "../../types/media";
 
 interface ControlButtonProps {
@@ -106,6 +106,9 @@ interface PlayerControlsProps {
     getTrickplayImage?: (
         tileIndex: number
     ) => Promise<string>;
+
+    /** Si hay siguiente episodio, muestra el botón para saltar a él. */
+    onNextEpisode?: () => void;
 }
 
 export function PlayerControls({
@@ -132,6 +135,7 @@ export function PlayerControls({
     onSubtitleSizeChange,
     trickplay,
     getTrickplayImage,
+    onNextEpisode,
 }: PlayerControlsProps) {
 
     const [trackMenuOpen, setTrackMenuOpen] = useState(false);
@@ -360,6 +364,18 @@ export function PlayerControls({
                 </div> */}
 
                 <div className="flex-1" />
+
+                {onNextEpisode && (
+                    <ControlButton
+                        label="Siguiente episodio (N)"
+                        onClick={onNextEpisode}
+                    >
+                        <SkipForward
+                            size={34}
+                            fill="currentColor"
+                        />
+                    </ControlButton>
+                )}
 
                 <div
                     ref={trackMenuRef}

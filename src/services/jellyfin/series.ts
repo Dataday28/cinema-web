@@ -5,6 +5,7 @@ import {
 import {
     ItemFields,
     ImageType,
+    type BaseItemDto,
 } from '@jellyfin/sdk/lib/generated-client/models';
 
 import type {
@@ -151,7 +152,77 @@ export async function getEpisodes(
 
     return (response.data.Items ?? [])
         .filter((episode) => episode.Id)
-        .map((episode) => ({
+        .map((episode) => mapEpisode(episode, seriesId, seasonId));
+}
+
+/**
+ * Episodio que sigue a `currentEpisodeId` en el orden de la serie
+ * (cruza temporadas). Omite especiales (temporada 0) salvo que el actual
+ * también lo sea. Devuelve null si es el último.
+ */
+export async function getNextEpisode(
+    seriesId: string,
+    currentEpisodeId: string,
+    {
+        accessToken,
+        userId,
+    }: JellyfinSeriesRequest
+): Promise<Episode | null> {
+
+    const api =
+        createJellyfinApi(accessToken);
+
+    const response =
+        await getShowApi(api).getEpisodes({
+            seriesId,
+            userId,
+            // Empieza la lista en el episodio actual.
+            startItemId: currentEpisodeId,
+            limit: 8,
+
+            enableImages: true,
+            enableUserData: true,
+
+            enableImageTypes: [
+                ImageType.Primary,
+            ],
+
+            fields: [
+                ItemFields.Overview,
+            ],
+        });
+
+    const items =
+        response.data.Items ?? [];
+
+    const currentIndex =
+        items.findIndex((episode) => episode.Id === currentEpisodeId);
+
+    if (currentIndex === -1) {
+        return null;
+    }
+
+    const current = items[currentIndex];
+    const currentIsSpecial = current.ParentIndexNumber === 0;
+
+    const next = items
+        .slice(currentIndex + 1)
+        .find((episode) =>
+            episode.Id &&
+            (currentIsSpecial || episode.ParentIndexNumber !== 0)
+        );
+
+    return next
+        ? mapEpisode(next, seriesId, next.SeasonId ?? '')
+        : null;
+}
+
+function mapEpisode(
+    episode: BaseItemDto,
+    seriesId: string,
+    seasonId: string
+): Episode {
+    return {
             id: episode.Id!,
 
             seriesId,
@@ -197,5 +268,5 @@ export async function getEpisodes(
             watched:
                 episode.UserData?.Played ??
                 false,
-        }));
+    };
 }

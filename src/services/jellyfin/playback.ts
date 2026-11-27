@@ -357,6 +357,9 @@ export async function getPlaybackSession(
         subtitleTracks: subtitleTracks,
         selectedSubtitleStreamIndex: subtitleStreamIndex,
         title: item.Name ?? 'Reproduciendo',
+        seriesId: item.Type === 'Episode'
+            ? item.SeriesId ?? undefined
+            : undefined,
         seriesName: item.SeriesName ?? undefined,
         seasonName: item.SeasonName ?? undefined,
         episodeNumber: item.IndexNumber ?? undefined,
