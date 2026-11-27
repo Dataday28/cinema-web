@@ -11,6 +11,7 @@ import { MediaGrid } from '../../components/media/MediaGrid';
 import { useFeaturedLibraryItems } from '../../hooks/useFeaturedLibraryItems';
 import { useLibraryGenres } from '../../hooks/useLibraryGenres';
 import { useLibraryItems } from '../../hooks/useLibraryItems';
+import { useRetryOnReconnect } from '../../hooks/useRetryOnReconnect';
 import type {
     LibraryKind,
     LibraryPlayedFilter,
@@ -83,6 +84,10 @@ export function LibraryPage({ kind }: LibraryPageProps) {
         loadMore,
         retry,
     } = useLibraryItems({ kind, sort, played, genreId });
+
+    // Tras un corte de conexión, recargar solo si la página quedó en error.
+    useRetryOnReconnect(retry, error);
+    useRetryOnReconnect(() => void loadMore(), loadMoreError);
 
     // Carga progresiva: pedir la siguiente página antes de llegar al final.
     const sentinelRef = useRef<HTMLDivElement>(null);

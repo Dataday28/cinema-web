@@ -6,12 +6,15 @@ import { LoadingState } from '../../components/feedback/LoadingState';
 import { MediaGrid } from '../../components/media/MediaGrid';
 import { useFavoriteItems } from '../../hooks/useFavoriteItems';
 import { useFavorites } from '../../hooks/useFavorites';
+import { useRetryOnReconnect } from '../../hooks/useRetryOnReconnect';
 
 /** "Mi lista" = películas y series marcadas como favoritas en Jellyfin. */
 export function MyList() {
     const navigate = useNavigate();
     const { items, isLoading, error, errorMessage, retry } = useFavoriteItems();
     const { isFavorite } = useFavorites();
+
+    useRetryOnReconnect(retry, error);
 
     // Lo que se quita durante la visita desaparece al momento.
     const visibleItems = items.filter((item) => isFavorite(item));

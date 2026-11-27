@@ -7,6 +7,7 @@ import { LoadingState } from '../../components/feedback/LoadingState';
 import { MediaGrid } from '../../components/media/MediaGrid';
 import { EpisodeResults } from '../../components/search/EpisodeResults';
 import { MIN_SEARCH_LENGTH, useSearchResults } from '../../hooks/useSearchResults';
+import { useRetryOnReconnect } from '../../hooks/useRetryOnReconnect';
 import type { SearchGroup } from '../../services/jellyfin/search';
 
 interface ResultSectionProps {
@@ -54,6 +55,8 @@ export function Search() {
         errorMessage,
         retry,
     } = useSearchResults(query);
+
+    useRetryOnReconnect(retry, error);
 
     const totalResults = results
         ? results.movies.items.length +

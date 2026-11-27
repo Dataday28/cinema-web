@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useFeaturedItems } from '../../hooks/useFeaturedItems';
 import { useGenreCarousels } from '../../hooks/useGenreCarousel';
 import { useHome } from '../../hooks/useHome';
+import { useRetryOnReconnect } from '../../hooks/useRetryOnReconnect';
 
 export function Home() {
     const { session } = useAuth();
@@ -34,6 +35,9 @@ export function Home() {
         accessToken: session?.accessToken,
         userId: session?.userId,
     });
+
+    // Tras un corte: recargar si Inicio falló entero o en parte.
+    useRetryOnReconnect(retry, error !== null || hasPartialError);
 
     const featuredItems = useFeaturedItems(
         movies,
