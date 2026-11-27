@@ -40,6 +40,20 @@ export interface TrickplayInfo {
     bandwidth?: number;
 }
 
+/** Segmento de Jellyfin (MediaSegments, p. ej. generados por Intro Skipper). */
+export type MediaSegmentKind =
+    | 'Intro'
+    | 'Recap'
+    | 'Outro';
+
+export interface MediaSegment {
+    kind: MediaSegmentKind;
+    /** Segundos. */
+    start: number;
+    /** Segundos. */
+    end: number;
+}
+
 export interface PlaybackSession {
     itemId: string;
     mediaSourceId: string;

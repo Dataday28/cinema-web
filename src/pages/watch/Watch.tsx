@@ -11,7 +11,9 @@ import type { PlaybackSession } from '../../types/playback';
 import { ticksToSeconds } from '../../utils/time';
 import { usePlaybackReporting } from '../../hooks/player/usePlaybackReporting';
 import { useNextEpisode } from '../../hooks/player/useNextEpisode';
+import { useMediaSegments } from '../../hooks/player/useMediaSegments';
 import { NextEpisodeCard } from '../../components/player/NextEpisodeCard';
+import { SkipSegmentButton } from '../../components/player/SkipSegmentButton';
 import Hls from 'hls.js';
 import { PlayerControls } from '../../components/player/PlayerControls';
 import { useNavigate } from 'react-router-dom';
@@ -29,6 +31,12 @@ interface WatchProps {
 
 /** Segundos finales en los que aparece la tarjeta "Siguiente episodio". */
 const NEXT_EPISODE_CARD_SECONDS = 20;
+
+/**
+ * Con segmento de créditos (Outro): segundos de créditos que se muestran
+ * antes de pasar solo al siguiente episodio.
+ */
+const OUTRO_AUTO_ADVANCE_SECONDS = 30;
 
 /** Reintentos automáticos de hls.js antes de mostrar el error al usuario. */
 const MAX_HLS_NETWORK_RETRIES = 3;
@@ -321,14 +329,94 @@ export function Watch({
             ? duration - currentTime
             : Infinity;
 
+    /*
+     * Segmentos de Jellyfin (Intro Skipper). Sin segmentos, todo funciona
+     * como antes: sin botón "Saltar" y tarjeta en los últimos 20 s.
+     */
+    const segments =
+        useMediaSegments(itemId, session);
+
+    const isPlayingCurrentItem =
+        !isLoading &&
+        !displayError &&
+        playback?.itemId === itemId;
+
+    const activeSkipSegment =
+        isPlayingCurrentItem
+            ? segments.find((segment) =>
+                segment.kind !== 'Outro' &&
+                currentTime >= segment.start &&
+                // Ocultar en el último segundo para no saltar "a nada".
+                currentTime < segment.end - 1
+            )
+            : undefined;
+
+    // Solo se usa un Outro que esté en la segunda mitad del episodio.
+    const outroStart =
+        segments.find((segment) =>
+            segment.kind === 'Outro' &&
+            duration > 0 &&
+            segment.start > duration / 2 &&
+            segment.start < duration
+        )?.start;
+
+    /*
+     * Con créditos marcados: la tarjeta sale al empezar los créditos y se
+     * pasa al siguiente episodio a los 30 s (o al final, si es antes).
+     * Sin créditos: últimos 20 s y se pasa al terminar el video.
+     */
+    const autoAdvanceAt =
+        outroStart !== undefined
+            ? Math.min(
+                outroStart + OUTRO_AUTO_ADVANCE_SECONDS,
+                duration
+            )
+            : duration;
+
+    const nextEpisodeCardStart =
+        outroStart !== undefined
+            ? Math.min(
+                outroStart,
+                duration - NEXT_EPISODE_CARD_SECONDS
+            )
+            : duration - NEXT_EPISODE_CARD_SECONDS;
+
+    const secondsUntilNext =
+        duration > 0
+            ? Math.min(
+                autoAdvanceAt - currentTime,
+                secondsRemaining
+            )
+            : Infinity;
+
     const showNextEpisodeCard =
         nextEpisode !== null &&
         !isNextDismissed &&
-        !isLoading &&
-        !displayError &&
-        playback?.itemId === itemId &&
+        isPlayingCurrentItem &&
         currentTime > 0 &&
-        secondsRemaining <= NEXT_EPISODE_CARD_SECONDS;
+        duration > 0 &&
+        currentTime >= nextEpisodeCardStart;
+
+    // El avance al terminar el video lo hace handleEnded; aquí solo el
+    // avance anticipado durante los créditos.
+    const shouldAutoAdvance =
+        showNextEpisodeCard &&
+        autoAdvanceAt < duration &&
+        currentTime >= autoAdvanceAt;
+
+    const skipActiveSegment = () => {
+        if (!activeSkipSegment) {
+            return;
+        }
+
+        // No saltar más allá del final (dispararía "ended").
+        const target =
+            duration > 0
+                ? Math.min(activeSkipSegment.end, duration - 1)
+                : activeSkipSegment.end;
+
+        handleSeek(target);
+    };
 
     const goToNextEpisode = () => {
         if (!nextEpisode) {
@@ -346,6 +434,25 @@ export function Watch({
             { replace: true }
         );
     };
+
+    /** Evita disparar el avance dos veces mientras llega el nuevo itemId. */
+    const autoAdvancedForRef =
+        useRef<string | null>(null);
+
+    const onAutoAdvance = useEffectEvent(() => {
+        if (autoAdvancedForRef.current === itemId) {
+            return;
+        }
+
+        autoAdvancedForRef.current = itemId;
+        goToNextEpisode();
+    });
+
+    useEffect(() => {
+        if (shouldAutoAdvance) {
+            onAutoAdvance();
+        }
+    }, [shouldAutoAdvance]);
 
     const trickplayCacheRef =
         useRef<
@@ -1145,6 +1252,11 @@ export function Watch({
                 case 'N':
                     goToNextEpisode();
                     return;
+
+                case 's':
+                case 'S':
+                    skipActiveSegment();
+                    return;
             }
 
             showControls();
@@ -1479,9 +1591,16 @@ export function Watch({
             {showNextEpisodeCard && nextEpisode && (
                 <NextEpisodeCard
                     episode={nextEpisode}
-                    secondsRemaining={secondsRemaining}
+                    secondsRemaining={secondsUntilNext}
                     onPlayNow={goToNextEpisode}
                     onDismiss={() => setNextDismissedFor(itemId)}
+                />
+            )}
+
+            {activeSkipSegment && activeSkipSegment.kind !== 'Outro' && (
+                <SkipSegmentButton
+                    kind={activeSkipSegment.kind}
+                    onSkip={skipActiveSegment}
                 />
             )}
 

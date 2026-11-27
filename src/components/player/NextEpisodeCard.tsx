@@ -1,5 +1,6 @@
 import { Play, X } from 'lucide-react';
 import type { Episode } from '../../types/media';
+import { formatPlayerTime } from '../../utils/time';
 
 interface NextEpisodeCardProps {
     episode: Episode;
@@ -22,6 +23,12 @@ export function NextEpisodeCard({
 
     const seconds =
         Math.max(0, Math.ceil(secondsRemaining));
+
+    // Con el segmento de créditos la tarjeta puede salir minutos antes.
+    const countdown =
+        seconds >= 60
+            ? formatPlayerTime(seconds)
+            : `${seconds} s`;
 
     return (
         <aside
@@ -58,7 +65,7 @@ export function NextEpisodeCard({
                 </p>
 
                 <p className="mb-2 text-sm text-white/60" aria-live="polite">
-                    Comienza en {seconds} s
+                    Comienza en {countdown}
                 </p>
 
                 <div className="mt-auto flex gap-2">
