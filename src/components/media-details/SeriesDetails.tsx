@@ -14,6 +14,34 @@ import {
     EpisodeList,
 } from './EpisodeList';
 
+import { LoadingState } from '../feedback/LoadingState';
+import { useRetryOnReconnect } from '../../hooks/useRetryOnReconnect';
+
+function SectionError({
+    message,
+    onRetry,
+}: {
+    message: string;
+    onRetry: () => void;
+}) {
+    return (
+        <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-red-500/10 px-4 py-3 text-sm text-red-200"
+        >
+            <span>{message}</span>
+
+            <button
+                type="button"
+                onClick={onRetry}
+                className="cursor-pointer rounded bg-white/15 px-3 py-1.5 font-semibold text-white hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            >
+                Reintentar
+            </button>
+        </div>
+    );
+}
+
 interface SeriesDetailsProps {
     series: MediaItem;
     /** Temporada a mostrar al abrir (la del episodio pendiente). */
@@ -35,24 +63,34 @@ export function SeriesDetails({
         episodes,
         isLoadingSeasons,
         isLoadingEpisodes,
-        error,
+        seasonsError,
+        episodesError,
+        retry,
     } = useSeries(series.id, preferredSeasonNumber);
+
+    useRetryOnReconnect(retry, seasonsError !== null || episodesError !== null);
 
     if (isLoadingSeasons) {
         return (
             <section className="px-8 pb-10">
-                <p className="text-gray-400">
-                    Cargando temporadas...
-                </p>
+                <LoadingState label="Cargando temporadas…" />
             </section>
         );
     }
 
-    if (error) {
+    if (seasonsError) {
         return (
             <section className="px-8 pb-10">
-                <p className="text-red-400">
-                    {error}
+                <SectionError message={seasonsError} onRetry={retry} />
+            </section>
+        );
+    }
+
+    if (seasons.length === 0) {
+        return (
+            <section className="px-8 pb-10">
+                <p className="text-gray-400">
+                    Esta serie todavía no tiene episodios disponibles.
                 </p>
             </section>
         );
@@ -89,8 +127,16 @@ export function SeriesDetails({
 
             {isLoadingEpisodes ? (
 
+                <LoadingState label="Cargando episodios…" />
+
+            ) : episodesError ? (
+
+                <SectionError message={episodesError} onRetry={retry} />
+
+            ) : episodes.length === 0 ? (
+
                 <p className="text-gray-400">
-                    Cargando episodios...
+                    No hay episodios en esta temporada.
                 </p>
 
             ) : (

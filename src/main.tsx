@@ -11,9 +11,11 @@ import { NavigationModeProvider } from './context/NavigationModeContext.tsx'
 import { ToastProvider } from './context/ToastProvider.tsx'
 import { FavoritesProvider } from './context/FavoritesProvider.tsx'
 import { ConnectionProvider } from './context/ConnectionProvider.tsx'
+import { ErrorBoundary } from './components/feedback/ErrorBoundary.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <ErrorBoundary fullScreen>
     <BrowserRouter>
       <ToastProvider>
         <ConnectionProvider>
@@ -33,5 +35,6 @@ createRoot(document.getElementById('root')!).render(
         </ConnectionProvider>
       </ToastProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 )

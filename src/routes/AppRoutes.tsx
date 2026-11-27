@@ -7,6 +7,7 @@ import {
     useParams,
 } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
+import { ErrorBoundary } from '../components/feedback/ErrorBoundary';
 import { useAuth } from '../context/AuthContext';
 import { usePlayback } from '../context/PlaybackContext';
 import { Home } from '../pages/home/Home';
@@ -59,8 +60,14 @@ function WatchRoute() {
     const { itemId } = useParams();
     const { closePlayer } = usePlayback();
 
+    // resetKey (no `key`): un `key` remontaría Watch al pasar de episodio y
+    // saldría de pantalla completa (V4.3).
     return itemId
-        ? <Watch itemId={itemId} onClose={closePlayer} />
+        ? (
+            <ErrorBoundary fullScreen resetKey={itemId}>
+                <Watch itemId={itemId} onClose={closePlayer} />
+            </ErrorBoundary>
+        )
         : <Navigate to="/" replace />;
 }
 

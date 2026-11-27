@@ -1,3 +1,4 @@
+import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { MediaItem } from '../types/media';
@@ -93,8 +94,15 @@ export function useHome() {
             });
 
             if (failures.length === results.length) {
+                const firstFailure = failures[0];
+
+                // Mensaje según la causa (sin red, timeout, servidor…).
                 setError(
-                    'No se pudo cargar la biblioteca. Inténtalo nuevamente.'
+                    getJellyfinErrorMessage(
+                        firstFailure.status === 'rejected'
+                            ? firstFailure.reason
+                            : undefined
+                    )
                 );
                 setIsLoading(false);
                 return;

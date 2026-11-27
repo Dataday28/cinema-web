@@ -1,4 +1,5 @@
 import {
+    useCallback,
     useEffect,
     useState,
 } from 'react';
@@ -15,6 +16,20 @@ import {
     getMediaDetails,
 } from '../services/jellyfin/details';
 
+import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
+
+interface DetailsState {
+    /** Elemento (+ reintento) al que pertenecen estos datos. */
+    key: string;
+    details: MediaDetailsData | null;
+    errorMessage: string | null;
+}
+
+/**
+ * Detalles completos de una película/serie. Asociados a `key` para no
+ * mostrar ni un instante los del elemento anterior (sin setState síncrono
+ * en el efecto).
+ */
 export function useMediaDetailsData(
     itemId?: string
 ) {
@@ -22,87 +37,71 @@ export function useMediaDetailsData(
     const { session } =
         useAuth();
 
-    const [details, setDetails] =
-        useState<MediaDetailsData | null>(
-            null
-        );
+    const [state, setState] =
+        useState<DetailsState | null>(null);
 
-    const [isLoading, setIsLoading] =
-        useState(false);
+    const [retryToken, setRetryToken] =
+        useState(0);
 
-    const [error, setError] =
-        useState<string | null>(null);
+    const key = `${itemId ?? ''}|${retryToken}`;
 
     useEffect(() => {
 
         if (!session || !itemId) {
-            setDetails(null);
             return;
         }
 
         let cancelled = false;
 
-        const load = async () => {
+        getMediaDetails(
+            itemId,
+            {
+                accessToken:
+                    session.accessToken,
 
-            setIsLoading(true);
-            setError(null);
-
-            // Evita mostrar durante un instante
-            // los detalles del item anterior.
-            setDetails(null);
-
-            try {
-
-                const result =
-                    await getMediaDetails(
-                        itemId,
-                        {
-                            accessToken:
-                                session.accessToken,
-
-                            userId:
-                                session.userId,
-                        }
-                    );
-
+                userId:
+                    session.userId,
+            }
+        )
+            .then((details) => {
                 if (!cancelled) {
-                    setDetails(result);
+                    setState({ key, details, errorMessage: null });
                 }
-
-            } catch (error) {
-
+            })
+            .catch((error) => {
                 console.error(
                     'Error cargando detalles:',
                     error
                 );
 
                 if (!cancelled) {
-                    setError(
-                        'No se pudieron cargar los detalles.'
-                    );
+                    setState({
+                        key,
+                        details: null,
+                        errorMessage: getJellyfinErrorMessage(error),
+                    });
                 }
-
-            } finally {
-
-                if (!cancelled) {
-                    setIsLoading(false);
-                }
-
-            }
-
-        };
-
-        load();
+            });
 
         return () => {
             cancelled = true;
         };
 
-    }, [itemId, session]);
+    }, [key, itemId, session]);
+
+    const retry = useCallback(() => {
+        setRetryToken((token) => token + 1);
+    }, []);
+
+    const current =
+        itemId && state?.key === key
+            ? state
+            : null;
 
     return {
-        details,
-        isLoading,
-        error,
+        details: current?.details ?? null,
+        isLoading: Boolean(itemId) && current === null,
+        error: current?.errorMessage ?? null,
+        retry,
     };
 }

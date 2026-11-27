@@ -55,6 +55,7 @@ export function Home() {
                 <ErrorState
                     fullScreen
                     title="No pudimos cargar tu biblioteca"
+                    message={error}
                     onRetry={retry}
                 />
             </main>

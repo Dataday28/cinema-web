@@ -5,6 +5,7 @@ import { MediaDetailsHero } from './MediaDetailsHero';
 import { SeriesDetails } from './SeriesDetails';
 import { useMediaDetailsData } from '../../hooks/useMediaDetailsData';
 import { usePlayTarget } from '../../hooks/usePlayTarget';
+import { useRetryOnReconnect } from '../../hooks/useRetryOnReconnect';
 import type { MediaDetailsData } from '../../types/media';
 
 const FOCUSABLE_SELECTOR = [
@@ -27,9 +28,12 @@ export function MediaDetails() {
         details,
         isLoading,
         error,
+        retry,
     } = useMediaDetailsData(
         selectedItem?.id
     );
+
+    useRetryOnReconnect(retry, error !== null);
 
     const dialogRef = useRef<HTMLDivElement>(null);
     const playButtonRef = useRef<HTMLButtonElement>(null);
@@ -205,17 +209,31 @@ export function MediaDetails() {
                     />
                 )}
 
-                {error && (
-                    <p className="px-8 pb-4 text-sm text-red-400">
-                        No fue posible cargar toda la información.
-                    </p>
-                )}
-
                 <MediaDetailsHero
                     item={heroItem}
                     playTarget={playTarget}
                     playButtonRef={playButtonRef}
                 />
+
+                {/* Se muestra lo que ya se tenía (tarjeta); solo falta la información completa. */}
+                {error && (
+                    <div
+                        role="alert"
+                        className="mx-8 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-red-500/10 px-4 py-3 text-sm text-red-200"
+                    >
+                        <span>
+                            No se pudo cargar toda la información. {error}
+                        </span>
+
+                        <button
+                            type="button"
+                            onClick={retry}
+                            className="cursor-pointer rounded bg-white/15 px-3 py-1.5 font-semibold text-white hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                        >
+                            Reintentar
+                        </button>
+                    </div>
+                )}
 
                 {isSeries && (
                     <SeriesDetails

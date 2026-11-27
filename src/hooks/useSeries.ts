@@ -18,7 +18,10 @@ import {
     useAuth,
 } from '../context/AuthContext';
 
+import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
+
 const EMPTY_SEASONS: Season[] = [];
+const EMPTY_EPISODES: Episode[] = [];
 
 interface UserSelection {
     seriesId: string;
@@ -42,10 +45,18 @@ export function useSeries(
     const [loadedSeasons, setLoadedSeasons] =
         useState<{ seriesId: string; seasons: Season[] } | null>(null);
     const [userSelection, setUserSelection] = useState<UserSelection | null>(null);
-    const [episodes, setEpisodes] = useState<Episode[]>([]);
+    const [loadedEpisodes, setLoadedEpisodes] =
+        useState<{ seasonId: string; episodes: Episode[] } | null>(null);
     const [isLoadingSeasons, setIsLoadingSeasons] = useState(false);
     const [isLoadingEpisodes, setIsLoadingEpisodes] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [seasonsError, setSeasonsError] = useState<string | null>(null);
+    const [episodesError, setEpisodesError] = useState<string | null>(null);
+    /** Incrementarlo repite la carga que falló (Reintentar / reconexión). */
+    const [retryToken, setRetryToken] = useState(0);
+
+    const retry = useCallback(() => {
+        setRetryToken((token) => token + 1);
+    }, []);
 
     // Nunca usar temporadas de otra serie mientras carga la nueva.
     const seasons =
@@ -87,7 +98,7 @@ export function useSeries(
         const loadSeasons = async () => {
 
             setIsLoadingSeasons(true);
-            setError(null);
+            setSeasonsError(null);
 
             try {
 
@@ -116,8 +127,8 @@ export function useSeries(
 
                 if (!cancelled) {
                     setLoadedSeasons({ seriesId, seasons: [] });
-                    setError(
-                        'No se pudieron cargar las temporadas.'
+                    setSeasonsError(
+                        `No se pudieron cargar las temporadas. ${getJellyfinErrorMessage(error)}`
                     );
                 }
 
@@ -137,7 +148,7 @@ export function useSeries(
             cancelled = true;
         };
 
-    }, [seriesId, session]);
+    }, [seriesId, session, retryToken]);
 
     // Cargar episodios cuando cambia temporada
     useEffect(() => {
@@ -155,7 +166,7 @@ export function useSeries(
         const loadEpisodes = async () => {
 
             setIsLoadingEpisodes(true);
-            setError(null);
+            setEpisodesError(null);
 
             try {
 
@@ -173,7 +184,7 @@ export function useSeries(
                     );
 
                 if (!cancelled) {
-                    setEpisodes(result);
+                    setLoadedEpisodes({ seasonId: selectedSeasonId, episodes: result });
                 }
 
             } catch (error) {
@@ -184,9 +195,9 @@ export function useSeries(
                 );
 
                 if (!cancelled) {
-                    setEpisodes([]);
-                    setError(
-                        'No se pudieron cargar los episodios.'
+                    setLoadedEpisodes({ seasonId: selectedSeasonId, episodes: [] });
+                    setEpisodesError(
+                        `No se pudieron cargar los episodios. ${getJellyfinErrorMessage(error)}`
                     );
                 }
 
@@ -210,7 +221,24 @@ export function useSeries(
         seriesId,
         selectedSeasonId,
         session,
+        retryToken,
     ]);
+
+    // Episodios solo de la temporada seleccionada (nunca los de la anterior).
+    const episodes =
+        selectedSeasonId && loadedEpisodes?.seasonId === selectedSeasonId
+            ? loadedEpisodes.episodes
+            : EMPTY_EPISODES;
+
+    // "Cargando" también antes de la primera respuesta (evita un instante de
+    // "no hay episodios" al abrir).
+    const seasonsPending =
+        Boolean(session && seriesId) &&
+        loadedSeasons?.seriesId !== seriesId;
+
+    const episodesPending =
+        selectedSeasonId !== null &&
+        loadedEpisodes?.seasonId !== selectedSeasonId;
 
     return {
         seasons,
@@ -220,9 +248,12 @@ export function useSeries(
 
         episodes,
 
-        isLoadingSeasons,
-        isLoadingEpisodes,
+        isLoadingSeasons: isLoadingSeasons || seasonsPending,
+        isLoadingEpisodes: isLoadingEpisodes || episodesPending,
 
-        error,
+        seasonsError,
+        episodesError,
+        error: seasonsError ?? episodesError,
+        retry,
     };
 }

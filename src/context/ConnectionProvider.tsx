@@ -9,7 +9,7 @@ import {
 import { ConnectionBanner } from '../components/feedback/ConnectionBanner';
 import { useToast } from '../hooks/useToast';
 import { setNetworkErrorHandler } from '../services/jellyfin/client';
-import { pingServer } from '../services/jellyfin/system';
+import { pingServer, type ServerInfo } from '../services/jellyfin/system';
 import {
     ConnectionContext,
     type ConnectionStatus,
@@ -39,6 +39,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     );
     const [isChecking, setIsChecking] = useState(false);
     const [reconnectCount, setReconnectCount] = useState(0);
+    const [serverInfo, setServerInfo] = useState<ServerInfo | null>(null);
 
     const statusRef = useRef(status);
     const checkingRef = useRef(false);
@@ -74,7 +75,13 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         setIsChecking(true);
 
         try {
-            await pingServer();
+            const info = await pingServer();
+
+            setServerInfo((current) =>
+                current?.name === info.name && current?.version === info.version
+                    ? current
+                    : info
+            );
             applyStatus('online');
         } catch {
             applyStatus('server-unreachable');
@@ -149,8 +156,9 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         status,
         isChecking,
         reconnectCount,
+        serverInfo,
         checkNow,
-    }), [status, isChecking, reconnectCount, checkNow]);
+    }), [status, isChecking, reconnectCount, serverInfo, checkNow]);
 
     return (
         <ConnectionContext.Provider value={value}>

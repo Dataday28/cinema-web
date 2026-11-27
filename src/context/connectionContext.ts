@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+import type { ServerInfo } from '../services/jellyfin/system';
 
 export type ConnectionStatus =
     /** El servidor respondió al último ping. */
@@ -14,6 +15,8 @@ export interface ConnectionContextValue {
     isChecking: boolean;
     /** Se incrementa cada vez que se recupera la conexión. */
     reconnectCount: number;
+    /** Nombre y versión del servidor (del último ping correcto). */
+    serverInfo: ServerInfo | null;
     /** Comprobar ahora (botón Reintentar). */
     checkNow: () => void;
 }
