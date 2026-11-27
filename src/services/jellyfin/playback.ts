@@ -100,33 +100,8 @@ export async function getPlaybackSession(
 
     const playbackInfo = playbackResponse.data;
 
-    console.log(
-        'Playback request:',
-        playbackResponse.config.url
-    );
-
-    console.log(
-        'Playback request params:',
-        playbackResponse.config.params
-    );
-
-    console.log(
-        'Playback request body:',
-        playbackResponse.config.data
-    );
-
     const item = itemResponse.data;
     const mediaSource = playbackInfo.MediaSources?.[0];
-
-    console.log(
-        'Audio solicitado:',
-        audioStreamIndex
-    );
-
-    console.log(
-        'TranscodingUrl:',
-        mediaSource?.TranscodingUrl
-    );
 
     if (!mediaSource?.Id) {
         throw new Error(
@@ -272,77 +247,6 @@ export async function getPlaybackSession(
                     trickplayEntry.Bandwidth,
             }
             : undefined;
-
-    // console.table({
-    //     supportsDirectPlay:
-    //         mediaSource.SupportsDirectPlay,
-
-    //     supportsDirectStream:
-    //         mediaSource.SupportsDirectStream,
-
-    //     transcodingUrl:
-    //         mediaSource.TranscodingUrl,
-
-    //     transcodingContainer:
-    //         mediaSource.TranscodingContainer,
-
-    //     transcodingSubProtocol:
-    //         mediaSource.TranscodingSubProtocol,
-
-    //     container:
-    //         mediaSource.Container,
-
-    //     method:
-    //         resolved.method,
-    // });
-
-    // console.table(
-    //     mediaSource.MediaStreams?.map(
-    //         stream => ({
-    //             type: stream.Type,
-    //             codec: stream.Codec,
-    //             language: stream.Language,
-    //             channels: stream.Channels,
-    //             index: stream.Index,
-    //         })
-    //     )
-    // );
-
-    // console.table(
-    //     mediaSource.MediaStreams
-    //         ?.filter(
-    //             stream =>
-    //                 stream.Type === 'Subtitle'
-    //         )
-    //         .map(stream => ({
-    //             index:
-    //                 stream.Index,
-
-    //             codec:
-    //                 stream.Codec,
-
-    //             language:
-    //                 stream.Language,
-
-    //             title:
-    //                 stream.DisplayTitle,
-
-    //             isExternal:
-    //                 stream.IsExternal,
-
-    //             isText:
-    //                 stream.IsTextSubtitleStream,
-
-    //             deliveryMethod:
-    //                 stream.DeliveryMethod,
-
-    //             deliveryUrl:
-    //                 stream.DeliveryUrl,
-
-    //             supportsExternalStream:
-    //                 stream.SupportsExternalStream,
-    //         }))
-    // );
 
     return {
         itemId,
@@ -632,21 +536,6 @@ export async function getSubtitleBlobUrl(
                 type: 'text/vtt',
             }
         );
-
-    console.log(
-        'Descargando subtítulo:',
-        url.toString()
-    );
-
-    console.log(
-        'Subtitle status:',
-        response.status
-    );
-
-    console.log(
-        'Subtitle content:',
-        content.slice(0, 200)
-    );
 
     return URL.createObjectURL(
         blob

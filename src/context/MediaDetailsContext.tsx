@@ -1,6 +1,8 @@
 import {
     createContext,
+    useCallback,
     useContext,
+    useMemo,
     useState,
     type ReactNode,
 } from 'react';
@@ -42,22 +44,25 @@ export function MediaDetailsProvider({
         setSelectedItem(null);
     }
 
-    const openMediaDetails = (item: MediaItem) => {
+    const openMediaDetails = useCallback((item: MediaItem) => {
         setSelectedItem(item);
-    };
+    }, []);
 
-    const closeMediaDetails = () => {
+    const closeMediaDetails = useCallback(() => {
         setSelectedItem(null);
-    };
+    }, []);
+
+    // Memorizado: las tarjetas (muchas) no se re-renderizan sin motivo.
+    const value = useMemo(() => ({
+        selectedItem,
+        isOpen: selectedItem !== null,
+        openMediaDetails,
+        closeMediaDetails,
+    }), [selectedItem, openMediaDetails, closeMediaDetails]);
 
     return (
         <MediaDetailsContext.Provider
-            value={{
-                selectedItem,
-                isOpen: selectedItem !== null,
-                openMediaDetails,
-                closeMediaDetails,
-            }}
+            value={value}
         >
             {children}
         </MediaDetailsContext.Provider>

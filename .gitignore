@@ -13,6 +13,14 @@ dist
 dist-ssr
 *.local
 
+# Configuración local (dirección del servidor): usar .env.example como plantilla
+.env
+.env.*
+!.env.example
+
+# Volcados de depuración de la API de Jellyfin
+exp.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

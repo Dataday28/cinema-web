@@ -2,6 +2,7 @@ import {
     createContext,
     useCallback,
     useContext,
+    useMemo,
     useRef,
     useState,
     type ReactNode,
@@ -103,14 +104,16 @@ export function PlaybackProvider({children}: {children: ReactNode;}) {
         navigate('/', { replace: true });
     }, [navigate]);
 
+    const value = useMemo(() => ({
+        play,
+        playItem,
+        resolvingItemId,
+        closePlayer,
+    }), [play, playItem, resolvingItemId, closePlayer]);
+
     return (
         <PlaybackContext.Provider
-            value={{
-                play,
-                playItem,
-                resolvingItemId,
-                closePlayer,
-            }}
+            value={value}
         >
             {children}
         </PlaybackContext.Provider>

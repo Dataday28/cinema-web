@@ -1,7 +1,9 @@
 import {
     createContext,
+    useCallback,
     useContext,
     useEffect,
+    useMemo,
     useRef,
     useState,
     type ReactNode,
@@ -29,9 +31,14 @@ export function NavigationModeProvider({
         y: number;
     } | null>(null);
 
-    const setNavigationMode = (nextMode: NavigationMode) => {
+    const setNavigationMode = useCallback((nextMode: NavigationMode) => {
         setMode(nextMode);
-    };
+    }, []);
+
+    const value = useMemo(() => ({
+        mode,
+        setNavigationMode,
+    }), [mode, setNavigationMode]);
 
     useEffect(() => {
         const handlePointerMove = (event: PointerEvent) => {
@@ -88,10 +95,7 @@ export function NavigationModeProvider({
 
     return (
         <NavigationModeContext.Provider
-            value={{
-                mode,
-                setNavigationMode,
-            }}
+            value={value}
         >
             {children}
         </NavigationModeContext.Provider>

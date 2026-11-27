@@ -19,4 +19,24 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Contextos antiguos: exportan Provider + hook (useX) en el mismo archivo.
+    // Solo afecta a Fast Refresh en desarrollo (recarga completa al editarlos).
+    // Los contextos nuevos usan el patrón separado (toastContext.ts +
+    // ToastProvider.tsx + hooks/useToast.ts) y no necesitan esta excepción.
+    files: ['src/context/**/*.tsx'],
+    rules: {
+      'react-refresh/only-export-components': ['error', {
+        allowConstantExport: true,
+        allowExportNames: [
+          'useAuth',
+          'useMediaDetails',
+          'usePlayback',
+          'useNavigationMode',
+          'usePreviewSettings',
+          'DEFAULT_PREVIEW_SETTINGS',
+        ],
+      }],
+    },
+  },
 ])

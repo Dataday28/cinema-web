@@ -12,7 +12,16 @@ import { useAuth } from '../context/AuthContext';
 import { usePlayback } from '../context/PlaybackContext';
 import { Home } from '../pages/home/Home';
 import { Login } from '../pages/login/Login';
-import { Watch } from '../pages/watch/Watch';
+import { lazy, Suspense } from 'react';
+import { PlayerStatusScreen } from '../components/player/PlayerStatusScreen';
+
+/*
+ * El reproductor (y hls.js, lo más pesado del bundle) se descarga solo al
+ * reproducir algo, no al abrir la app (V7.4).
+ */
+const Watch = lazy(() =>
+    import('../pages/watch/Watch').then((module) => ({ default: module.Watch }))
+);
 import { Movies } from '../pages/movies/Movies';
 import { Series } from '../pages/series/Series';
 import { MyList } from '../pages/my-list/MyList';
@@ -69,7 +78,17 @@ function WatchRoute() {
     return itemId
         ? (
             <ErrorBoundary fullScreen resetKey={itemId}>
-                <Watch itemId={itemId} onClose={closePlayer} />
+                <Suspense
+                    fallback={
+                        <PlayerStatusScreen
+                            variant="loading"
+                            message="Cargando reproductor…"
+                            onBack={closePlayer}
+                        />
+                    }
+                >
+                    <Watch itemId={itemId} onClose={closePlayer} />
+                </Suspense>
             </ErrorBoundary>
         )
         : <Navigate to="/" replace />;

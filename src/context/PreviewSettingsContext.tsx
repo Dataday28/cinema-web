@@ -1,7 +1,9 @@
 import {
     createContext,
+    useCallback,
     useContext,
     useEffect,
+    useMemo,
     useState,
     type ReactNode,
 } from 'react';
@@ -103,26 +105,28 @@ export function PreviewSettingsProvider({
         }
     }, [settings]);
 
-    const updateSettings = (
+    const updateSettings = useCallback((
         changes: Partial<PreviewSettings>
     ) => {
         setSettings((current) => ({
             ...current,
             ...changes,
         }));
-    };
+    }, []);
 
-    const resetSettings = () => {
+    const resetSettings = useCallback(() => {
         setSettings({ ...DEFAULT_PREVIEW_SETTINGS });
-    };
+    }, []);
+
+    const value = useMemo(() => ({
+        settings,
+        updateSettings,
+        resetSettings,
+    }), [settings, updateSettings, resetSettings]);
 
     return (
         <PreviewSettingsContext.Provider
-            value={{
-                settings,
-                updateSettings,
-                resetSettings,
-            }}
+            value={value}
         >
             {children}
         </PreviewSettingsContext.Provider>

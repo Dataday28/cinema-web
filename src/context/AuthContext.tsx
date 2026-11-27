@@ -3,6 +3,7 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useMemo,
     useRef,
     useState,
     type ReactNode,
@@ -132,7 +133,7 @@ export function AuthProvider({
         });
     }, [accessToken]);
 
-    const login = async (
+    const login = useCallback(async (
         username: string,
         password: string
     ) => {
@@ -158,12 +159,15 @@ export function AuthProvider({
             setIsLoading(false);
 
         }
-    };
+    }, []);
 
-    const logout = () => {
-        if (session) {
+    // Lee la sesión del ref para ser estable (no cambia en cada render).
+    const logout = useCallback(() => {
+        const current = sessionRef.current;
+
+        if (current) {
             // Sin esperar: la salida local no depende del servidor.
-            endServerSession(session.accessToken)
+            endServerSession(current.accessToken)
                 .catch((error) => {
                     console.warn('No se pudo cerrar la sesión en el servidor:', error);
                 });
@@ -173,22 +177,22 @@ export function AuthProvider({
         clearStoredSession();
         setSessionExpired(false);
         setSession(null);
-    };
+    }, []);
+
+    // Valor memorizado: los consumidores solo se vuelven a renderizar
+    // cuando cambia algo de la sesión (hallazgo 3).
+    const value = useMemo(() => ({
+        session,
+        isAuthenticated: session !== null,
+        isLoading,
+        sessionExpired,
+        login,
+        logout,
+    }), [session, isLoading, sessionExpired, login, logout]);
 
     return (
         <AuthContext.Provider
-            value={{
-                session,
-
-                isAuthenticated:
-                    session !== null,
-
-                isLoading,
-                sessionExpired,
-
-                login,
-                logout,
-            }}
+            value={value}
         >
             {children}
         </AuthContext.Provider>

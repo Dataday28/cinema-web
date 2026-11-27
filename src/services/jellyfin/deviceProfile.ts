@@ -18,23 +18,6 @@ export function createWebDeviceProfile(): DeviceProfile {
         );
     }
 
-    console.table({
-        hvc1: document
-            .createElement('video')
-            .canPlayType(
-                'video/mp4; codecs="hvc1"'
-            ),
-
-        hev1: document
-            .createElement('video')
-            .canPlayType(
-                'video/mp4; codecs="hev1"'
-            ),
-
-        codecs:
-            getSupportedVideoCodecs(),
-    });
-
     return {
         Name: 'Custom Jellyfin Web',
 
@@ -103,51 +86,3 @@ TranscodingProfiles: [
         ],
     };
 }
-
-
-function canPlayHevc(): boolean {
-    const video =
-        document.createElement('video');
-
-    const hvc1 =
-        video.canPlayType(
-            'video/mp4; codecs="hvc1"'
-        );
-
-    const hev1 =
-        video.canPlayType(
-            'video/mp4; codecs="hev1"'
-        );
-
-    return (
-        hvc1 === 'probably' ||
-        hvc1 === 'maybe' ||
-        hev1 === 'probably' ||
-        hev1 === 'maybe'
-    );
-}
-
-function getSupportedVideoCodecs() {
-    const codecs = [
-        'h264',
-        'av1',
-    ];
-
-    if (canPlayHevc()) {
-        codecs.push('hevc');
-    }
-
-    return codecs.join(',');
-}
-
-// function getSupportedTranscodingVideoCodecs() {
-//     const codecs = [
-//         'h264',
-//     ];
-
-//     if (canPlayHevc()) {
-//         codecs.push('hevc');
-//     }
-
-//     return codecs.join(',');
-// }
