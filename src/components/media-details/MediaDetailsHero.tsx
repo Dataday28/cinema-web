@@ -1,9 +1,10 @@
 import type { RefObject } from 'react';
 import type { MediaDetailsData } from '../../types/media';
 import PlayIcon from '../../assets/play.svg';
+import { Check } from 'lucide-react';
 import PlusIcon from '../../assets/plus.png';
-import HeartIcon from '../../assets/heart.png';
 import { usePlayback } from '../../context/PlaybackContext';
+import { useFavorites } from '../../hooks/useFavorites';
 import { getPlayLabel, type PlayTarget } from '../../services/jellyfin/playTarget';
 
 interface MediaDetailsHeroProps {
@@ -53,6 +54,10 @@ export function MediaDetailsHero({
 }: MediaDetailsHeroProps) {
     const { play, playItem, resolvingItemId } = usePlayback();
     const isResolving = resolvingItemId === item.id;
+
+    const { isFavorite, toggleFavorite, isPending } = useFavorites();
+    const inMyList = isFavorite(item);
+    const isFavoritePending = isPending(item);
 
     const handlePlay = () => {
         if (playTarget) {
@@ -152,21 +157,22 @@ export function MediaDetailsHero({
                             </div>
                         )}
 
-                        {/* Sin acción todavía: se conectan en V5.3 (Mi lista / favoritos). */}
+                        {/* "Mi lista" = favoritos de Jellyfin. El antiguo botón de corazón se
+                            retiró: hacía lo mismo (ver hallazgo 36). */}
                         <button
                             type="button"
-                            aria-label="Añadir a Mi lista"
-                            className={iconButtonClass}
+                            onClick={() => void toggleFavorite(item)}
+                            // Sin `disabled` para no perder el foco (trampa de Tab del diálogo).
+                            aria-busy={isFavoritePending}
+                            aria-pressed={inMyList}
+                            aria-label={inMyList ? 'Quitar de Mi lista' : 'Añadir a Mi lista'}
+                            title={inMyList ? 'Quitar de Mi lista' : 'Añadir a Mi lista'}
+                            className={`${iconButtonClass} ${isFavoritePending ? 'cursor-wait opacity-70' : ''}`}
                         >
-                            <img src={PlusIcon} alt="" className="h-4.5 w-4.5" />
-                        </button>
-
-                        <button
-                            type="button"
-                            aria-label="Marcar como favorito"
-                            className={iconButtonClass}
-                        >
-                            <img src={HeartIcon} alt="" className="h-4.5 w-4.5" />
+                            {inMyList
+                                ? <Check aria-hidden="true" className="h-4.5 w-4.5" />
+                                : <img src={PlusIcon} alt="" className="h-4.5 w-4.5" />
+                            }
                         </button>
                     </div>
                 </div>

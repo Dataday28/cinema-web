@@ -4,11 +4,11 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useMediaDetails } from '../../context/MediaDetailsContext'
 
-// "Mi lista" se añade en V5.3, cuando exista la ruta (no enlazar a páginas inexistentes).
 const links = [
 	{ label: 'Inicio', href: '/', end: true },
 	{ label: 'Películas', href: '/peliculas', end: false },
 	{ label: 'Series', href: '/series', end: false },
+	{ label: 'Mi lista', href: '/mi-lista', end: false },
 ]
 
 const desktopLinkClassName = (isActive: boolean) =>

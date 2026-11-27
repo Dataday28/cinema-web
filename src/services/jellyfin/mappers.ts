@@ -132,6 +132,11 @@ export function mapMediaItem(
         progress:
             calculateProgress(item),
 
+        isFavorite:
+            item.Type === 'Episode'
+                ? undefined
+                : item.UserData?.IsFavorite ?? false,
+
         ...(item.Type === 'Episode'
             ? {
                 episodeId: item.Id,

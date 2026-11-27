@@ -364,6 +364,44 @@ export async function getFeaturedLibraryItems(
         .map(mapMediaItem);
 }
 
+/** Límite de "Mi lista" en una sola petición (las listas personales son cortas). */
+const FAVORITES_LIMIT = 500;
+
+/** "Mi lista": películas y series marcadas como favoritas en Jellyfin. */
+export async function getFavorites({
+    accessToken,
+    userId,
+}: JellyfinRequest): Promise<MediaPage> {
+    const api = createJellyfinApi(accessToken);
+
+    const response = await getLibraryApi(api).getItems({
+        userId,
+        recursive: true,
+        includeItemTypes: [
+            BaseItemKind.Movie,
+            BaseItemKind.Series,
+        ],
+        filters: [ItemFilter.IsFavorite],
+        sortBy: [ItemSortBy.SortName],
+        sortOrder: [SortOrder.Ascending],
+        limit: FAVORITES_LIMIT,
+        enableTotalRecordCount: true,
+        enableImages: true,
+        enableUserData: true,
+        fields: [
+            ItemFields.Overview,
+            ItemFields.Genres,
+        ],
+    });
+
+    return {
+        items: (response.data.Items ?? [])
+            .filter((item) => item.Id)
+            .map(mapMediaItem),
+        totalCount: response.data.TotalRecordCount ?? 0,
+    };
+}
+
 /** Títulos similares (para recomendar al terminar una película). */
 export async function getSimilarItems(
     itemId: string,

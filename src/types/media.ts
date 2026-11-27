@@ -43,6 +43,12 @@ export interface MediaItem {
 
     rating?: number;
 
+    /**
+     * Favorito en Jellyfin (= "Mi lista"). Para episodios es undefined: su
+     * UserData es del episodio, y "Mi lista" guarda la serie (`id`).
+     */
+    isFavorite?: boolean;
+
     quality?: MediaQuality | undefined;
 }
 

@@ -5,7 +5,8 @@ import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { usePlayback } from '../../context/PlaybackContext';
 import type { PreviewPosition } from './MediaCard';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { Play, Plus, ThumbsUp, ChevronDown } from "lucide-react";
+import { Play, Plus, Check, ChevronDown } from "lucide-react";
+import { useFavorites } from '../../hooks/useFavorites';
 import { useAuth } from '../../context/AuthContext';
 import { getMediaTrailers, type TrailerInfo } from '../../services/jellyfin/traileres';
 import { YouTubePreview } from './YouTubePreview';
@@ -73,6 +74,9 @@ export function MediaPreview({
 
     const { openMediaDetails } = useMediaDetails();
     const { playItem } = usePlayback();
+    const { isFavorite, toggleFavorite, isPending } = useFavorites();
+    const inMyList = isFavorite(item);
+    const isFavoritePending = isPending(item);
     const [isExpanded, setIsExpanded] = useState(false);
 
     const { session } = useAuth();
@@ -432,8 +436,20 @@ export function MediaPreview({
                         <Play className="w-4 h-4 text-black fill-black ml-0.5" />
                     </button>
 
+                    {/* "Mi lista" = favoritos de Jellyfin. "Me gusta" se retiró: no tenía
+                        función (hallazgo 36). */}
                     <button
-                        aria-label='Agregar a mi lista'
+                        type="button"
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            void toggleFavorite(item);
+                        }}
+                        // Sin `disabled`: el foco se perdería y la vista previa se cerraría.
+                        // toggleFavorite ya ignora clics mientras hay una petición.
+                        aria-busy={isFavoritePending}
+                        aria-pressed={inMyList}
+                        aria-label={inMyList ? 'Quitar de Mi lista' : 'Añadir a Mi lista'}
+                        title={inMyList ? 'Quitar de Mi lista' : 'Añadir a Mi lista'}
                         className={`
                             flex h-10 w-10
                             items-center justify-center
@@ -442,28 +458,14 @@ export function MediaPreview({
                             text-xl text-white
                             transition
                             hover:border-white
-                            cursor-pointer
+                            ${isFavoritePending ? 'cursor-wait opacity-70' : 'cursor-pointer'}
                             ${previewButtonFocusClass}
                         `}
                     >
-                        <Plus className="w-4 h-4" />
-                    </button>
-
-                    <button
-                        aria-label='Me gusta'
-                        className={`
-                            flex h-10 w-10
-                            items-center justify-center
-                            rounded-full
-                            border border-gray-500
-                            text-white
-                            transition
-                            hover:border-white
-                            cursor-pointer
-                            ${previewButtonFocusClass}
-                        `}
-                    >
-                        <ThumbsUp className="w-4 h-4" />
+                        {inMyList
+                            ? <Check className="w-4 h-4" />
+                            : <Plus className="w-4 h-4" />
+                        }
                     </button>
 
                     <button

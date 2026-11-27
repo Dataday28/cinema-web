@@ -13,6 +13,7 @@ import { Login } from '../pages/login/Login';
 import { Watch } from '../pages/watch/Watch';
 import { Movies } from '../pages/movies/Movies';
 import { Series } from '../pages/series/Series';
+import { MyList } from '../pages/my-list/MyList';
 import Settings from '../pages/settings/Settings';
 
 function RequireAuthentication() {
@@ -62,6 +63,7 @@ export function AppRoutes() {
             <Route element={<RequireAuthentication />}>
                 <Route element={<AppLayout />}>
                     <Route index element={<Home />} />
+                    <Route path="/mi-lista" element={<MyList />} />
                     <Route path="/settings" element={<Settings />} />
                 </Route>
 
