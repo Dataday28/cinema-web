@@ -1,4 +1,5 @@
 import { PreviewSettingsPanel } from "../../components/settings/PreviewSettingsPanel";
+import { TvModeSettingsPanel } from "../../components/settings/TvModeSettingsPanel";
 
 
 export default function Settings() {
@@ -15,7 +16,10 @@ export default function Settings() {
                     </p>
                 </header>
 
-                <PreviewSettingsPanel />
+                <div className="space-y-6">
+                    <PreviewSettingsPanel />
+                    <TvModeSettingsPanel />
+                </div>
             </div>
         </main>
     );

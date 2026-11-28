@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useCanHover } from '../../hooks/useBrowserState';
+import { useTvMode } from '../../hooks/useTvMode';
 import { hasDetailsHistoryEntry, withDetailsHistoryEntry } from '../../utils/detailsHistory';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { MediaDetailsHero } from './MediaDetailsHero';
@@ -68,6 +69,9 @@ export function MediaDetails() {
     // navigate(-1). Reproducir la reemplaza (PlaybackContext) para que Atrás
     // desde el reproductor vuelva directamente a la página.
     const isTouch = !useCanHover();
+    // En TV, Atrás del mando suele retroceder en el historial (V10.1).
+    const { isTvMode } = useTvMode();
+    const usesHistoryEntry = isTouch || isTvMode;
     const location = useLocation();
     const navigate = useNavigate();
     const onDetailsEntry = hasDetailsHistoryEntry(location.state);
@@ -110,14 +114,14 @@ export function MediaDetails() {
     });
 
     useEffect(() => {
-        if (!isTouch) return;
+        if (!usesHistoryEntry) return;
 
         if (isOpen) {
             pushDetailsEntry();
         } else if (ownsHistoryEntry.current) {
             popDetailsEntry();
         }
-    }, [isOpen, isTouch]);
+    }, [isOpen, usesHistoryEntry]);
 
     useEffect(() => {
         if (!isOpen) return;

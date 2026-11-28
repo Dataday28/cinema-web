@@ -219,7 +219,7 @@ function Navbar() {
 							<span aria-hidden="true">{userInitial}</span>
 						</button>
 						{profileMenuOpen && (
-							<div id="profile-menu" className="absolute right-0 top-full mt-3 w-56 rounded-xl border border-white/10 bg-zinc-950/95 p-2 text-sm shadow-xl backdrop-blur-xl">
+							<div id="profile-menu" data-dismissable className="absolute right-0 top-full mt-3 w-56 rounded-xl border border-white/10 bg-zinc-950/95 p-2 text-sm shadow-xl backdrop-blur-xl">
 								{username && (
 									<div className="mb-1 border-b border-white/10 px-3 pb-2.5 pt-1.5">
 										<p className="text-xs text-white/50">Sesión iniciada como</p>
@@ -266,6 +266,7 @@ function Navbar() {
 				<div
 					id="mobile-search"
 					ref={mobileSearchRef}
+					data-dismissable={isSearchPage ? undefined : true}
 					onKeyDown={handleMobileSearchKeyDown}
 					className="px-3 pb-2 sm:hidden"
 				>
@@ -275,7 +276,7 @@ function Navbar() {
 			)}
 
 			{menuOpen && (
-				<div id="mobile-menu" className="border-t border-white/10 bg-black/90 px-5 py-3 backdrop-blur-xl md:hidden">
+				<div id="mobile-menu" data-dismissable className="border-t border-white/10 bg-black/90 px-5 py-3 backdrop-blur-xl md:hidden">
 					<div className="mx-auto flex max-w-[1800px] flex-col">
 						{links.map((link) => (
 							<NavLink

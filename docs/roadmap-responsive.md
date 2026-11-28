@@ -135,7 +135,7 @@ Plan original:
 - Compatibilidad de formatos en móvil: revisar el perfil de dispositivo (Safari iOS: HLS nativo, sin MSE en
   iPhone antiguos → comprobar ruta de hls.js vs nativa) y que el fallback a conversión (V4.2b) actúe bien.
 
-### V9.6 — Cierre de la fase móvil 🟡 implementada
+### V9.6 — Cierre de la fase móvil ✅ validada
 - Hecho: sección "10. Móvil" en `docs/regression-checklist.md`; imágenes de tarjeta `Thumb` a 960 px (antes
   1920 px por tarjeta); `loading="lazy"` en episodios; versión **1.1.0** (`package.json`, lockfile, `appInfo.ts`)
   y `CHANGELOG.md`. Ya cumplido antes: zoom permitido (V9.1), sin tráiler en táctil ni con `saveData` (V9.4).
@@ -155,7 +155,19 @@ Plan original:
 Objetivo: usar la app desde el sofá con un mando (flechas, OK, Atrás), a 3 m de distancia (interfaz "10-foot").
 Empezar cuando la fase móvil esté validada.
 
-### V10.1 — Modo TV y entrada por mando
+### V10.1 — Modo TV y entrada por mando 🟡 implementada
+- Hecho: `utils/tvRemote.ts` (detección por agente de usuario, preferencia, `?tv=`, mapa de teclas y marcas de
+  historial; 12 pruebas); `TvModeProvider` + `hooks/useTvMode.ts` (preferencia en localStorage, `<html
+  data-tv-mode>`); panel "Modo TV" en Configuración (Automático / Activado / Desactivado);
+  `components/tv/TvRemoteHandler.tsx`: Atrás del mando (GoBack, BrowserBack, Retroceso fuera de campos, webOS 461,
+  Tizen 10009) cierra lo abierto reutilizando Escape (detalles, reproductor y elementos con `data-dismissable`:
+  vista previa y menús del Navbar), si no vuelve a la página anterior; entrada raíz marcada + copia encima para que
+  Atrás (también el del navegador) pida confirmación antes de salir. En TV los detalles usan la entrada de historial
+  de V9.4. Teclas multimedia en el reproductor (solo modo TV).
+- Pendiente de comprobar en el televisor: qué envía su botón Atrás (tecla o retroceso del historial) y si el
+  navegador se identifica como TV (si no, activar el modo a mano).
+
+Plan original:
 - Objetivo de prueba: **Android TV** (navegador basado en Chromium; el mando envía flechas, Enter y Atrás como
   `Escape`/`GoBack`/`BrowserBack` según el navegador: verificar en el televisor real).
 - Activación del modo TV: detección por agente de usuario conocido (webOS, Tizen, Android TV) + opción manual en

@@ -38,6 +38,8 @@ import { PlayerFeedback, type PlayerFeedbackType } from '../../components/player
 import { getTrickplayTile } from '../../services/jellyfin/trickplay';
 import { TouchPlaybackControls } from '../../components/player/TouchPlaybackControls';
 import { DOUBLE_TAP_MS, getTapZone, isDoubleTap, type TapRecord } from '../../utils/touchGestures';
+import { getRemoteAction } from '../../utils/tvRemote';
+import { useTvMode } from '../../hooks/useTvMode';
 
 interface WatchProps {
     itemId: string;
@@ -433,6 +435,10 @@ export function Watch({
 
     const videoClickTimeoutRef =
         useRef<number | null>(null);
+
+    // Teclas multimedia del mando (V10.1): solo en modo TV, para no
+    // duplicar lo que el navegador ya hace con las del teclado del PC.
+    const { isTvMode } = useTvMode();
 
     // Gestos táctiles sobre el video (V9.5).
     const lastPointerTypeRef = useRef<string>('mouse');
@@ -1576,6 +1582,34 @@ export function Watch({
         // Con un error o la pantalla final, Espacio/Enter activan sus botones.
         if (!video || displayError || isEndScreenVisible) {
             return;
+        }
+
+        if (isTvMode) {
+            const remoteAction = getRemoteAction({
+                key: event.key,
+                keyCode: event.keyCode,
+            });
+
+            const remoteHandlers: Partial<Record<string, () => void>> = {
+                playPause: handlePlayPause,
+                play: () => {
+                    if (video.paused) handlePlayPause();
+                },
+                pause: () => {
+                    if (!video.paused) handlePlayPause();
+                },
+                fastForward: () => handleSkip(10),
+                rewind: () => handleSkip(-10),
+            };
+
+            const remoteHandler = remoteAction ? remoteHandlers[remoteAction] : undefined;
+
+            if (remoteHandler) {
+                event.preventDefault();
+                remoteHandler();
+                showControls();
+                return;
+            }
         }
 
         // Accesibilidad (hallazgo 18): con el foco visible de teclado en un

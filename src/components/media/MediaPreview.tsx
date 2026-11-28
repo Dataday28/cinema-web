@@ -341,6 +341,7 @@ export function MediaPreview({
     return createPortal(
         <div
             ref={previewRef}
+            data-dismissable
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
             onBlur={handlePreviewBlur}
