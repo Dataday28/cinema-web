@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import type { MediaItem } from '../../types/media';
 import { Hero } from './Hero';
+
+const SWIPE_MIN_DISTANCE = 50;
 
 interface HeroCarouselProps {
     items: MediaItem[];
@@ -54,6 +56,47 @@ export function HeroCarousel({
         );
     };
 
+    // Deslizar con el dedo cambia de destacado (V9.4). Solo toques; el
+    // desplazamiento vertical de la página sigue funcionando (touch-pan-y).
+    const swipeStart = useRef<{ x: number; y: number } | null>(null);
+    // Un deslizamiento que termina sobre un botón no debe activarlo.
+    const suppressClick = useRef(false);
+
+    const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
+        if (event.pointerType !== 'touch' || total <= 1) return;
+
+        swipeStart.current = { x: event.clientX, y: event.clientY };
+    };
+
+    const handlePointerUp = (event: PointerEvent<HTMLElement>) => {
+        const start = swipeStart.current;
+        swipeStart.current = null;
+
+        if (!start) return;
+
+        const deltaX = event.clientX - start.x;
+        const deltaY = event.clientY - start.y;
+
+        if (Math.abs(deltaX) < SWIPE_MIN_DISTANCE || Math.abs(deltaX) < Math.abs(deltaY) * 1.5) {
+            return;
+        }
+
+        suppressClick.current = true;
+        window.setTimeout(() => {
+            suppressClick.current = false;
+        }, 400);
+
+        goTo(activeIndex + (deltaX < 0 ? 1 : -1));
+    };
+
+    const handleClickCapture = (event: MouseEvent<HTMLElement>) => {
+        if (!suppressClick.current) return;
+
+        suppressClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+    };
+
     // Si la lista se acortó, nunca pasar `undefined` al Hero.
     const activeItem = items[activeIndex] ?? items[0];
 
@@ -62,7 +105,13 @@ export function HeroCarousel({
     return (
         <section
             aria-label="Contenido destacado"
-            className="group relative"
+            className="group relative touch-pan-y"
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => {
+                swipeStart.current = null;
+            }}
+            onClickCapture={handleClickCapture}
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
             onFocusCapture={() => setIsPaused(true)}
@@ -104,6 +153,7 @@ export function HeroCarousel({
                             focus-visible:opacity-100
                             group-hover:opacity-100
                             max-md:opacity-100
+                            pointer-coarse:hidden
                         "
                     >
                         <ChevronLeft size={24} />
@@ -129,6 +179,7 @@ export function HeroCarousel({
                             focus-visible:opacity-100
                             group-hover:opacity-100
                             max-md:opacity-100
+                            pointer-coarse:hidden
                         "
                     >
                         <ChevronRight size={24} />
@@ -137,8 +188,9 @@ export function HeroCarousel({
                     <div
                         className="
                             absolute
-                            bottom-12
+                            bottom-7
                             right-4
+                            sm:bottom-12
                             z-20
                             flex
                             gap-2

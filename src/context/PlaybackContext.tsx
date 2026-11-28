@@ -2,12 +2,14 @@ import {
     createContext,
     useCallback,
     useContext,
+    useEffect,
     useMemo,
     useRef,
     useState,
     type ReactNode,
 } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { hasDetailsHistoryEntry } from '../utils/detailsHistory';
 import { useMediaDetails } from './MediaDetailsContext';
 import { useAuth } from './AuthContext';
 import { useToast } from '../hooks/useToast';
@@ -52,15 +54,30 @@ export function PlaybackProvider({children}: {children: ReactNode;}) {
 
     const resolvingRef = useRef(false);
 
+    // Estado de la ubicación actual, leído al reproducir sin recrear `play`
+    // en cada navegación.
+    const location = useLocation();
+    const locationStateRef = useRef<unknown>(location.state);
+
+    useEffect(() => {
+        locationStateRef.current = location.state;
+    }, [location.state]);
+
     const play = useCallback((
         itemId: string,
         options?: PlayOptions
     ) => {
+        // Desde los detalles en móvil (entrada de historial propia, V9.4):
+        // reemplazarla, para que Atrás desde el reproductor vuelva a la página
+        // y no a una entrada de detalles ya cerrados.
+        const replace =
+            options?.replace ?? hasDetailsHistoryEntry(locationStateRef.current);
+
         // El modal de detalles es estado global: cerrarlo antes de entrar al reproductor.
         closeMediaDetails();
         navigate(
             `/watch/${encodeURIComponent(itemId)}`,
-            { replace: options?.replace ?? false }
+            { replace }
         );
     }, [closeMediaDetails, navigate]);
 

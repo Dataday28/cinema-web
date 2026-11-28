@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react';
 import { usePreviewSettings } from '../../context/PreviewSettingsContext';
-import { usePageVisible } from '../../hooks/useBrowserState';
+import { usePageVisible, prefersDataSaving } from '../../hooks/useBrowserState';
 import { TrailerBackdrop } from '../media/TrailerBackdrop';
 import type { MediaDetailsData } from '../../types/media';
 import PlayIcon from '../../assets/play.svg';
@@ -77,12 +77,19 @@ export function MediaDetailsHero({
         }
     };
 
+    // Con ahorro de datos activado no se reproduce el tráiler solo (V9.4).
+    const trailerEnabled = settings.autoplay && pageVisible && !prefersDataSaving();
+
+    // Móvil (< sm): imagen 16:9 y título/botones debajo (sobre la imagen no
+    // caben). Escritorio: igual que antes, superpuestos abajo a la izquierda.
     return (
         <>
+            <div className="relative">
             <div
                 className="
                     relative
-                    aspect-16/7
+                    aspect-video
+                    sm:aspect-16/7
                     overflow-hidden
                     bg-cover
                     bg-center
@@ -96,12 +103,12 @@ export function MediaDetailsHero({
                 <TrailerBackdrop
                     key={item.id}
                     itemId={item.id}
-                    enabled={settings.autoplay && pageVisible}
+                    enabled={trailerEnabled}
                     muted={trailerMuted}
                     onToggleMute={() => setTrailerMuted((current) => !current)}
                     announce
                     onSoundButtonHidden={() => playButtonRef?.current?.focus()}
-                    soundButtonClassName="bottom-8 right-8"
+                    soundButtonClassName="bottom-3 right-3 sm:bottom-8 sm:right-8"
                 />
 
                 <div
@@ -113,12 +120,15 @@ export function MediaDetailsHero({
                         to-black/20
                     "
                 />
+            </div>
 
                 <div
                     className="
-                        absolute
-                        bottom-8 left-8
-                        max-w-lg
+                        px-4 pb-4
+                        sm:absolute
+                        sm:bottom-8 sm:left-8
+                        sm:max-w-lg
+                        sm:p-0
                     "
                 >
                     {item.logo ? (
@@ -126,15 +136,18 @@ export function MediaDetailsHero({
                             src={item.logo}
                             alt={item.title}
                             className="
-                                mb-6
-                                max-h-32
-                                max-w-sm
+                                mb-4
+                                max-h-20
+                                max-w-[70%]
                                 object-contain
                                 object-left
+                                sm:mb-6
+                                sm:max-h-32
+                                sm:max-w-sm
                             "
                         />
                     ) : (
-                        <h1 className="mb-6 text-4xl font-bold">
+                        <h1 className="mb-4 text-2xl font-bold sm:mb-6 sm:text-4xl">
                             {item.title}
                         </h1>
                     )}
@@ -147,6 +160,8 @@ export function MediaDetailsHero({
                             disabled={isResolving}
                             aria-busy={isResolving}
                             className="
+                                flex-1
+                                sm:flex-none
                                 rounded-md
                                 bg-white
                                 px-6 py-3
@@ -170,7 +185,7 @@ export function MediaDetailsHero({
 
                         {playTarget?.progress !== undefined && playTarget.progress > 0 && (
                             <div
-                                className="h-1 w-24 overflow-hidden rounded bg-white/30"
+                                className="order-last h-1 w-full overflow-hidden rounded bg-white/30 sm:order-0 sm:w-24"
                                 aria-label={`Visto ${playTarget.progress}%`}
                             >
                                 <div
@@ -201,7 +216,7 @@ export function MediaDetailsHero({
                 </div>
             </div>
 
-            <div className="grid gap-8 px-8 pb-8 md:grid-cols-[2fr_1fr]">
+            <div className="grid gap-6 px-4 pb-8 sm:gap-8 sm:px-8 md:grid-cols-[2fr_1fr]">
 
                 <div>
                     <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-gray-300">

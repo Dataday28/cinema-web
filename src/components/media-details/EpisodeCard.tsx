@@ -32,11 +32,14 @@ export function EpisodeCard({
                 group
                 grid
                 cursor-pointer
-                grid-cols-[40px_180px_1fr]
+                grid-cols-[24px_120px_1fr]
                 items-center
-                gap-4
+                gap-3
                 rounded-md
-                p-4
+                p-2
+                sm:grid-cols-[40px_180px_1fr]
+                sm:gap-4
+                sm:p-4
                 transition
                 hover:bg-white/5
                 focus:outline-none
@@ -103,6 +106,8 @@ export function EpisodeCard({
                             transition
                             group-hover:scale-100
                             group-hover:opacity-100
+                            pointer-coarse:scale-90
+                            pointer-coarse:opacity-100
                             "
                     >
                         <img src={PlayWhiteIcon} alt="Reproducir" className="h-4.5 w-4.5" />
@@ -133,14 +138,16 @@ export function EpisodeCard({
             <div>
                 <div
                     className="
-                        mb-2
+                        mb-1
                         flex
                         items-center
                         justify-between
-                        gap-4
+                        gap-2
+                        sm:mb-2
+                        sm:gap-4
                     "
                 >
-                    <h3 className="font-semibold">
+                    <h3 className="min-w-0 text-sm font-semibold sm:text-base">
                         {episode.title}
 
                         {isHighlighted && (
@@ -151,7 +158,7 @@ export function EpisodeCard({
                     </h3>
 
                     {episode.runtime && (
-                        <span className="shrink-0 text-sm text-gray-400">
+                        <span className="shrink-0 text-xs text-gray-400 sm:text-sm">
                             {formatRuntime(episode.runtime)}
                         </span>
                     )}
@@ -161,7 +168,8 @@ export function EpisodeCard({
                     <p
                         className="
                             line-clamp-2
-                            text-sm
+                            text-xs
+                            sm:text-sm
                             leading-relaxed
                             text-gray-400
                             "

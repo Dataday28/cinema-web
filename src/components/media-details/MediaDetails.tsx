@@ -1,5 +1,8 @@
 import { createPortal } from 'react-dom';
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useCanHover } from '../../hooks/useBrowserState';
+import { hasDetailsHistoryEntry, withDetailsHistoryEntry } from '../../utils/detailsHistory';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { MediaDetailsHero } from './MediaDetailsHero';
 import { SeriesDetails } from './SeriesDetails';
@@ -58,6 +61,63 @@ export function MediaDetails() {
 
     // Un solo cálculo compartido por el botón principal y la lista de episodios.
     const playTarget = usePlayTarget(heroItem);
+
+    // --- Atrás de Android cierra los detalles (V9.4, solo táctil) -----------
+    // Al abrir se añade una entrada de historial marcada; Atrás la quita y
+    // eso cierra el modal. Si se cierra con ✕/Escape, se quita la entrada con
+    // navigate(-1). Reproducir la reemplaza (PlaybackContext) para que Atrás
+    // desde el reproductor vuelva directamente a la página.
+    const isTouch = !useCanHover();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const onDetailsEntry = hasDetailsHistoryEntry(location.state);
+    const ownsHistoryEntry = useRef(false);
+
+    // Debe ir antes del efecto que añade la entrada: en el render en que se
+    // abre, la entrada aún no existe y no hay que cerrar.
+    useEffect(() => {
+        if (isOpen && ownsHistoryEntry.current && !onDetailsEntry) {
+            ownsHistoryEntry.current = false;
+            closeMediaDetails();
+        }
+    }, [isOpen, onDetailsEntry, closeMediaDetails]);
+
+    const pushDetailsEntry = useEffectEvent(() => {
+        if (!hasDetailsHistoryEntry(location.state)) {
+            navigate(
+                { pathname: location.pathname, search: location.search, hash: location.hash },
+                { state: withDetailsHistoryEntry(location.state) }
+            );
+        }
+
+        ownsHistoryEntry.current = true;
+    });
+
+    const popDetailsEntry = useEffectEvent(() => {
+        ownsHistoryEntry.current = false;
+
+        // Si se cerró al reproducir, `play()` ya reemplazó la entrada por
+        // /watch (el router actualiza `location` en una transición, así que
+        // aquí aún puede verse la de detalles). Retroceder sacaría del
+        // reproductor: solo se hace si el navegador sigue en esa misma URL.
+        const stillOnDetailsUrl =
+            window.location.pathname === location.pathname &&
+            window.location.search === location.search;
+
+        if (stillOnDetailsUrl && hasDetailsHistoryEntry(location.state)) {
+            navigate(-1);
+        }
+    });
+
+    useEffect(() => {
+        if (!isTouch) return;
+
+        if (isOpen) {
+            pushDetailsEntry();
+        } else if (ownsHistoryEntry.current) {
+            popDetailsEntry();
+        }
+    }, [isOpen, isTouch]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -147,12 +207,16 @@ export function MediaDetails() {
             className="
                 fixed inset-0 z-200
                 overflow-y-auto
+                overscroll-contain
                 bg-black/75
-                px-4 py-10
+                sm:px-4 sm:py-10
                 backdrop-blur-sm
             "
             onClick={closeMediaDetails}
         >
+            {/* Móvil (< sm): a pantalla completa, sin bordes redondeados.
+                overflow-clip (no hidden): recorta igual pero permite el
+                botón de cerrar `sticky`. */}
             <div
                 ref={dialogRef}
                 role="dialog"
@@ -163,21 +227,27 @@ export function MediaDetails() {
                 className="
                     relative
                     mx-auto
+                    min-h-full
                     max-w-5xl
-                    overflow-hidden
-                    rounded-xl
+                    overflow-clip
                     bg-[#181818]
                     text-white
                     shadow-2xl
+                    sm:min-h-0
+                    sm:rounded-xl
                     "
                 onClick={(event) => event.stopPropagation()}
             >
+                {/* En móvil el ✕ queda fijo arriba al desplazar (y respeta la
+                    muesca); en escritorio, en la esquina como antes. */}
+                <div className="relative z-50 h-0 max-sm:sticky max-sm:top-0">
                 <button
                     type="button"
                     aria-label="Cerrar detalles"
                     onClick={closeMediaDetails}
                     className="
                         absolute right-4 top-4 z-50
+                        max-sm:top-[calc(1rem+env(safe-area-inset-top))]
                         flex h-10 w-10
                         pointer-coarse:h-11 pointer-coarse:w-11
                         items-center justify-center
@@ -194,6 +264,7 @@ export function MediaDetails() {
                 >
                     ✕
                 </button>
+                </div>
 
                 {isLoading && (
                     <div
@@ -220,7 +291,7 @@ export function MediaDetails() {
                 {error && (
                     <div
                         role="alert"
-                        className="mx-8 mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-red-500/10 px-4 py-3 text-sm text-red-200"
+                        className="mx-4 mb-6 flex sm:mx-8 flex-wrap items-center justify-between gap-3 rounded-md bg-red-500/10 px-4 py-3 text-sm text-red-200"
                     >
                         <span>
                             No se pudo cargar toda la información. {error}
@@ -246,7 +317,7 @@ export function MediaDetails() {
 
                 {details?.directors &&
                     details.directors.length > 0 && (
-                        <p className="px-8 pb-4 text-sm">
+                        <p className="px-4 pb-4 text-sm sm:px-8">
                             <span className="text-gray-500">
                                 Dirección:{' '}
                             </span>
@@ -261,7 +332,7 @@ export function MediaDetails() {
 
                 {details?.studios &&
                     details.studios.length > 0 && (
-                        <p className="px-8 pb-8 text-sm">
+                        <p className="px-4 pb-8 text-sm sm:px-8">
                             <span className="text-gray-500">
                                 Estudio:{' '}
                             </span>

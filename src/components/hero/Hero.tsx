@@ -5,7 +5,7 @@ import { usePlayback } from '../../context/PlaybackContext';
 import { HeroBackground } from './HeroBackground';
 import { useEffect, useRef, useState } from 'react';
 import { usePreviewSettings } from '../../context/PreviewSettingsContext';
-import { usePageVisible, usePrefersReducedMotion } from '../../hooks/useBrowserState';
+import { useCanHover, usePageVisible, usePrefersReducedMotion } from '../../hooks/useBrowserState';
 import { TrailerBackdrop } from '../media/TrailerBackdrop';
 
 interface HeroProps {
@@ -71,8 +71,11 @@ export function Hero({ item, onTrailerActiveChange, onTrailerEnded }: HeroProps)
 
     // Sin tráiler si está desactivado en Configuración, con movimiento
     // reducido, fuera de pantalla, con detalles abiertos o la pestaña oculta.
+    // En pantallas táctiles tampoco (V9.4: ahorra datos y batería y evita
+    // sonido inesperado al abrir la app; el tráiler sigue en los detalles).
+    const canHover = useCanHover();
     const trailerEnabled =
-        settings.autoplay && !reducedMotion && inView && !detailsOpen && pageVisible;
+        settings.autoplay && canHover && !reducedMotion && inView && !detailsOpen && pageVisible;
 
     return (
         <section
@@ -80,9 +83,9 @@ export function Hero({ item, onTrailerActiveChange, onTrailerEnded }: HeroProps)
             className="
                 group/hero
                 relative
-                flex min-h-[88vh]
+                flex aspect-4/3 min-h-0 sm:aspect-auto sm:min-h-[88vh]
                 w-full
-                items-end px-[4%] pb-24 pt-32
+                items-end px-4 pb-6 pt-20 sm:px-[4%] sm:pb-24 sm:pt-32
                 text-white
                 bg-cover bg-center
                 overflow-hidden
@@ -125,6 +128,17 @@ export function Hero({ item, onTrailerActiveChange, onTrailerEnded }: HeroProps)
                 soundButtonClassName="bottom-20 right-4 sm:right-8 md:right-12 lg:right-16"
             />
 
+            {/* En táctil el Hero solo muestra imagen y título (V9.4b): tocarlo
+                abre los detalles, donde están Reproducir, descripción, etc. */}
+            {!canHover && (
+                <button
+                    type="button"
+                    onClick={() => openMediaDetails(item)}
+                    aria-label={`Ver detalles de ${item.title}`}
+                    className="absolute inset-0 z-5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400"
+                />
+            )}
+
             {/* Gradiente lateral para mejorar la legibilidad */}
             <div
                 className="
@@ -153,21 +167,21 @@ export function Hero({ item, onTrailerActiveChange, onTrailerEnded }: HeroProps)
                 "
             />
 
-            <div className="relative z-10 max-w-162.5">
+            <div className="relative z-10 max-w-162.5 pointer-coarse:pointer-events-none">
 
                 {item.logo ? (
                     <img
                         src={item.logo}
                         alt={item.title}
-                        className="mb-5 max-h-45 max-w-150 object-contain object-left"
+                        className="mb-4 max-h-16 max-w-[60%] object-contain object-left sm:mb-5 sm:max-h-45 sm:max-w-150 pointer-coarse:mb-0"
                     />
                 ) : (
-                    <h1 className="mb-5 mt-0 text-[clamp(3rem,6vw,6rem)] leading-[0.95]">
+                    <h1 className="mb-4 mt-0 max-w-[75%] text-[clamp(1.75rem,6vw,6rem)] leading-[0.95] sm:mb-5 sm:max-w-none pointer-coarse:mb-0">
                         {item.title}
                     </h1>
                 )}
 
-                <div className="mb-4.5 flex flex-wrap items-center gap-3">
+                <div className="mb-4.5 flex flex-wrap items-center gap-3 pointer-coarse:hidden">
 
                     {item.year && (
                         <span>{item.year}</span>
@@ -213,6 +227,8 @@ export function Hero({ item, onTrailerActiveChange, onTrailerEnded }: HeroProps)
 
                         group-focus-within/hero:grid-rows-[1fr]
                         group-focus-within/hero:opacity-100
+
+                        pointer-coarse:hidden
                     "
                 >
                     <div className="min-h-0 overflow-hidden">
@@ -235,7 +251,7 @@ export function Hero({ item, onTrailerActiveChange, onTrailerEnded }: HeroProps)
                     {item.description}
                 </p> */}
 
-                <div className="mt-6 flex gap-3">
+                <div className="mt-4 flex gap-3 sm:mt-6 pointer-coarse:hidden">
 
                     <button
                         ref={playButtonRef}

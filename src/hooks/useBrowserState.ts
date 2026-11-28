@@ -40,6 +40,19 @@ export function useCanHover(): boolean {
     return useMediaQuery('(hover: hover)', true);
 }
 
+/**
+ * `true` si el usuario activó el ahorro de datos (Chrome/Brave en Android:
+ * `navigator.connection.saveData`). Sin la API, `false`. No es reactivo: se
+ * consulta al decidir si empezar un tráiler.
+ */
+export function prefersDataSaving(): boolean {
+    const connection = (
+        navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection;
+
+    return connection?.saveData === true;
+}
+
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /** `true` si el sistema pide reducir el movimiento. */

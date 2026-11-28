@@ -72,7 +72,7 @@ export function SeriesDetails({
 
     if (isLoadingSeasons) {
         return (
-            <section className="px-8 pb-10">
+            <section className="px-4 pb-10 sm:px-8">
                 <LoadingState label="Cargando temporadas…" />
             </section>
         );
@@ -80,7 +80,7 @@ export function SeriesDetails({
 
     if (seasonsError) {
         return (
-            <section className="px-8 pb-10">
+            <section className="px-4 pb-10 sm:px-8">
                 <SectionError message={seasonsError} onRetry={retry} />
             </section>
         );
@@ -88,7 +88,7 @@ export function SeriesDetails({
 
     if (seasons.length === 0) {
         return (
-            <section className="px-8 pb-10">
+            <section className="px-4 pb-10 sm:px-8">
                 <p className="text-gray-400">
                     Esta serie todavía no tiene episodios disponibles.
                 </p>
@@ -97,7 +97,7 @@ export function SeriesDetails({
     }
 
     return (
-        <section className="px-8 pb-10">
+        <section className="px-4 pb-10 sm:px-8">
 
             <div
                 className="

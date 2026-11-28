@@ -88,7 +88,19 @@ Plan original:
 - Cuadrícula de Películas/Series/Mi lista: 2–3 columnas en móvil; filtros (`LibraryFilters`) en una fila con
   scroll o en un panel desplegable.
 
-### V9.4 — Hero y modal de detalles
+### V9.4 — Hero y modal de detalles 🟡 implementada
+- Hecho: detalles a pantalla completa en `< sm` (✕ `sticky` con margen seguro, `overflow-clip` en el diálogo),
+  cabecera 16:9 con título/botones debajo, Reproducir a todo el ancho, filas de episodios compactas con el play
+  siempre visible en táctil; Atrás de Android cierra los detalles (`utils/detailsHistory.ts` + `MediaDetails`;
+  `PlaybackContext.play` reemplaza esa entrada); sin tráiler con ahorro de datos (`prefersDataSaving`); Hero sin
+  tráiler en táctil, más bajo (`70svh`), logo/título menores, descripción visible (3 líneas), deslizar para cambiar
+  de destacado y flechas ocultas en táctil.
+- Ajustes tras validar (pedidos por el usuario): Hero en táctil solo con imagen (4:3 en `< sm`) y título; sin
+  metadatos, descripción ni botones; tocarlo abre los detalles. Corregido: Reproducir desde detalles en móvil
+  volvía a la página sin reproducir (al cerrar, `navigate(-1)` deshacía el `replace` a `/watch`, porque el
+  router actualiza `location` en una transición); ahora solo retrocede si el navegador sigue en la URL de detalles.
+
+Plan original:
 - Hero: altura menor en móvil (p. ej. `min-h-[60vh]`), logo y tipografía más pequeños, descripción corta visible
   sin hover; flechas del carrusel ocultas y **deslizar** para cambiar de destacado (eventos `pointer`, sin
   librerías); tráiler de fondo según `(hover: none)` y ahorro de datos (`navigator.connection.saveData` si existe).
