@@ -32,12 +32,14 @@ export function NextEpisodeCard({
 
     return (
         <aside
+            data-player-panel
             aria-label="Siguiente episodio"
             className="
                 absolute
-                bottom-36 right-8
+                inset-x-3 bottom-32
                 z-40
-                flex w-96 gap-4
+                flex gap-3
+                sm:inset-x-auto sm:bottom-36 sm:right-8 sm:w-96 sm:gap-4
                 rounded-lg
                 border border-white/10
                 bg-black/85
@@ -51,7 +53,7 @@ export function NextEpisodeCard({
                 <img
                     src={episode.image}
                     alt=""
-                    className="aspect-video w-32 shrink-0 rounded object-cover"
+                    className="aspect-video w-24 shrink-0 rounded object-cover sm:w-32"
                 />
             )}
 

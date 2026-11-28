@@ -107,7 +107,23 @@ Plan original:
 - Detalles: a pantalla completa en móvil (hoja inferior o página), cabecera 16:9, botones apilados, botón de
   cerrar alcanzable; lista de episodios y selector de temporada cómodos con el dedo.
 
-### V9.5 — Reproductor táctil
+### V9.5 — Reproductor táctil 🟡 implementada
+- Hecho: toque = mostrar/ocultar controles (no pausa); doble toque en el tercio izquierdo/derecho = −10/+10 s
+  (seguir tocando encadena saltos) y en el centro = pantalla completa (`utils/touchGestures.ts` con pruebas);
+  controles centrales grandes en táctil (`TouchPlaybackControls`) y barra inferior sin esos botones ni el
+  deslizador de volumen; eventos de puntero en vez de ratón (el `mousemove` de compatibilidad tras un toque
+  reabría los controles y dejaba fija la etiqueta de tiempo de la barra); barra de progreso con pulgar visible y
+  zona de toque de 28 px, salto al soltar (`pointerup`); pantalla completa con `try/catch`, giro a horizontal
+  donde se permita (`screen.orientation.lock`, se libera al salir) y `webkitEnterFullscreen` como alternativa en
+  iPhone; menú de audio/subtítulos a lo ancho en `< sm` con altura máxima y desplazamiento; tarjeta de siguiente
+  episodio y "Saltar intro" adaptadas. Formatos: sin cambios (DirectPlay → fallback a conversión de V4.2b);
+  comprobar en Android.
+- Ajustes tras validar (pedidos por el usuario): en táctil, cabecera más pequeña (botón Volver 40 px, título
+  `text-lg`), barra de progreso más abajo y pegada a los iconos (40 px, iconos de 28 px); un toque en cualquier
+  zona libre (video o degradados) oculta controles y menú de pistas, también en pausa (`hiddenByTap` en Watch;
+  botones, barra y paneles `data-player-panel` no cuentan).
+
+Plan original:
 - Toque = mostrar/ocultar controles (no pausar); doble toque a izquierda/derecha = −10 s / +10 s; botón central
   grande de reproducir/pausar.
 - Pantalla completa: Fullscreen API donde exista; en iPhone, `webkitEnterFullscreen` del `<video>` (verificar

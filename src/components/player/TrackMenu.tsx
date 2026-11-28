@@ -308,14 +308,18 @@ export function TrackMenu({
 
     return (
         <div
+            data-player-panel
             className="
                 absolute
                 bottom-20
-                right-6
                 z-50
-                w-80
-                overflow-hidden
+                max-h-[calc(100svh-8rem)]
+                overflow-y-auto
+                overscroll-contain
                 rounded-xl
+                max-sm:inset-x-3
+                sm:right-6
+                sm:w-80
                 border
                 border-white/10
                 bg-neutral-950/95

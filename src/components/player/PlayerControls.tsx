@@ -12,6 +12,7 @@ interface ControlButtonProps {
     onClick: () => void;
     children: React.ReactNode;
     active?: boolean;
+    className?: string;
 }
 
 function ControlButton({
@@ -19,6 +20,7 @@ function ControlButton({
     onClick,
     children,
     active = false,
+    className = '',
 }: ControlButtonProps) {
     return (
         <button
@@ -36,11 +38,15 @@ function ControlButton({
                 transition
                 duration-150
                 cursor-pointer
+                pointer-coarse:h-10
+                pointer-coarse:w-10
+                pointer-coarse:[&>svg]:size-7
 
                 ${active
                     ? 'bg-white text-black'
                     : 'text-white hover:bg-white/15'
                 }
+                ${className}
             `}
         >
             {children}
@@ -252,6 +258,8 @@ export function PlayerControls({
                 pr-[max(1.5rem,env(safe-area-inset-right))]
                 pb-[max(1.5rem,env(safe-area-inset-bottom))]
                 pt-24
+                pointer-coarse:pb-[max(0.5rem,env(safe-area-inset-bottom))]
+                pointer-coarse:pt-16
                 text-white
                 bg-linear-to-t
                 from-black/90
@@ -283,17 +291,23 @@ export function PlayerControls({
 
             <div
                 className="
-                    mt-7
+                    mt-4
                     flex
                     items-center
-                    gap-4
+                    gap-2
+                    sm:mt-7
+                    pointer-coarse:mt-0
+                    sm:gap-4
                 "
             >
+                {/* En táctil, −10 s / reproducir / +10 s van en el centro de la
+                    pantalla (TouchPlaybackControls). */}
                 <ControlButton
                     label="Retroceder 10 segundos"
                     onClick={() =>
                         onSkip(-10)
                     }
+                    className="pointer-coarse:hidden"
                 >
                     <RotateCcw
                         size={38}
@@ -309,6 +323,7 @@ export function PlayerControls({
                     onClick={
                         onPlayPause
                     }
+                    className="pointer-coarse:hidden"
                 >
                     {isPlaying ? (
                         <Pause
@@ -328,6 +343,7 @@ export function PlayerControls({
                     onClick={() =>
                         onSkip(10)
                     }
+                    className="pointer-coarse:hidden"
                 >
                     <RotateCw
                         size={38}
@@ -378,9 +394,11 @@ export function PlayerControls({
                     </ControlButton>
                 )}
 
+                {/* En móvil sin `relative`: el menú se coloca respecto a toda
+                    la barra de controles (ocupa el ancho de la pantalla). */}
                 <div
                     ref={trackMenuRef}
-                    className="relative"
+                    className="sm:relative"
                 >
 
                     <button
@@ -400,6 +418,9 @@ export function PlayerControls({
                         transition
                         duration-150
                         cursor-pointer
+                        pointer-coarse:h-10
+                        pointer-coarse:w-10
+                        pointer-coarse:[&>svg]:size-7
 
                         ${trackMenuOpen
                                 ? 'bg-white text-black'

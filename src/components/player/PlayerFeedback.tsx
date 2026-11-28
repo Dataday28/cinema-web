@@ -36,9 +36,18 @@ export function PlayerFeedback({
         forward: '10 s',
     }[type];
 
+    // En táctil (V9.5): los saltos aparecen en el lado tocado y play/pausa
+    // no se superpone al botón central.
+    const touchPosition = {
+        play: 'pointer-coarse:hidden',
+        pause: 'pointer-coarse:hidden',
+        backward: 'pointer-coarse:justify-start pointer-coarse:pl-[8%]',
+        forward: 'pointer-coarse:justify-end pointer-coarse:pr-[8%]',
+    }[type];
+
     return (
         <div
-            className="
+            className={`
                 pointer-events-none
                 absolute
                 inset-0
@@ -46,7 +55,8 @@ export function PlayerFeedback({
                 flex
                 items-center
                 justify-center
-            "
+                ${touchPosition}
+            `}
         >
             <div
                 className="

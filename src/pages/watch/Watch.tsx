@@ -36,6 +36,8 @@ import { PlayerEndScreen } from '../../components/player/PlayerEndScreen';
 import { SubtitleOverlay } from '../../components/player/SubtitleOverlay';
 import { PlayerFeedback, type PlayerFeedbackType } from '../../components/player/PlayerFeedback';
 import { getTrickplayTile } from '../../services/jellyfin/trickplay';
+import { TouchPlaybackControls } from '../../components/player/TouchPlaybackControls';
+import { DOUBLE_TAP_MS, getTapZone, isDoubleTap, type TapRecord } from '../../utils/touchGestures';
 
 interface WatchProps {
     itemId: string;
@@ -77,6 +79,45 @@ function getMediaErrorMessage(code: number): string {
             return 'Este navegador no puede reproducir este formato.';
         default:
             return 'Ocurrió un error durante la reproducción.';
+    }
+}
+
+
+/** Pantalla completa del <video> en iPhone (no admite la de elementos). */
+type WebkitVideoElement = HTMLVideoElement & {
+    webkitEnterFullscreen?: () => void;
+};
+
+/** `lock` no está en todos los navegadores (ni siempre en los tipos del DOM). */
+type LockableOrientation = {
+    lock?: (orientation: 'landscape') => Promise<void>;
+    unlock?: () => void;
+};
+
+function getScreenOrientation(): LockableOrientation | undefined {
+    return typeof screen !== 'undefined' ? screen.orientation : undefined;
+}
+
+/**
+ * En táctil, al entrar en pantalla completa con un video horizontal, intenta
+ * girar a horizontal. Solo funciona donde el navegador lo permite (Chrome en
+ * Android); nunca es obligatorio, los fallos se ignoran.
+ */
+function lockLandscapeIfTouch(video: HTMLVideoElement | null) {
+    const isTouch = !window.matchMedia('(hover: hover)').matches;
+    const isLandscapeVideo =
+        !video || video.videoWidth === 0 || video.videoWidth >= video.videoHeight;
+
+    if (!isTouch || !isLandscapeVideo) return;
+
+    getScreenOrientation()?.lock?.('landscape').catch(() => undefined);
+}
+
+function unlockOrientation() {
+    try {
+        getScreenOrientation()?.unlock?.();
+    } catch {
+        // Sin bloqueo activo o no permitido: nada que hacer.
     }
 }
 
@@ -191,8 +232,12 @@ export function Watch({
 
     // En pausa los controles siempre se ven (antes un temporizador de
     // ocultación pendiente podía esconderlos con el video pausado). V7.5.
+    // Táctil (V9.5): un toque en la pantalla oculta los controles también en
+    // pausa; vuelven con otro toque o al pausar desde un botón.
+    const [hiddenByTap, setHiddenByTap] = useState(false);
+
     const controlsVisible =
-        controlsShown || !isPlaying;
+        !hiddenByTap && (controlsShown || !isPlaying);
 
     const controlsTimeoutRef =
         useRef<number | null>(null);
@@ -388,6 +433,10 @@ export function Watch({
 
     const videoClickTimeoutRef =
         useRef<number | null>(null);
+
+    // Gestos táctiles sobre el video (V9.5).
+    const lastPointerTypeRef = useRef<string>('mouse');
+    const lastTapRef = useRef<TapRecord | null>(null);
 
     /*
      * Al pasar al siguiente episodio Watch NO se desmonta (así se conserva la
@@ -806,16 +855,31 @@ export function Watch({
     };
 
     const handleFullscreen = async () => {
-        if (!playerRef.current) {
+        const player = playerRef.current;
+
+        if (!player) {
             return;
         }
 
-        if (!document.fullscreenElement) {
-            await playerRef.current
-                .requestFullscreen();
-        } else {
-            await document
-                .exitFullscreen();
+        try {
+            if (document.fullscreenElement) {
+                await document.exitFullscreen();
+                return;
+            }
+
+            if (typeof player.requestFullscreen === 'function') {
+                await player.requestFullscreen();
+                lockLandscapeIfTouch(videoRef.current);
+                return;
+            }
+
+            // iPhone: solo el <video> puede ir a pantalla completa (con sus
+            // controles nativos).
+            (videoRef.current as WebkitVideoElement | null)
+                ?.webkitEnterFullscreen?.();
+        } catch {
+            // El navegador lo rechazó (p. ej. sin gesto del usuario): se
+            // queda como estaba.
         }
     };
 
@@ -828,6 +892,7 @@ export function Watch({
         playing: boolean = isPlaying
     ) => {
         setControlsVisible(true);
+        setHiddenByTap(false);
 
         if (
             controlsTimeoutRef.current !== null
@@ -910,7 +975,96 @@ export function Watch({
             }, 500);
     };
 
+    const hideControls = () => {
+        if (controlsTimeoutRef.current !== null) {
+            window.clearTimeout(controlsTimeoutRef.current);
+            controlsTimeoutRef.current = null;
+        }
+
+        setControlsVisible(false);
+    };
+
+    const cancelPendingTap = () => {
+        if (videoClickTimeoutRef.current !== null) {
+            window.clearTimeout(videoClickTimeoutRef.current);
+            videoClickTimeoutRef.current = null;
+        }
+    };
+
+    /**
+     * Táctil (V9.5): un toque en cualquier zona libre de la pantalla (video
+     * o degradados de los controles) muestra u oculta los controles y cierra
+     * el menú de pistas, también en pausa; no pausa. Doble toque a la
+     * izquierda/derecha salta −10/+10 s (seguir tocando encadena saltos) y en
+     * el centro cambia la pantalla completa. Botones, barra y paneles no
+     * cuentan como toque en la pantalla.
+     */
+    const handlePlayerPointerUp = (
+        event: React.PointerEvent<HTMLDivElement>
+    ) => {
+        if (
+            event.pointerType !== 'touch' ||
+            displayError ||
+            isEndScreenVisible
+        ) {
+            return;
+        }
+
+        const target = event.target;
+
+        if (
+            target instanceof Element &&
+            target.closest('button, a, input, select, textarea, [data-player-panel]')
+        ) {
+            return;
+        }
+
+        const rect = event.currentTarget.getBoundingClientRect();
+        const tap: TapRecord = {
+            time: event.timeStamp,
+            zone: getTapZone(event.clientX - rect.left, rect.width),
+        };
+
+        if (isDoubleTap(lastTapRef.current, tap)) {
+            cancelPendingTap();
+
+            if (tap.zone === 'center') {
+                lastTapRef.current = null;
+                void handleFullscreen();
+            } else {
+                lastTapRef.current = tap;
+                handleSkip(tap.zone === 'left' ? -10 : 10);
+            }
+
+            return;
+        }
+
+        lastTapRef.current = tap;
+
+        // Se decide con el estado del momento del toque y se aplica tras el
+        // margen del doble toque (si llega un segundo toque, se cancela).
+        const shouldHide = controlsVisible;
+
+        cancelPendingTap();
+        videoClickTimeoutRef.current = window.setTimeout(() => {
+            videoClickTimeoutRef.current = null;
+
+            if (shouldHide) {
+                hideControls();
+                setHiddenByTap(true);
+            } else {
+                showControls();
+            }
+        }, DOUBLE_TAP_MS);
+    };
+
     const handleVideoClick = () => {
+        // Los toques se gestionan en `handleVideoPointerUp`; el navegador
+        // también emite `click` después y no debe pausar.
+        if (lastPointerTypeRef.current === 'touch') {
+            return;
+        }
+
         if (
             videoClickTimeoutRef.current !==
             null
@@ -930,6 +1084,10 @@ export function Watch({
     };
 
     const handleVideoDoubleClick = () => {
+        if (lastPointerTypeRef.current === 'touch') {
+            return;
+        }
+
         if (
             videoClickTimeoutRef.current !==
             null
@@ -1529,11 +1687,14 @@ export function Watch({
     useEffect(() => {
         const handleFullscreenChange =
             () => {
-                setIsFullscreen(
-                    Boolean(
-                        document.fullscreenElement
-                    )
-                );
+                const fullscreen = Boolean(document.fullscreenElement);
+
+                setIsFullscreen(fullscreen);
+
+                // Al salir de pantalla completa, devolver la orientación libre.
+                if (!fullscreen) {
+                    unlockOrientation();
+                }
             };
 
         document.addEventListener(
@@ -1683,6 +1844,7 @@ export function Watch({
 
     const handlePause = () => {
         setIsPlaying(false);
+        setHiddenByTap(false);
         void reportPause();
     };
 
@@ -1857,9 +2019,26 @@ export function Watch({
             data-subtitle-size={
                 subtitleSize
             }
-            onMouseMove={() => showControls()}
-            onMouseLeave={() => {
-                if (isPlaying) {
+            // Eventos de puntero (no de ratón): tras un toque el navegador
+            // emite un `mousemove` de compatibilidad que volvería a mostrar
+            // los controles recién ocultados.
+            onPointerMove={(event) => {
+                // Con el dedo solo se prolonga la visibilidad (p. ej. al
+                // arrastrar la barra de progreso), no se muestran.
+                if (event.pointerType === 'mouse' || controlsVisible) {
+                    showControls();
+                }
+            }}
+            onPointerDown={(event) => {
+                lastPointerTypeRef.current = event.pointerType;
+
+                if (controlsVisible) {
+                    showControls();
+                }
+            }}
+            onPointerUp={handlePlayerPointerUp}
+            onPointerLeave={(event) => {
+                if (event.pointerType === 'mouse' && isPlaying) {
                     setControlsVisible(false);
                 }
             }}
@@ -1951,6 +2130,7 @@ export function Watch({
                     handleVideoDoubleClick
                 }
 
+
                 onPlay={handlePlay}
                 onPause={handlePause}
                 onEnded={handleEnded}
@@ -2024,6 +2204,16 @@ export function Watch({
             <PlayerFeedback
                 type={playerFeedback}
             />
+
+            {!displayError && !isEndScreenVisible && (
+                <TouchPlaybackControls
+                    visible={controlsVisible}
+                    isPlaying={isPlaying}
+                    isBuffering={isBuffering || isLoading}
+                    onPlayPause={handlePlayPause}
+                    onSkip={handleSkip}
+                />
+            )}
 
             <div
                 className={`

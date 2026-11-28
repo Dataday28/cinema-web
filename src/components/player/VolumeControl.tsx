@@ -55,6 +55,9 @@ export function VolumeControl({
                     transition
                     hover:bg-white/15
                     cursor-pointer
+                    pointer-coarse:h-10
+                    pointer-coarse:w-10
+                    pointer-coarse:[&>svg]:size-7
                 "
             >
                 <VolumeIcon
@@ -69,6 +72,7 @@ export function VolumeControl({
                     transition-all
                     duration-200
                     group-hover:w-24
+                    pointer-coarse:hidden
                 "
             >
                 <input

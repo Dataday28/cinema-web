@@ -28,6 +28,7 @@ export function PlayerHeader({
                 flex
                 items-center
                 gap-4
+                pointer-coarse:gap-2
 
                 bg-linear-to-b
                 from-black/80
@@ -38,6 +39,8 @@ export function PlayerHeader({
                 pr-[max(1.5rem,env(safe-area-inset-right))]
                 pb-20
                 pt-[max(1.5rem,env(safe-area-inset-top))]
+                pointer-coarse:pb-12
+                pointer-coarse:pt-[max(0.75rem,env(safe-area-inset-top))]
 
                 transition-all
                 duration-300
@@ -65,6 +68,9 @@ export function PlayerHeader({
                     transition
                     hover:bg-white/15
                     cursor-pointer
+                    pointer-coarse:h-10
+                    pointer-coarse:w-10
+                    pointer-coarse:[&>svg]:size-7
                 "
                 aria-label="Volver"
             >
@@ -79,6 +85,7 @@ export function PlayerHeader({
                         truncate
                         text-4xl
                         font-semibold
+                        pointer-coarse:text-lg
                         text-white
                     "
                 >
@@ -92,6 +99,8 @@ export function PlayerHeader({
                             truncate
                             text-2xl
                             text-white/60
+                            pointer-coarse:mt-0
+                            pointer-coarse:text-sm
                         "
                     >
                         {subtitle}

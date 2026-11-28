@@ -68,6 +68,29 @@ html {
     transform: scale(1.1);
 }
 
+/* Táctil (V9.5): el pulgar siempre visible y una zona de toque más alta
+   (el relleno es transparente gracias a background-clip). */
+@media (pointer: coarse) {
+    .player-progress,
+    .player-progress:hover {
+        height: 28px;
+        padding-block: 11px;
+        background-clip: content-box;
+    }
+
+    .player-progress::-webkit-slider-thumb {
+        width: 18px;
+        height: 18px;
+        opacity: 1;
+    }
+
+    .player-progress::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        opacity: 1;
+    }
+}
+
 @keyframes player-feedback {
     0% {
         opacity: 0;

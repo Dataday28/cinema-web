@@ -185,10 +185,16 @@ export function ProgressBar({
         );
     };
 
-    const handleMouseMove = (
+    // Solo con ratón: con el dedo no hay "hover" (el `mousemove` de
+    // compatibilidad tras un toque dejaba la etiqueta de tiempo fija).
+    const handlePointerMove = (
         event:
-            React.MouseEvent<HTMLDivElement>
+            React.PointerEvent<HTMLDivElement>
     ) => {
+        if (event.pointerType !== 'mouse') {
+            return;
+        }
+
         const element =
             progressRef.current;
 
@@ -295,6 +301,7 @@ export function ProgressBar({
                     text-sm
                     tabular-nums
                     text-white/70
+                    pointer-coarse:text-xs
                 "
             >
                 {formatPlayerTime(
@@ -304,10 +311,10 @@ export function ProgressBar({
 
             <div
                 ref={progressRef}
-                onMouseMove={
-                    handleMouseMove
+                onPointerMove={
+                    handlePointerMove
                 }
-                onMouseLeave={() =>
+                onPointerLeave={() =>
                     setHoverTime(null)
                 }
                 onClick={
@@ -434,7 +441,12 @@ export function ProgressBar({
                     onChange={
                         handleChange
                     }
-                    onMouseUp={
+                    // Al soltar (ratón, dedo o lápiz) se salta a la posición
+                    // elegida; mientras se arrastra solo se previsualiza.
+                    onPointerUp={
+                        commitSeek
+                    }
+                    onPointerCancel={
                         commitSeek
                     }
                     onTouchEnd={
@@ -458,6 +470,7 @@ export function ProgressBar({
                     text-sm
                     tabular-nums
                     text-white/60
+                    pointer-coarse:text-xs
                 "
             >
                 {formatPlayerTime(

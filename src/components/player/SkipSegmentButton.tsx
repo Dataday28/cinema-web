@@ -34,7 +34,8 @@ export function SkipSegmentButton({
             title={`${label} (S)`}
             className="
                 absolute
-                bottom-36 right-8
+                bottom-32 right-4
+                sm:bottom-36 sm:right-8
                 z-40
                 flex items-center gap-2
                 cursor-pointer
