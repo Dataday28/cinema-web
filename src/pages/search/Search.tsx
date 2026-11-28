@@ -123,8 +123,9 @@ export function Search() {
         );
     };
 
+    // En móvil el campo de búsqueda va bajo la barra: más margen superior.
     return (
-        <main className="min-h-screen bg-[#080a0d] pt-28">
+        <main className="min-h-screen bg-[#080a0d] pt-44 sm:pt-28">
             <div className="space-y-8 px-4 pb-16 sm:px-8 md:px-12 lg:px-16">
                 <h1 className="text-2xl font-bold text-white md:text-3xl" aria-live="polite">
                     {isSearchable

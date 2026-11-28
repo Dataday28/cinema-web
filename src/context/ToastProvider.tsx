@@ -93,7 +93,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
                 className="
                     pointer-events-none
-                    fixed bottom-6 left-1/2 z-400
+                    fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 z-400
                     flex w-[min(32rem,calc(100vw-2rem))]
                     -translate-x-1/2
                     flex-col gap-2

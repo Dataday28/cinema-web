@@ -25,9 +25,10 @@ Ya existe algo de base responsive, pero la app está pensada para ratón y tecla
 
 ## Decisiones antes de empezar
 
-1. **Dispositivos de prueba** (los dirá el usuario): móvil Android (Chrome) y/o iPhone (Safari); tamaño de
-   referencia 360–430 px de ancho. Para TV: qué televisor/navegador (Android TV/Google TV con Chrome, webOS de LG,
-   Tizen de Samsung o un navegador en un PC conectado a la TV).
+1. **Dispositivos de prueba** (decidido por el usuario): **móvil Android con Chrome o Brave** y **TV con Android
+   TV**. Tamaño de referencia 360–430 px de ancho. iPhone/Safari, webOS y Tizen quedan fuera de las pruebas: se
+   evita romperlos, pero no se validan (los puntos de iOS de V9.5 pasan a "si hay dispositivo"). Brave bloquea
+   rastreadores y puede afectar a los tráileres de YouTube: comprobarlo en V9.4.
 2. **Acceso desde el móvil**: por la IP de la red (`npm run dev -- --host` / `npm run preview -- --host`). Por http
    no hay contexto seguro (ya contemplado: `getDeviceId` y `useId`); revisar que nada nuevo dependa de él.
 3. **Detección de táctil**: por capacidad (`(hover: none)`, `(pointer: coarse)`), no por ancho de pantalla
@@ -40,22 +41,46 @@ Ya existe algo de base responsive, pero la app está pensada para ratón y tecla
 Objetivo: usar toda la app con una mano en un móvil en vertical (y reproducir en horizontal), sin perder nada de
 escritorio.
 
-### V9.1 — Base táctil y detección de capacidades
-- Hook `usePointerCapabilities` (o ampliar `hooks/useBrowserState.ts`) con `(hover: hover)` y `(pointer: coarse)`
-  vía `useSyncExternalStore`.
+### V9.1 — Base táctil y detección de capacidades 🟡 implementada
+- Estilos por capacidad con la variante `pointer-coarse:` de Tailwind 4. El hook con `(hover: hover)` para la
+  lógica (ampliando `hooks/useBrowserState.ts`) se añade en V9.3, cuando haya un consumidor.
 - Revisar `index.html`: `viewport` con `viewport-fit=cover`, `theme-color`; márgenes seguros
   (`env(safe-area-inset-*)`) en Navbar, reproductor y elementos `fixed`.
 - Tamaño mínimo de objetivos táctiles (~44 px) en botones de icono (Mi lista, cerrar, altavoz, controles).
 - Evitar el doble toque/zoom accidental en controles (`touch-action: manipulation`).
 - **Pruebas**: escritorio sin cambios; en móvil, que no haya scroll horizontal de página en ninguna ruta.
 
-### V9.2 — Navegación y búsqueda en móvil
+### V9.2 — Navegación y búsqueda en móvil 🟡 implementada
+- Lupa en el Navbar (`< sm`) que abre un campo a todo el ancho (`NavbarSearch variant="mobile"`, texto de 16 px,
+  tecla "Buscar" del teclado); visible siempre en `/buscar`. Menú y búsqueda se cierran al cambiar de página;
+  el menú también con Escape o tocando fuera.
 - Búsqueda accesible en móvil: botón de lupa en el Navbar que abre el campo (o entrada en el menú) reutilizando
   `NavbarSearch` y la ruta `/buscar?q=` (mismo debounce y comportamiento).
 - Menú hamburguesa: cierre al navegar, foco gestionado, Escape, y opciones del menú de perfil accesibles.
 - Footer y páginas de servidor/login/configuración legibles a 360 px.
 
-### V9.3 — Tarjetas y vistas previas en táctil
+### Petición del usuario (tras V9.1) y propuesta
+
+El usuario pide **quitar las vistas previas en móvil** y que **los detalles ocupen toda la pantalla**. Propuesta
+**aceptada por el usuario** (los cinco puntos): 1–2 en V9.3, 3–5 en V9.4.
+1. Sin vista previa en táctil; tocar una tarjeta abre los detalles a pantalla completa, donde ya se reproduce el
+   tráiler (no se pierde esa función).
+2. "Continuar viendo": tocar reproduce directamente (como Enter hoy) y un botón ⓘ pequeño en la tarjeta abre
+   los detalles.
+3. Botón/gesto **Atrás de Android cierra los detalles** en lugar de salir de la página (entrada en el historial al
+   abrir el modal).
+4. Hero en móvil **sin tráiler automático** (solo imagen): ahorra datos y batería y evita sonido inesperado; el
+   tráiler sigue en detalles. En detalles, sin autoplay si el navegador indica ahorro de datos.
+
+### V9.3 — Tarjetas y vistas previas en táctil 🟡 implementada
+- Hecho: `useCanHover()` (`(hover: hover)`) en `hooks/useBrowserState.ts`; en táctil `MediaCard` no abre vista
+  previa (ni por el `mouseenter` emulado ni por el foco del toque) y el toque ejecuta la acción principal; botón ⓘ
+  (fuera del `article`) en "Continuar viendo"; tarjetas de carrusel a `62vw`; `MediaGrid` a 2 columnas en `< sm`;
+  filtros en rejilla de 2 columnas.
+- Nota para TV (V10.3): Android TV probablemente informa `hover: none`, así que con esta rama el foco por mando
+  no abre la vista previa; en modo TV habrá que reactivarla por foco.
+
+Plan original:
 - En dispositivos sin hover: **sin vista previa por hover**. Toque en la tarjeta = abrir detalles (o reproducir
   en "Continuar viendo", como ya hace Enter). No tocar la lógica de MediaPreview V2 en escritorio: la rama táctil
   se decide en `MediaCard` antes de programar la vista previa.
@@ -97,6 +122,8 @@ Objetivo: usar la app desde el sofá con un mando (flechas, OK, Atrás), a 3 m d
 Empezar cuando la fase móvil esté validada.
 
 ### V10.1 — Modo TV y entrada por mando
+- Objetivo de prueba: **Android TV** (navegador basado en Chromium; el mando envía flechas, Enter y Atrás como
+  `Escape`/`GoBack`/`BrowserBack` según el navegador: verificar en el televisor real).
 - Activación del modo TV: detección por agente de usuario conocido (webOS, Tizen, Android TV) + opción manual en
   Configuración (persistida) + `?tv=1` para pruebas en el PC.
 - Mapa de teclas del mando: flechas, Enter/OK, **Atrás** (`Escape`, `Backspace`, webOS `461`, Tizen `10009`,

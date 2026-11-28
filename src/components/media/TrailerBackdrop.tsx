@@ -266,6 +266,7 @@ export function TrailerBackdrop({
                     className={`
                         absolute z-20
                         flex h-10 w-10
+                        pointer-coarse:h-11 pointer-coarse:w-11
                         items-center justify-center
                         rounded-full
                         border border-white/60

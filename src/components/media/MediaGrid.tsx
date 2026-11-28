@@ -24,11 +24,15 @@ export function MediaGrid({
             aria-label={label}
             data-media-row="true"
             data-media-grid="true"
+            // Móvil: 2 columnas (con mínimo de 240 px salía 1 sola a 360 px).
             className="
                 grid
-                grid-cols-[repeat(auto-fill,minmax(240px,1fr))]
-                gap-x-3
-                gap-y-6
+                grid-cols-2
+                gap-x-2
+                gap-y-4
+                sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]
+                sm:gap-x-3
+                sm:gap-y-6
             "
         >
             {items.map((item) => (

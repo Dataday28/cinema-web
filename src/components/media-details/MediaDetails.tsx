@@ -179,6 +179,7 @@ export function MediaDetails() {
                     className="
                         absolute right-4 top-4 z-50
                         flex h-10 w-10
+                        pointer-coarse:h-11 pointer-coarse:w-11
                         items-center justify-center
                         rounded-full
                         bg-[#181818]

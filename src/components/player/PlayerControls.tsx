@@ -248,8 +248,9 @@ export function PlayerControls({
                 inset-x-0
                 bottom-0
                 z-30
-                px-6
-                pb-6
+                pl-[max(1.5rem,env(safe-area-inset-left))]
+                pr-[max(1.5rem,env(safe-area-inset-right))]
+                pb-[max(1.5rem,env(safe-area-inset-bottom))]
                 pt-24
                 text-white
                 bg-linear-to-t

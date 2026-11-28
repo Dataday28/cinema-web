@@ -27,7 +27,8 @@ export function ConnectionBanner({
                 fixed inset-x-0 top-0 z-60
                 flex flex-wrap items-center justify-center gap-x-4 gap-y-1
                 bg-amber-500/95
-                px-4 py-2
+                px-4 pb-2
+                pt-[calc(0.5rem+env(safe-area-inset-top))]
                 text-sm font-medium text-black
                 shadow-lg
             "
@@ -49,6 +50,7 @@ export function ConnectionBanner({
                     rounded
                     bg-black/80
                     px-3 py-1
+                    pointer-coarse:py-2.5
                     text-xs font-semibold text-white
                     hover:bg-black
                     focus:outline-none
@@ -69,6 +71,7 @@ export function ConnectionBanner({
                 className="
                     rounded
                     px-2 py-1
+                    pointer-coarse:py-2.5
                     text-xs font-semibold text-black underline
                     hover:bg-black/10
                     focus:outline-none

@@ -3,7 +3,7 @@ import { PreviewSettingsPanel } from "../../components/settings/PreviewSettingsP
 
 export default function Settings() {
     return (
-        <main className="min-h-screen bg-[#101010] px-6 pb-16 pt-28 text-white md:px-12">
+        <main className="min-h-screen bg-[#101010] px-4 pb-16 pt-28 text-white sm:px-6 md:px-12">
             <div className="mx-auto max-w-5xl">
                 <header className="mb-10">
                     <h1 className="text-3xl font-bold">

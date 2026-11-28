@@ -55,6 +55,7 @@ export function Toast({
                     cursor-pointer
                     rounded
                     p-1
+                    pointer-coarse:p-2.5
                     text-white/80
                     hover:bg-white/15 hover:text-white
                     focus:outline-none

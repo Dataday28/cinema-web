@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 function subscribeToVisibility(callback: () => void): () => void {
     document.addEventListener('visibilitychange', callback);
@@ -15,20 +15,34 @@ export function usePageVisible(): boolean {
     );
 }
 
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+function useMediaQuery(query: string, serverValue: boolean): boolean {
+    // Suscripción estable por consulta (si no, se volvería a suscribir en cada render).
+    const subscribe = useCallback((callback: () => void) => {
+        const list = window.matchMedia(query);
+        list.addEventListener('change', callback);
 
-function subscribeToReducedMotion(callback: () => void): () => void {
-    const query = window.matchMedia(REDUCED_MOTION_QUERY);
-    query.addEventListener('change', callback);
+        return () => list.removeEventListener('change', callback);
+    }, [query]);
 
-    return () => query.removeEventListener('change', callback);
+    return useSyncExternalStore(
+        subscribe,
+        () => window.matchMedia(query).matches,
+        () => serverValue
+    );
 }
+
+/**
+ * `true` si el puntero principal puede pasar por encima (ratón, trackpad).
+ * `false` en pantallas táctiles: allí no hay vistas previas por hover (V9.3).
+ * Se decide por capacidad, no por ancho: una tablet con ratón sí tiene hover.
+ */
+export function useCanHover(): boolean {
+    return useMediaQuery('(hover: hover)', true);
+}
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /** `true` si el sistema pide reducir el movimiento. */
 export function usePrefersReducedMotion(): boolean {
-    return useSyncExternalStore(
-        subscribeToReducedMotion,
-        () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
-        () => false
-    );
+    return useMediaQuery(REDUCED_MOTION_QUERY, false);
 }

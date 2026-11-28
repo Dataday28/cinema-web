@@ -11,6 +11,8 @@ interface FilterSelectProps {
     value: string;
     onChange: (value: string) => void;
     children: ReactNode;
+    /** Clases extra del contenedor (p. ej. ocupar las dos columnas en móvil). */
+    className?: string;
 }
 
 function FilterSelect({
@@ -18,9 +20,10 @@ function FilterSelect({
     value,
     onChange,
     children,
+    className = '',
 }: FilterSelectProps) {
     return (
-        <label className="flex flex-col gap-1 text-xs font-medium text-white/60">
+        <label className={`flex min-w-0 flex-col gap-1 text-xs font-medium text-white/60 ${className}`}>
             {label}
             <select
                 value={value}
@@ -28,7 +31,9 @@ function FilterSelect({
                     onChange(event.target.value)
                 }
                 className="
-                    h-10 min-w-44
+                    h-10 w-full
+                    pointer-coarse:h-11
+                    sm:w-auto sm:min-w-44
                     cursor-pointer
                     rounded-md
                     border border-white/15
@@ -77,9 +82,12 @@ export function LibraryFilters({
         <div
             role="group"
             aria-label="Filtros"
-            className="flex flex-wrap items-end gap-3"
+            // Móvil: género a todo el ancho y orden/estado en dos columnas
+            // (antes cada filtro ocupaba su propia fila).
+            className="grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3"
         >
             <FilterSelect
+                className="col-span-2"
                 label="Género"
                 value={genreId ?? ''}
                 onChange={(value) => onGenreChange(value || undefined)}
@@ -121,7 +129,9 @@ export function LibraryFilters({
                     type="button"
                     onClick={onReset}
                     className="
+                        col-span-2
                         h-10
+                        pointer-coarse:h-11
                         cursor-pointer
                         rounded-md
                         px-3

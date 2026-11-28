@@ -34,9 +34,10 @@ export function PlayerHeader({
                 via-black/30
                 to-transparent
 
-                px-6
+                pl-[max(1.5rem,env(safe-area-inset-left))]
+                pr-[max(1.5rem,env(safe-area-inset-right))]
                 pb-20
-                pt-6
+                pt-[max(1.5rem,env(safe-area-inset-top))]
 
                 transition-all
                 duration-300

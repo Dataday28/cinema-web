@@ -14,6 +14,8 @@ import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { usePlayback } from '../../context/PlaybackContext';
 import { getAdjacentMediaCard, getVerticalMediaCard } from '../../utils/mediaNavegation';
 import { useNavigationMode } from '../../context/NavigationModeContext';
+import { useCanHover } from '../../hooks/useBrowserState';
+import { Info } from 'lucide-react';
 
 export type MediaCardPrimaryAction = 'details' | 'play';
 
@@ -50,6 +52,9 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
     const nextFocusTarget = useRef<HTMLElement | null>(null);
     const { mode, setNavigationMode } = useNavigationMode();
     const modeRef = useRef(mode);
+    // Pantalla táctil (V9.3): sin vista previa; tocar = acción principal.
+    // La rama de escritorio (MediaPreview V2) no cambia.
+    const isTouch = !useCanHover();
 
 
     useEffect(() => {
@@ -163,6 +168,8 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
     
 
     const handleMouseEnter = () => {
+        // Los móviles emulan mouseenter al tocar: ignorarlo en táctil.
+        if (isTouch) return;
         if (window.innerWidth < 768) return;
 
         if (mode === 'keyboard') return;
@@ -200,6 +207,10 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
     };
 
     const handleCardFocus = () => {
+        // Tocar una tarjeta también la enfoca: en táctil no abrir la vista
+        // previa "de teclado" (era el comportamiento raro en móvil).
+        if (isTouch) return;
+
         setNavigationMode('keyboard');
 
         if (keyboardDismissed.current) return;
@@ -243,6 +254,22 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
         }, 0);
     };
 
+    /** Enter/Espacio en cualquier dispositivo y toque en pantallas táctiles. */
+    const runPrimaryAction = () => {
+        closePreview();
+
+        if (primaryAction === 'play') {
+            void playItem(item);
+        } else {
+            openMediaDetails(item);
+        }
+    };
+
+    const openDetails = () => {
+        closePreview();
+        openMediaDetails(item);
+    };
+
     const handleCardKeyDown = (
         event: KeyboardEvent<HTMLElement>
     ) => {
@@ -250,13 +277,7 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
             event.preventDefault();
             event.stopPropagation();
 
-            closePreview();
-
-            if (primaryAction === 'play') {
-                void playItem(item);
-            } else {
-                openMediaDetails(item);
-            }
+            runPrimaryAction();
             return;
         }
 
@@ -428,9 +449,14 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
         });
     };
 
-    return (
+    // "Continuar viendo" en táctil: tocar reproduce y ⓘ abre los detalles.
+    // El botón va fuera del <article role="button"> (sin controles anidados).
+    const showInfoButton = isTouch && primaryAction === 'play';
+
+    const card = (
         <article
             ref={cardRef}
+            onClick={isTouch ? runPrimaryAction : undefined}
             tabIndex={0}
             role="button"
             aria-label={
@@ -438,8 +464,8 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
                     ? `Continuar ${item.title}`
                     : `Ver detalles de ${item.title}`
             }
-            aria-haspopup="true"
-            aria-expanded={showPreview}
+            aria-haspopup={isTouch ? undefined : 'true'}
+            aria-expanded={isTouch ? undefined : showPreview}
             onFocus={handleCardFocus}
             onBlur={handleCardBlur}
             onBlurCapture={handleCardBlurCapture}
@@ -458,7 +484,9 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
                 ${fluid
                     // scroll-mt: que el Navbar fijo no tape la tarjeta al navegar con flechas.
                     ? 'w-full scroll-mt-28 scroll-mb-8'
-                    : 'w-[75vw] sm:w-70 md:w-[320px] lg:w-69'
+                    // Móvil: ~1,5 tarjetas visibles (antes 75vw: una sola, sin
+                    // pista de que la fila se desliza).
+                    : 'w-[62vw] sm:w-70 md:w-[320px] lg:w-69'
                 }
                 shrink-0 cursor-pointer
 
@@ -557,5 +585,37 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
             )}
 
         </article>
+    );
+
+    if (!showInfoButton) {
+        return card;
+    }
+
+    return (
+        <div className={`relative shrink-0 ${fluid ? 'w-full' : ''}`}>
+            {card}
+
+            <button
+                type="button"
+                onClick={openDetails}
+                aria-label={`Ver detalles de ${item.title}`}
+                className="
+                    absolute right-1.5 top-1.5 z-10
+                    flex h-11 w-11
+                    cursor-pointer
+                    items-center justify-center
+                    rounded-full
+                    text-white
+                    focus:outline-none
+                    focus-visible:ring-2
+                    focus-visible:ring-sky-400
+                "
+            >
+                {/* Círculo visible pequeño; el área táctil es de 44 px. */}
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 backdrop-blur-sm">
+                    <Info aria-hidden="true" size={18} />
+                </span>
+            </button>
+        </div>
     );
 }

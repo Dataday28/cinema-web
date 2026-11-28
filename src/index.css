@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
+/* Base táctil (V9.1) */
+
+/* Red de seguridad: ningún elemento desbordado (p. ej. una vista previa en el
+   borde) debe provocar scroll horizontal de la página en móvil. `clip` (no
+   `hidden`) no crea contenedor de scroll y no rompe `position: sticky`. */
+html,
+body {
+    overflow-x: clip;
+}
+
+/* Sin el retardo/zoom por doble toque en controles; el zoom con dos dedos
+   sigue funcionando. */
+a,
+button,
+input,
+select,
+label,
+summary,
+[role="button"] {
+    touch-action: manipulation;
+}
+
+/* Sin el destello azul de Android al tocar: ya hay estados hover/focus propios. */
+html {
+    -webkit-tap-highlight-color: transparent;
+}
+
 
 .player-progress {
     appearance: none;

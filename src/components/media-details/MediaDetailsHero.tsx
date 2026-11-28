@@ -19,6 +19,7 @@ interface MediaDetailsHeroProps {
 
 const iconButtonClass = `
     flex h-9 w-9
+    pointer-coarse:h-11 pointer-coarse:w-11
     items-center justify-center
     rounded-full
     border border-gray-400
