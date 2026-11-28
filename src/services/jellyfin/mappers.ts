@@ -92,7 +92,9 @@ export function mapMediaItem(
                 : item.SeriesId ?? item.Id,
             'Thumb',
             {
-                width: 1920,
+                // Tarjetas (~300 px; 62vw en móvil) y vista previa: 960 px
+                // basta para pantallas 2x–3x. Antes 1920 px por tarjeta (V9.6).
+                width: 960,
                 quality: 90,
             }
         ),

@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [1.1.0] — Versión móvil
+
+### Móvil (Android con Chrome o Brave)
+- Interfaz adaptada a pantallas táctiles: sin desbordes, márgenes seguros (muesca y barra de gestos) y botones cómodos de pulsar.
+- Buscador y menú en móvil.
+- Tarjetas sin vista previa: tocar abre los detalles; en "Continuar viendo" tocar reproduce y ⓘ abre los detalles. Cuadrículas a 2 columnas.
+- Destacados con solo imagen y título: tocar abre los detalles y deslizar cambia de destacado.
+- Detalles a pantalla completa; el botón Atrás de Android los cierra.
+- Reproductor táctil: toque para mostrar/ocultar controles, doble toque para saltar 10 s o pantalla completa, controles centrales, barra de progreso arrastrable, giro a horizontal y menús adaptados.
+- Sin tráiler automático en móvil ni con el ahorro de datos activado.
+
 ### Añadido
 - Tráiler de fondo en el carrusel de destacados (Inicio, Películas, Series) y en el modal de detalles cuando el título lo tiene; si no, se mantiene la imagen.
 - "Continuar viendo" indica si la serie de un episodio ya está en Mi lista.
@@ -12,8 +23,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Las vistas previas fallaban al abrir la web por `http://` desde otro equipo de la red.
 - Las vistas previas respetan "Iniciar sin sonido" y el tráiler alternativo conserva el estado del sonido.
 
+### Corregido
+- Reproducir desde los detalles en móvil volvía a la página sin reproducir.
+
 ### Rendimiento
 - Las páginas se descargan al visitarlas y las librerías van en archivos propios que el navegador conserva entre versiones.
+- Las tarjetas descargan imágenes de 960 px en lugar de 1920 px; los episodios se cargan al acercarse.
 
 ## [1.0.0] — Primera versión estable para escritorio
 

@@ -135,7 +135,13 @@ Plan original:
 - Compatibilidad de formatos en móvil: revisar el perfil de dispositivo (Safari iOS: HLS nativo, sin MSE en
   iPhone antiguos → comprobar ruta de hls.js vs nativa) y que el fallback a conversión (V4.2b) actúe bien.
 
-### V9.6 — Cierre de la fase móvil
+### V9.6 — Cierre de la fase móvil 🟡 implementada
+- Hecho: sección "10. Móvil" en `docs/regression-checklist.md`; imágenes de tarjeta `Thumb` a 960 px (antes
+  1920 px por tarjeta); `loading="lazy"` en episodios; versión **1.1.0** (`package.json`, lockfile, `appInfo.ts`)
+  y `CHANGELOG.md`. Ya cumplido antes: zoom permitido (V9.1), sin tráiler en táctil ni con `saveData` (V9.4).
+  Pendiente del usuario: repasar la sección Móvil, commit y etiqueta `v1.1.0`.
+
+Plan original:
 - Ampliar `docs/regression-checklist.md` con una sección "Móvil" (vertical/horizontal, táctil, iOS/Android).
 - Rendimiento en móvil de gama media: imágenes con tamaños adecuados (`getImageUrl` con anchos menores),
   `loading="lazy"`, tráileres desactivables por datos móviles.
@@ -187,6 +193,13 @@ Empezar cuando la fase móvil esté validada.
 ---
 
 ## Después
+
+- **Pósters en las tarjetas** (pedido por el usuario, versión futura tras la fase TV o antes si se prioriza): usar
+  el póster vertical (`Primary`, 2:3) en lugar de la imagen horizontal (`Thumb`) en las tarjetas de todas las
+  páginas (filas, cuadrículas, Mi lista, búsqueda). A revisar: tamaño y número de tarjetas por fila y columnas
+  de la cuadrícula, navegación con flechas (`mediaNavegation.ts`), la vista previa de MediaPreview V2 (hoy
+  crece desde la tarjeta horizontal y usa `landscape`), episodios de "Continuar viendo" (póster de la serie) y
+  títulos sin póster (alternativa).
 
 - Evaluar app nativa (React Native/Expo, Flutter, Kotlin) con una prueba de concepto de login, biblioteca y
   reproducción real, usando lo aprendido en estas fases (ver `AGENTS.md`).

@@ -153,11 +153,62 @@ episodios, "Continuar viendo", búsqueda (episodio) y recomendaciones finales.
   inicio (no pantalla en blanco).
 - [X] Rutas desconocidas redirigen a Inicio.
 
+## 10. Móvil (Android con Chrome o Brave)
+
+Probar con `npm run preview -- --host` desde el móvil en la misma red
+(`http://IP-del-PC:4173`), en vertical y en horizontal.
+
+### Base y navegación
+
+- [X] Sin desplazamiento horizontal en ninguna página; el contenido no queda
+  bajo la muesca ni bajo la barra de gestos.
+- [X] El zoom con dos dedos funciona (no está bloqueado).
+- [X] Lupa → buscador a lo ancho con el teclado abierto; menú se cierra al
+  navegar, con Escape o tocando fuera.
+- [X] Botones de icono cómodos de pulsar (≈44 px).
+
+### Tarjetas, Hero y detalles
+
+- [X] Tocar una tarjeta abre los detalles (sin vista previa); en "Continuar
+  viendo" tocar reproduce y ⓘ abre los detalles.
+- [X] Películas/Series/Mi lista en 2 columnas; filtros en rejilla.
+- [X] Hero: solo imagen y título, sin tráiler; tocar abre los detalles;
+  deslizar cambia de destacado; el desplazamiento vertical funciona.
+- [X] Detalles a pantalla completa, ✕ fijo arriba; Atrás de Android los
+  cierra; ✕ + Atrás no deja una entrada vacía.
+- [X] Reproducir desde detalles (película y episodio) reproduce; Atrás en
+  el reproductor vuelve a la página, no a los detalles.
+- [X] Con ahorro de datos activado, los detalles no reproducen el tráiler.
+
+### Reproductor táctil (crítica)
+
+- [X] Toque en zona libre muestra/oculta controles (también en pausa) y
+  cierra el menú de pistas; no pausa.
+- [X] Doble toque izquierda/derecha = −10/+10 s (encadenable); centro =
+  pantalla completa (gira a horizontal donde se permita).
+- [X] Botones centrales (−10 s, reproducir/pausa, +10 s) funcionan.
+- [X] Barra de progreso: tocar y arrastrar saltan al soltar; los controles no
+  se ocultan mientras se arrastra.
+- [X] Menú de audio/subtítulos cabe en pantalla y se desplaza; tarjeta de
+  siguiente episodio y "Saltar intro" visibles y pulsables.
+- [X] Progreso guardado al volver (Continuar viendo actualizado).
+- [X] Archivo no compatible: pasa a conversión o muestra el error con
+  Reintentar.
+
+### Rendimiento y accesibilidad
+
+- [X] Inicio y las filas se desplazan con fluidez en un móvil de gama media;
+  las imágenes aparecen al acercarse (carga diferida).
+- [X] TalkBack: se puede abrir un título, reproducir y volver (nombres de
+  botones leídos correctamente).
+- [X] Escritorio sin cambios: repasar rápido secciones 4–6 con ratón y
+  teclado.
+
 ## Registro
 
 ```text
-Fecha: 27/11/2026
-Versión / commit: V1.8.0
+Fecha: 28/11/2026
+Versión / commit: V2.1.0
 Navegadores: Brave
 Servidor (versión de Jellyfin): 10.11.11
 Resultado: ✅

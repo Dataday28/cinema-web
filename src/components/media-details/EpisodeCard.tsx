@@ -75,6 +75,8 @@ export function EpisodeCard({
                     <img
                         src={episode.image}
                         alt={episode.title}
+                        loading="lazy"
+                        decoding="async"
                         className="
                             h-full
                             w-full
