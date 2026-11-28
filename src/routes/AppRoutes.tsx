@@ -11,24 +11,36 @@ import { ErrorBoundary } from '../components/feedback/ErrorBoundary';
 import { useAuth } from '../context/AuthContext';
 import { usePlayback } from '../context/PlaybackContext';
 import { Home } from '../pages/home/Home';
-import { Login } from '../pages/login/Login';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { PlayerStatusScreen } from '../components/player/PlayerStatusScreen';
+import { LoadingState } from '../components/feedback/LoadingState';
+import { getActiveServerAddress } from '../services/jellyfin/serverStore';
+import { lazyPage } from './lazyPage';
 
 /*
- * El reproductor (y hls.js, lo más pesado del bundle) se descarga solo al
- * reproducir algo, no al abrir la app (V7.4).
+ * Carga por páginas (V8.4): al abrir la app solo se descarga Inicio. El
+ * reproductor (con hls.js, lo más pesado) se descarga al reproducir algo
+ * (V7.4) y el resto de páginas al visitarlas por primera vez.
  */
-const Watch = lazy(() =>
-    import('../pages/watch/Watch').then((module) => ({ default: module.Watch }))
+const Watch = lazyPage(() => import('../pages/watch/Watch').then((module) => module.Watch));
+const Login = lazyPage(() => import('../pages/login/Login').then((module) => module.Login));
+const SelectServer = lazyPage(() =>
+    import('../pages/server/SelectServer').then((module) => module.SelectServer)
 );
-import { Movies } from '../pages/movies/Movies';
-import { Series } from '../pages/series/Series';
-import { MyList } from '../pages/my-list/MyList';
-import { Search } from '../pages/search/Search';
-import Settings from '../pages/settings/Settings';
-import { SelectServer } from '../pages/server/SelectServer';
-import { getActiveServerAddress } from '../services/jellyfin/serverStore';
+const Movies = lazyPage(() => import('../pages/movies/Movies').then((module) => module.Movies));
+const Series = lazyPage(() => import('../pages/series/Series').then((module) => module.Series));
+const MyList = lazyPage(() => import('../pages/my-list/MyList').then((module) => module.MyList));
+const Search = lazyPage(() => import('../pages/search/Search').then((module) => module.Search));
+const Settings = lazyPage(() => import('../pages/settings/Settings').then((module) => module.default));
+
+/** Rutas fuera de AppLayout (servidor y login): carga a pantalla completa. */
+function FullScreenSuspense() {
+    return (
+        <Suspense fallback={<LoadingState fullScreen />}>
+            <Outlet />
+        </Suspense>
+    );
+}
 
 const SERVER_PATH = '/servidor';
 
@@ -109,11 +121,15 @@ export function AppRoutes() {
     return (
         <Routes>
             {/* Siempre accesible: primera configuración y "Cambiar servidor". */}
-            <Route path={SERVER_PATH} element={<SelectServer />} />
+            <Route element={<FullScreenSuspense />}>
+                <Route path={SERVER_PATH} element={<SelectServer />} />
+            </Route>
 
             <Route element={<RequireServer />}>
                 <Route element={<RedirectAuthenticatedUsers />}>
-                    <Route path="/login" element={<Login />} />
+                    <Route element={<FullScreenSuspense />}>
+                        <Route path="/login" element={<Login />} />
+                    </Route>
                 </Route>
 
                 <Route element={<RequireAuthentication />}>

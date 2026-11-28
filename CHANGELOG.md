@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Añadido
+- Tráiler de fondo en el carrusel de destacados (Inicio, Películas, Series) y en el modal de detalles cuando el título lo tiene; si no, se mantiene la imagen.
+- "Continuar viendo" indica si la serie de un episodio ya está en Mi lista.
+
+### Corregido
+- Las vistas previas fallaban al abrir la web por `http://` desde otro equipo de la red.
+- Las vistas previas respetan "Iniciar sin sonido" y el tráiler alternativo conserva el estado del sonido.
+
+### Rendimiento
+- Las páginas se descargan al visitarlas y las librerías van en archivos propios que el navegador conserva entre versiones.
+
 ## [1.0.0] — Primera versión estable para escritorio
 
 ### Reproducción

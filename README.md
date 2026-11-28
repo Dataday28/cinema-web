@@ -122,7 +122,7 @@ Sin servidor configurado todo lleva a `/servidor`; sin sesión, a `/login`. Las 
 
 ```text
 public/                  Recursos estáticos
-docs/                    Checklist de regresión manual
+docs/                    Checklist de regresión manual y roadmap responsive
 src/
   assets/                Iconos de la interfaz
   components/            Navegación, catálogo, detalles, reproductor y avisos (feedback/)
@@ -151,7 +151,7 @@ El servidor Jellyfin debe ser accesible desde los equipos que usen la aplicació
 
 ## Limitaciones conocidas
 
-- Diseñada para escritorio; la adaptación a móvil y TV está planificada para después de la 1.0.
+- Diseñada para escritorio; la adaptación a móvil y TV está planificada en [docs/roadmap-responsive.md](./docs/roadmap-responsive.md).
 - La detección automática de servidores se limita a direcciones probables (ver arriba).
 - La compatibilidad de vídeo, audio y subtítulos depende del navegador, del archivo y de la configuración de transcodificación de Jellyfin; la conversión automática aumenta la carga del servidor.
 - Mi lista carga hasta 500 títulos y se ordena por título (Jellyfin no guarda la fecha en que se marca un favorito).

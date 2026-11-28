@@ -24,6 +24,10 @@ import {
 } from './mappers';
 
 import { getGenreApi } from '@jellyfin/sdk/lib/utils/api/genre-api';
+import {
+    applySeriesFavorites,
+    getSeriesIdsWithUnknownFavorite,
+} from '../../utils/seriesFavorites';
 
 interface JellyfinRequest {
     accessToken: string;
@@ -204,10 +208,48 @@ export async function getContinueWatching({
                 ],
             });
     
-    // console.log('Continue Watching Response:', response.data);
-
-    return (response.data.Items ?? [])
+    const items = (response.data.Items ?? [])
         .map(mapMediaItem);
+
+    return withSeriesFavorites(items, { accessToken, userId });
+}
+
+/**
+ * Completa en los episodios si su serie está en Mi lista (una petición para
+ * todas las series). Si falla, se devuelven los elementos sin ese dato: la
+ * fila no debe fallar por esto.
+ */
+async function withSeriesFavorites(
+    items: MediaItem[],
+    { accessToken, userId }: JellyfinRequest
+): Promise<MediaItem[]> {
+    const seriesIds = getSeriesIdsWithUnknownFavorite(items);
+
+    if (seriesIds.length === 0) {
+        return items;
+    }
+
+    try {
+        const response = await getLibraryApi(createJellyfinApi(accessToken)).getItems({
+            userId,
+            ids: seriesIds,
+            enableUserData: true,
+            enableImages: false,
+        });
+
+        const favoriteBySeriesId = new Map<string, boolean>();
+
+        for (const series of response.data.Items ?? []) {
+            if (series.Id) {
+                favoriteBySeriesId.set(series.Id, series.UserData?.IsFavorite ?? false);
+            }
+        }
+
+        return applySeriesFavorites(items, favoriteBySeriesId);
+    } catch (error) {
+        console.warn('No se pudo comprobar Mi lista para las series:', error);
+        return items;
+    }
 }
 
 export async function getRecentlyAdded({
