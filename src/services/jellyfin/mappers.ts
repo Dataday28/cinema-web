@@ -86,6 +86,20 @@ export function mapMediaItem(
             }
         ),
 
+        // Póster vertical (2:3) para las tarjetas en móvil (V11.1). En
+        // episodios, el de la serie (la tarjeta representa a la serie).
+        poster: getImageUrl(
+            item.Type === 'Movie'
+                ? item.Id
+                : item.SeriesId ?? item.Id,
+            'Primary',
+            {
+                // Tarjetas de ~30vw (≈130 px) en pantallas 2x–3x.
+                width: 480,
+                quality: 90,
+            }
+        ),
+
         landscape: getImageUrl(
             item.Type === 'Movie'
                 ? item.Id

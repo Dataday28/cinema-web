@@ -61,6 +61,11 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
     // vista previa; tocar/OK = acción principal y ⓘ en "Continuar viendo".
     // La rama de escritorio (MediaPreview V2) no cambia.
     const isTouch = useTouchUi() || isTvMode;
+    // Móvil (V11.1, pedido por el usuario): póster vertical en vez de la
+    // imagen horizontal. Escritorio y TV siguen con la horizontal. Si el
+    // título no tiene póster, se vuelve a la horizontal.
+    const [posterFailed, setPosterFailed] = useState(false);
+    const usePoster = useTouchUi() && !!item.poster && !posterFailed;
     const infoButtonRef = useRef<HTMLButtonElement>(null);
 
 
@@ -502,6 +507,9 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
                 ${fluid
                     // scroll-mt: que el Navbar fijo no tape la tarjeta al navegar con flechas.
                     ? 'w-full scroll-mt-28 scroll-mb-8'
+                    // Póster (móvil): ~3 visibles y la siguiente asomando.
+                    : usePoster
+                        ? 'w-[30vw] sm:w-40 md:w-44'
                     // Móvil: ~1,5 tarjetas visibles (antes 75vw: una sola, sin
                     // pista de que la fila se desliza).
                     : 'w-[62vw] sm:w-70 md:w-[320px] lg:w-69'
@@ -527,16 +535,16 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
         >
 
             <div
-                className="
+                className={`
                     relative
-                    aspect-video
                     overflow-hidden
-                    rounded-2xl
                     bg-[#181818]
-                    "
+                    ${usePoster ? 'aspect-2/3 rounded-xl' : 'aspect-video rounded-2xl'}
+                `}
             >
                 <img
-                    src={item.landscape}
+                    src={usePoster ? item.poster : item.landscape}
+                    onError={usePoster ? () => setPosterFailed(true) : undefined}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"

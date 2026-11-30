@@ -1,5 +1,6 @@
 import type { MediaItem } from '../../types/media';
 import { MediaCard, type MediaCardPrimaryAction } from './MediaCard';
+import { useTouchUi } from '../../hooks/useTouchUi';
 
 interface MediaGridProps {
     items: MediaItem[];
@@ -18,6 +19,9 @@ export function MediaGrid({
     label,
     primaryAction = 'details',
 }: MediaGridProps) {
+    // Móvil: pósters (V11.1) → más columnas; con imagen horizontal, 2.
+    const posters = useTouchUi();
+
     return (
         <div
             role="list"
@@ -25,15 +29,17 @@ export function MediaGrid({
             data-media-row="true"
             data-media-grid="true"
             // Móvil: 2 columnas (con mínimo de 240 px salía 1 sola a 360 px).
-            className="
+            className={`
                 grid
-                grid-cols-2
                 gap-x-2
                 gap-y-4
-                sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]
                 sm:gap-x-3
                 sm:gap-y-6
-            "
+                ${posters
+                    ? 'grid-cols-3 sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))]'
+                    : 'grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]'
+                }
+            `}
         >
             {items.map((item) => (
                 <div

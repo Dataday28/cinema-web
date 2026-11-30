@@ -237,7 +237,7 @@ Plan original:
 - Menús de audio/subtítulos, saltar intro y siguiente episodio navegables con flechas.
 - Rendimiento y códecs en navegadores de TV (perfil de dispositivo, transcodificación).
 
-### V10.5 — Cierre de la fase TV 🟡 implementada
+### V10.5 — Cierre de la fase TV ✅ validada → 1.2.0
 - Hecho: sección "11. TV y mando" en la checklist, sin desenfoque de fondo en modo TV (rendimiento), versión
   1.2.0 + CHANGELOG (con limitaciones conocidas: modo cursor y códecs sin probar en TV real).
 
@@ -248,18 +248,25 @@ Plan original:
 
 ---
 
-## Después
+## Fase 9 — Después de la 1.2.0 (orden decidido por el usuario)
 
-- **Pósters en las tarjetas** (pedido por el usuario, versión futura tras la fase TV o antes si se prioriza): usar
-  el póster vertical (`Primary`, 2:3) en lugar de la imagen horizontal (`Thumb`) en las tarjetas de todas las
-  páginas (filas, cuadrículas, Mi lista, búsqueda). A revisar: tamaño y número de tarjetas por fila y columnas
-  de la cuadrícula, navegación con flechas (`mediaNavegation.ts`), la vista previa de MediaPreview V2 (hoy
-  crece desde la tarjeta horizontal y usa `landscape`), episodios de "Continuar viendo" (póster de la serie) y
-  títulos sin póster (alternativa).
+### V11.1 — Pósters en las tarjetas (móvil) ✅ validada
+- Decisión del usuario: solo en la **versión móvil** (interfaz táctil, `useTouchUi`). Escritorio conserva la imagen
+  horizontal y MediaPreview V2; TV también (sin cambios).
+- Hecho: `MediaItem.poster` (`Primary` 480 px; en episodios, el de la serie) en `mappers.ts`; `MediaCard` con
+  póster 2:3 (`w-[30vw] sm:w-40 md:w-44`, ~3 por fila a la vista) y vuelta a la imagen horizontal si el póster
+  falla; `MediaGrid` con 3 columnas en móvil (mínimo 140 px desde `sm`). Se aplica a filas, Películas, Series,
+  Mi lista y búsqueda.
+- Ajuste (pedido por el usuario): esqueletos de carga de Inicio con la forma real en móvil y PC
+  (`skeletons/SkeletonMediaRow.tsx`: pósters en móvil, 16:9 en escritorio/TV, mismos anchos y márgenes; Hero de
+  carga con las medidas del Hero y solo título en táctil). Usado por `HomeSkeleton` y `GenreRowSkeleton`.
 
-- Evaluar app nativa (React Native/Expo, Flutter, Kotlin) con una prueba de concepto de login, biblioteca y
-  reproducción real, usando lo aprendido en estas fases (ver `AGENTS.md`).
-- Empaquetado como PWA (instalable en móvil) como alternativa ligera a una app nativa: valorar al cerrar la Fase 7.
+### V11.2 — App instalable (PWA)
+- Manifiesto, iconos y service worker mínimo (sin cachear datos de Jellyfin ni tokens). Pendiente de detallar.
+
+### V11.3 — Plan para React Native (APK móvil y TV)
+- Plan de evaluación y prueba de concepto (login, biblioteca y reproducción real), usando lo aprendido en estas
+  fases (ver `AGENTS.md`). Solo plan, sin implementar.
 
 ## Riesgos conocidos
 

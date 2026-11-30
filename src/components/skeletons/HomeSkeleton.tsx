@@ -1,97 +1,20 @@
-function SkeletonCard() {
-    return (
-        <div
-            className="
-                w-36
-                shrink-0
-                sm:w-40
-                md:w-44
-                lg:w-48
-            "
-        >
-            <div
-                className="
-                    aspect-2/3
-                    w-full
-                    animate-pulse
-                    rounded-md
-                    bg-white/8
-                "
-            />
+import { SkeletonMediaRow } from './SkeletonMediaRow';
 
-            <div className="mt-3 space-y-2">
-                <div
-                    className="
-                        h-3
-                        w-4/5
-                        animate-pulse
-                        rounded
-                        bg-white/8
-                    "
-                />
-
-                <div
-                    className="
-                        h-2
-                        w-2/5
-                        animate-pulse
-                        rounded
-                        bg-white/5
-                    "
-                />
-            </div>
-        </div>
-    );
-}
-
-function SkeletonRow() {
-    return (
-        <section className="mb-8">
-            <div
-                className="
-                    mb-4
-                    h-6
-                    w-48
-                    animate-pulse
-                    rounded
-                    bg-white/8
-                    mx-4
-                    sm:mx-8
-                    md:mx-12
-                    lg:mx-16
-                "
-            />
-
-            <div
-                className="
-                    flex
-                    gap-3
-                    overflow-hidden
-                    px-4
-                    sm:px-8
-                    md:px-12
-                    lg:px-16
-                "
-            >
-                {Array.from({ length: 8 }).map((_, index) => (
-                    <SkeletonCard key={index} />
-                ))}
-            </div>
-        </section>
-    );
-}
-
+/**
+ * Hero cargando con las mismas medidas que `Hero`: 4:3 en móvil y casi toda
+ * la pantalla desde `sm`. En táctil el Hero solo muestra el título, así que
+ * la descripción y los botones se ocultan igual (`pointer-coarse:`).
+ */
 function SkeletonHero() {
     return (
         <div
             className="
                 relative
-                h-[65vh]
-                min-h-105
+                flex aspect-4/3 min-h-0 sm:aspect-auto sm:min-h-[88vh]
                 w-full
+                items-end px-4 pb-6 pt-20 sm:px-[4%] sm:pb-24 sm:pt-32
                 overflow-hidden
                 bg-white/4
-                md:h-[75vh]
             "
         >
             <div
@@ -106,55 +29,18 @@ function SkeletonHero() {
                 "
             />
 
-            <div
-                className="
-                    absolute
-                    bottom-20
-                    left-4
-                    w-[85%]
-                    max-w-xl
-                    space-y-5
-                    sm:left-8
-                    md:left-12
-                    lg:left-16
-                "
-            >
-                <div
-                    className="
-                        h-12
-                        w-3/4
-                        animate-pulse
-                        rounded-md
-                        bg-white/10
-                    "
-                />
+            <div className="relative w-full max-w-xl space-y-5">
+                <div className="h-10 w-3/4 animate-pulse rounded-md bg-white/10 sm:h-14" />
 
-                <div className="space-y-3">
+                <div className="space-y-3 pointer-coarse:hidden">
                     <div className="h-3 w-full animate-pulse rounded bg-white/[0.07]" />
                     <div className="h-3 w-5/6 animate-pulse rounded bg-white/[0.07]" />
                     <div className="h-3 w-2/3 animate-pulse rounded bg-white/[0.07]" />
                 </div>
 
-                <div className="flex gap-3 pt-3">
-                    <div
-                        className="
-                            h-11
-                            w-36
-                            animate-pulse
-                            rounded-md
-                            bg-white/12
-                        "
-                    />
-
-                    <div
-                        className="
-                            h-11
-                            w-36
-                            animate-pulse
-                            rounded-md
-                            bg-white/[0.07]
-                        "
-                    />
+                <div className="flex gap-3 pt-3 pointer-coarse:hidden">
+                    <div className="h-11 w-36 animate-pulse rounded-md bg-white/12" />
+                    <div className="h-11 w-36 animate-pulse rounded-md bg-white/[0.07]" />
                 </div>
             </div>
 
@@ -186,11 +72,12 @@ export function HomeSkeleton() {
 
             <SkeletonHero />
 
-            <div className="relative z-10 -mt-6 space-y-8 pb-16">
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
-                <SkeletonRow />
+            {/* Mismo contenedor que las filas reales de Inicio. */}
+            <div className="relative z-10 -mt-6 space-y-8 px-3 pb-16">
+                <SkeletonMediaRow />
+                <SkeletonMediaRow />
+                <SkeletonMediaRow />
+                <SkeletonMediaRow />
             </div>
         </main>
     );

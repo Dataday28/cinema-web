@@ -25,6 +25,8 @@ export interface MediaItem {
     image: string;
     backdrop?: string;
     landscape?: string;
+    /** Póster vertical (Primary, 2:3): tarjetas en móvil. */
+    poster?: string;
     logo?: string;
 
     progress?: number;
