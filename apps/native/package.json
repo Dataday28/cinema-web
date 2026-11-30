@@ -1,0 +1,23 @@
+{
+  "name": "jellyfin-cinema-native",
+  "version": "0.1.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@react-native-tvos/config-tv": "^0.1.7",
+    "expo": "~58.1.0",
+    "expo-build-properties": "~58.0.12",
+    "expo-status-bar": "~58.0.5",
+    "react": "19.3.0",
+    "react-native": "npm:react-native-tvos@0.88-stable"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit"
+  },
+  "private": true
+}
