@@ -277,9 +277,24 @@ Plan original:
   `docs/despliegue-red-local.md` (DNS local, `.home.arpa`, Caddy, certificados `tls internal` o dominio con
   DNS-01, ajustes de Jellyfin).
 
-### V11.3 — Plan para React Native (APK móvil y TV)
-- Plan de evaluación y prueba de concepto (login, biblioteca y reproducción real), usando lo aprendido en estas
-  fases (ver `AGENTS.md`). Solo plan, sin implementar.
+### V11.3 — Plan para React Native (APK móvil y TV) 🟡 plan escrito
+- Plan completo en `docs/plan-react-native.md`: Expo + `react-native-tvos`, reproductor nativo (ExoPlayer),
+  reutilización del código (lógica pura de `services/jellyfin` y `utils` tal cual; almacenamiento, cliente,
+  reproducción y perfil de dispositivo adaptados; interfaz rehecha), monorepo con `packages/core`, puntos
+  delicados (http sin cifrar en Android, CA propias, perfil de dispositivo, progreso con `AppState`, foco
+  nativo) y Fase 10: V12.0 prueba de concepto (decide si se sigue) → V12.1 estructura → V12.2 sesión →
+  V12.3 biblioteca → V12.4 reproductor → V12.5 TV → V12.6 distribución.
+- ✅ Plan aprobado por el usuario (Android Studio con emuladores de móvil y TV ya instalado).
+
+## Fase 10 — App nativa (detalle en `docs/plan-react-native.md`)
+
+### V12.0 — Prueba de concepto 🟡 en curso
+- **Paso 1 (hecho, pendiente de validar): monorepo.** La web se movió sin cambios de código a `apps/web`; la app
+  irá en `apps/native`. Raíz con `package.json` de atajos y README general. Sin workspaces todavía: cada app
+  con sus dependencias (React 19.2 en la web, React 19.3 en Expo SDK 58).
+- Paso 2: entorno Android (JDK 17, `ANDROID_HOME`) y proyecto Expo SDK 58 + `react-native-tvos@0.88` en
+  `apps/native`, arrancando en los emuladores de móvil y TV.
+- Paso 3: login, filas, foco con mando, reproducción con progreso y Atrás (criterios del plan).
 
 ## Riesgos conocidos
 
