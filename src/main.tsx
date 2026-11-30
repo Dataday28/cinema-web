@@ -13,6 +13,10 @@ import { FavoritesProvider } from './context/FavoritesProvider.tsx'
 import { ConnectionProvider } from './context/ConnectionProvider.tsx'
 import { ErrorBoundary } from './components/feedback/ErrorBoundary.tsx'
 import { TvModeProvider } from './context/TvModeProvider.tsx'
+import { initPwa } from './pwa/pwa.ts'
+
+// PWA (V11.2): antes de renderizar, para no perder el aviso de instalación.
+initPwa()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

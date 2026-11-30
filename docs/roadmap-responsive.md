@@ -261,8 +261,21 @@ Plan original:
   (`skeletons/SkeletonMediaRow.tsx`: pósters en móvil, 16:9 en escritorio/TV, mismos anchos y márgenes; Hero de
   carga con las medidas del Hero y solo título en táctil). Usado por `HomeSkeleton` y `GenreRowSkeleton`.
 
-### V11.2 — App instalable (PWA)
-- Manifiesto, iconos y service worker mínimo (sin cachear datos de Jellyfin ni tokens). Pendiente de detallar.
+### V11.2 — App instalable (PWA) ✅ validada (PC; en móvil falta https o localhost por USB)
+- Hecho (sin dependencias nuevas): `public/manifest.webmanifest` (standalone, colores de la app), iconos propios
+  en `public/icons/` (PNG 192/512 normales y "maskable", apple-touch-icon y SVG, también como favicon),
+  `public/sw.js` (solo la cáscara de la app: navegación primero red con copia sin conexión, `/assets/*` primero
+  caché con límite de 80, iconos/manifiesto; nunca otros orígenes, peticiones con Authorization ni no-GET),
+  `src/pwa/pwa.ts` (registro solo en producción y en contexto seguro; guarda `beforeinstallprompt`) +
+  `hooks/useInstallPrompt.ts` + panel "Instalar la app" en Configuración.
+- Limitación: instalar requiere https o localhost; por `http://IP` en la red local la app funciona igual pero no
+  se instala.
+
+### Futuro — Servidor en la red local (pendiente, sin versión asignada)
+- Pedido por el usuario: PC servidor siempre encendido con varios proyectos como servicios, nombres en lugar de
+  IP y https (necesario para instalar la PWA en el móvil). Opciones y configuraciones guardadas en
+  `docs/despliegue-red-local.md` (DNS local, `.home.arpa`, Caddy, certificados `tls internal` o dominio con
+  DNS-01, ajustes de Jellyfin).
 
 ### V11.3 — Plan para React Native (APK móvil y TV)
 - Plan de evaluación y prueba de concepto (login, biblioteca y reproducción real), usando lo aprendido en estas
