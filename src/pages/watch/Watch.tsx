@@ -38,7 +38,9 @@ import { PlayerFeedback, type PlayerFeedbackType } from '../../components/player
 import { getTrickplayTile } from '../../services/jellyfin/trickplay';
 import { TouchPlaybackControls } from '../../components/player/TouchPlaybackControls';
 import { DOUBLE_TAP_MS, getTapZone, isDoubleTap, type TapRecord } from '../../utils/touchGestures';
-import { getRemoteAction } from '../../utils/tvRemote';
+import { HOLD_SKIP_INTERVAL_MS, getHoldSkipSeconds, getRemoteAction } from '../../utils/tvRemote';
+import { getArrowDirection } from '../../utils/spatialNavigation';
+import { FOCUSABLE_SELECTOR, findSpatialTarget } from '../../utils/spatialFocus';
 import { useTvMode } from '../../hooks/useTvMode';
 
 interface WatchProps {
@@ -443,6 +445,8 @@ export function Watch({
     // Gestos táctiles sobre el video (V9.5).
     const lastPointerTypeRef = useRef<string>('mouse');
     const lastTapRef = useRef<TapRecord | null>(null);
+    // Mantener pulsada izquierda/derecha con el mando (V10.4).
+    const holdSkipRef = useRef({ count: 0, lastAt: 0 });
 
     /*
      * Al pasar al siguiente episodio Watch NO se desmonta (así se conserva la
@@ -1559,6 +1563,89 @@ export function Watch({
         session,
     ]);
 
+    /**
+     * Mando en modo TV (V10.4). Con los controles ocultos (o sin foco en
+     * ellos): OK = reproducir/pausa, izquierda/derecha = saltos (acelerados
+     * al mantener), arriba/abajo = mostrar controles y enfocar "Saltar intro"
+     * o "Siguiente episodio" si están, o reproducir/pausa. Con foco en un
+     * control visible, las flechas se mueven entre controles y OK lo activa;
+     * en la barra de progreso, izquierda/derecha saltan. true = gestionada.
+     */
+    const handleTvRemoteKey = (event: KeyboardEvent): boolean => {
+        const direction = getArrowDirection(event.key);
+        const isOk = event.key === 'Enter';
+
+        if (!direction && !isOk) return false;
+
+        const target = event.target instanceof HTMLElement ? event.target : null;
+        const isVisibleControl = (element: HTMLElement) =>
+            controlsVisible || element.closest('[data-player-panel]') !== null;
+        const onControl =
+            target !== null &&
+            target !== document.body &&
+            target.matches(FOCUSABLE_SELECTOR) &&
+            isVisibleControl(target);
+        const horizontal = direction === 'left' || direction === 'right';
+        const onProgress = onControl && target.matches('.player-progress');
+
+        if (target && onControl && !(onProgress && horizontal)) {
+            showControls();
+
+            // OK activa el control enfocado (comportamiento normal).
+            if (!direction) return true;
+
+            // Otros deslizadores (volumen): izquierda/derecha los mueven.
+            if (horizontal && target.matches('input[type="range"]')) return true;
+
+            const scope = playerMenuOpen
+                ? document.querySelector<HTMLElement>('[data-spatial-scope]') ?? document.body
+                : document.body;
+            const next = findSpatialTarget(target, direction, scope, isVisibleControl);
+
+            event.preventDefault();
+            next?.focus();
+            return true;
+        }
+
+        event.preventDefault();
+
+        if (isOk) {
+            handlePlayPause();
+            showControls();
+            return true;
+        }
+
+        if (horizontal) {
+            const sign = direction === 'left' ? -1 : 1;
+            const hold = holdSkipRef.current;
+            const now = performance.now();
+
+            if (!event.repeat) {
+                hold.count = 0;
+                hold.lastAt = now;
+                handleSkip(sign * 10);
+            } else if (now - hold.lastAt >= HOLD_SKIP_INTERVAL_MS) {
+                hold.count += 1;
+                hold.lastAt = now;
+                handleSkip(sign * getHoldSkipSeconds(hold.count));
+            }
+
+            showControls();
+            return true;
+        }
+
+        // Arriba/abajo: mostrar los controles y dar foco a algo visible.
+        showControls();
+
+        const panelButton = document.querySelector<HTMLElement>(
+            'button[data-player-panel], [data-player-panel] button'
+        );
+        const playButton = document.getElementById('player-play-pause');
+
+        (panelButton ?? playButton)?.focus();
+        return true;
+    };
+
     // useEffectEvent: el listener se registra una vez, pero siempre ve el
     // estado y los handlers del último render (isPlaying, playerMenuOpen…).
     const onWindowKeyDown = useEffectEvent((
@@ -1572,6 +1659,18 @@ export function Watch({
                 return;
             }
             event.preventDefault();
+
+            // Modo TV: Atrás primero oculta los controles y luego sale.
+            if (isTvMode && controlsVisible && !displayError && !isEndScreenVisible) {
+                hideControls();
+                setHiddenByTap(true);
+
+                if (document.activeElement instanceof HTMLElement) {
+                    document.activeElement.blur();
+                }
+                return;
+            }
+
             handleClose();
             return;
         }
@@ -1608,6 +1707,10 @@ export function Watch({
                 event.preventDefault();
                 remoteHandler();
                 showControls();
+                return;
+            }
+
+            if (handleTvRemoteKey(event)) {
                 return;
             }
         }

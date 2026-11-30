@@ -14,7 +14,9 @@ import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { usePlayback } from '../../context/PlaybackContext';
 import { getAdjacentMediaCard, getVerticalMediaCard } from '../../utils/mediaNavegation';
 import { useNavigationMode } from '../../context/NavigationModeContext';
-import { useCanHover } from '../../hooks/useBrowserState';
+import { useTvMode } from '../../hooks/useTvMode';
+import { getRememberedRowFocus } from '../../utils/rowFocusMemory';
+import { useTouchUi } from '../../hooks/useTouchUi';
 import { Info } from 'lucide-react';
 
 export type MediaCardPrimaryAction = 'details' | 'play';
@@ -51,10 +53,15 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
     const playButtonRef = useRef<HTMLButtonElement>(null);
     const nextFocusTarget = useRef<HTMLElement | null>(null);
     const { mode, setNavigationMode } = useNavigationMode();
+    // Modo TV (V10.2): lo que la tarjeta no resuelve con las flechas pasa a la
+    // navegación espacial de la página, y entre filas se recuerda la tarjeta.
+    const { isTvMode } = useTvMode();
     const modeRef = useRef(mode);
-    // Pantalla táctil (V9.3): sin vista previa; tocar = acción principal.
+    // Pantalla táctil (V9.3) y modo TV (V10.3, decisión del usuario): sin
+    // vista previa; tocar/OK = acción principal y ⓘ en "Continuar viendo".
     // La rama de escritorio (MediaPreview V2) no cambia.
-    const isTouch = !useCanHover();
+    const isTouch = useTouchUi() || isTvMode;
+    const infoButtonRef = useRef<HTMLButtonElement>(null);
 
 
     useEffect(() => {
@@ -285,35 +292,25 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
             return;
         }
 
-        if (event.key === 'ArrowRight') {
-            event.preventDefault();
-            event.stopPropagation();
+        const arrowMoves: Partial<Record<string, () => boolean>> = {
+            ArrowRight: () => navigateToAdjacentCard('right'),
+            ArrowLeft: () => navigateToAdjacentCard('left'),
+            ArrowDown: () => navigateToVerticalCard('down'),
+            // En TV, ⓘ ("Continuar viendo") está encima de la tarjeta: se
+            // llega con arriba y abajo vuelve a la tarjeta.
+            ArrowUp: () => focusInfoButton() || navigateToVerticalCard('up'),
+        };
 
-            navigateToAdjacentCard('right');
-            return;
-        }
+        const arrowMove = arrowMoves[event.key];
 
-        if (event.key === 'ArrowLeft') {
-            event.preventDefault();
-            event.stopPropagation();
+        if (arrowMove) {
+            const moved = arrowMove();
 
-            navigateToAdjacentCard('left');
-            return;
-        }
-
-        if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            event.stopPropagation();
-
-            navigateToVerticalCard('down');
-            return;
-        }
-
-        if (event.key === 'ArrowUp') {
-            event.preventDefault();
-            event.stopPropagation();
-
-            navigateToVerticalCard('up');
+            // En TV, sin tarjeta en esa dirección decide TvSpatialNavigation.
+            if (moved || !isTvMode) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
             return;
         }
 
@@ -396,34 +393,53 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
 
     const navigateToAdjacentCard = (
         direction: 'left' | 'right'
-    ) => {
-        if (!cardRef.current) return;
+    ): boolean => {
+        if (!cardRef.current) return false;
 
         const target = getAdjacentMediaCard(
             cardRef.current,
             direction
         );
 
-        focusMediaCard(target);
+        return focusMediaCard(target);
     };
 
     const navigateToVerticalCard = (
         direction: 'up' | 'down'
-    ) => {
-        if (!cardRef.current) return;
+    ): boolean => {
+        if (!cardRef.current) return false;
 
         const target = getVerticalMediaCard(
             cardRef.current,
-            direction
+            direction,
+            isTvMode ? getRememberedRowFocus : undefined
         );
 
-        focusMediaCard(target);
+        return focusMediaCard(target);
     };
 
+    const focusInfoButton = (): boolean => {
+        const button = infoButtonRef.current;
+
+        if (!isTvMode || !button) return false;
+
+        button.focus();
+        return true;
+    };
+
+    const handleInfoKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+        if (isTvMode && event.key === 'ArrowDown') {
+            event.preventDefault();
+            event.stopPropagation();
+            cardRef.current?.focus();
+        }
+    };
+
+    /** true si había tarjeta a la que moverse. */
     const focusMediaCard = (
         target: HTMLElement | null
-    ) => {
-        if (!target) return;
+    ): boolean => {
+        if (!target) return false;
 
         if (openTimeout.current !== null) {
             window.clearTimeout(openTimeout.current);
@@ -447,6 +463,8 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
         target.focus({
             preventScroll: true,
         });
+
+        return true;
     };
 
     // "Continuar viendo" en táctil: tocar reproduce y ⓘ abre los detalles.
@@ -596,8 +614,10 @@ export function MediaCard({ item, primaryAction = 'details', fluid = false }: Me
             {card}
 
             <button
+                ref={infoButtonRef}
                 type="button"
                 onClick={openDetails}
+                onKeyDown={handleInfoKeyDown}
                 aria-label={`Ver detalles de ${item.title}`}
                 className="
                     absolute right-1.5 top-1.5 z-10

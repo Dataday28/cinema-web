@@ -5,7 +5,8 @@ import { usePlayback } from '../../context/PlaybackContext';
 import { HeroBackground } from './HeroBackground';
 import { useEffect, useRef, useState } from 'react';
 import { usePreviewSettings } from '../../context/PreviewSettingsContext';
-import { useCanHover, usePageVisible, usePrefersReducedMotion } from '../../hooks/useBrowserState';
+import { usePageVisible, usePrefersReducedMotion } from '../../hooks/useBrowserState';
+import { useTouchUi } from '../../hooks/useTouchUi';
 import { TrailerBackdrop } from '../media/TrailerBackdrop';
 
 interface HeroProps {
@@ -73,7 +74,8 @@ export function Hero({ item, onTrailerActiveChange, onTrailerEnded }: HeroProps)
     // reducido, fuera de pantalla, con detalles abiertos o la pestaña oculta.
     // En pantallas táctiles tampoco (V9.4: ahorra datos y batería y evita
     // sonido inesperado al abrir la app; el tráiler sigue en los detalles).
-    const canHover = useCanHover();
+    // En modo TV, interfaz de escritorio (V10.3).
+    const canHover = !useTouchUi();
     const trailerEnabled =
         settings.autoplay && canHover && !reducedMotion && inView && !detailsOpen && pageVisible;
 

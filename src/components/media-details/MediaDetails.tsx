@@ -208,6 +208,7 @@ export function MediaDetails() {
 
     return createPortal(
         <div
+            data-details-overlay
             className="
                 fixed inset-0 z-200
                 overflow-y-auto
@@ -223,6 +224,7 @@ export function MediaDetails() {
                 botón de cerrar `sticky`. */}
             <div
                 ref={dialogRef}
+                data-details-dialog
                 role="dialog"
                 aria-modal="true"
                 tabIndex={-1}

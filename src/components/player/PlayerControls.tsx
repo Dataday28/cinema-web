@@ -13,6 +13,7 @@ interface ControlButtonProps {
     children: React.ReactNode;
     active?: boolean;
     className?: string;
+    id?: string;
 }
 
 function ControlButton({
@@ -21,9 +22,11 @@ function ControlButton({
     children,
     active = false,
     className = '',
+    id,
 }: ControlButtonProps) {
     return (
         <button
+            id={id}
             type="button"
             onClick={onClick}
             aria-label={label}
@@ -315,6 +318,8 @@ export function PlayerControls({
                 </ControlButton>
 
                 <ControlButton
+                    // Modo TV (V10.4): arriba/abajo con los controles ocultos lo enfoca.
+                    id="player-play-pause"
                     label={
                         isPlaying
                             ? 'Pausar'

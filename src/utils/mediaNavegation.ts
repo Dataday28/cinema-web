@@ -37,7 +37,7 @@ export function getAdjacentMediaCard(
     return cards[nextIndex] ?? null;
 }
 
-function getVisibleMediaCards(
+export function getVisibleMediaCards(
     row: HTMLElement
 ): HTMLElement[] {
     return Array.from(
@@ -101,9 +101,14 @@ function getVerticalCardInGrid(
     return nearest;
 }
 
+/**
+ * @param getPreferredCard opcional (modo TV): tarjeta recordada de una fila;
+ * si sigue en ella, se usa en vez de la más cercana en horizontal.
+ */
 export function getVerticalMediaCard(
     currentCard: HTMLElement,
-    direction: VerticalDirection
+    direction: VerticalDirection,
+    getPreferredCard?: (row: HTMLElement) => HTMLElement | null
 ): HTMLElement | null {
     const currentRow = currentCard.closest<HTMLElement>(
         '[data-media-row="true"]'
@@ -156,6 +161,12 @@ export function getVerticalMediaCard(
         const cards = getVisibleMediaCards(row);
 
         if (cards.length === 0) continue;
+
+        const preferred = getPreferredCard?.(row);
+
+        if (preferred && cards.includes(preferred)) {
+            return preferred;
+        }
 
         let nearestCard: HTMLElement | null = null;
         let nearestDistance = Infinity;

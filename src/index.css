@@ -111,3 +111,34 @@ html {
         transform: scale(1.08);
     }
 }
+
+/* --- Modo TV ---------------------------------------------------------------
+   Reglas fuera de capas: ganan a las utilidades de Tailwind sin !important. */
+
+/* V10.2: lo enfocado no queda bajo el Navbar fijo al desplazar.
+   (V10.3: se probó texto un 12,5 % mayor; el usuario lo prefirió normal.) */
+html[data-tv-mode] {
+  scroll-padding-top: 6rem;
+}
+
+/* Foco visible a 3 m: contorno blanco grueso además del anillo propio. */
+html[data-tv-mode] :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Margen de seguridad arriba (sobrebarrido de algunos televisores). */
+html[data-tv-mode] [data-spatial-layer="fixed"] {
+  padding-top: 1.25rem;
+}
+
+/* Detalles a pantalla completa. */
+html[data-tv-mode] [data-details-overlay] {
+  padding: 0;
+}
+
+html[data-tv-mode] [data-details-dialog] {
+  max-width: none;
+  min-height: 100%;
+  border-radius: 0;
+}

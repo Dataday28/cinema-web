@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MediaItem } from '../../types/media';
 import { MediaCard, type MediaCardPrimaryAction } from './MediaCard';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useTvMode } from '../../hooks/useTvMode';
 
 interface MediaRowProps {
     title: string;
@@ -34,6 +35,9 @@ export function MediaRow({
     primaryAction = 'details',
 }: MediaRowProps) {
     const listRef = useRef<HTMLDivElement>(null);
+    // En TV las tarjetas ya desplazan la fila: los botones ‹ › no reciben foco.
+    const { isTvMode } = useTvMode();
+    const scrollButtonTabIndex = isTvMode ? -1 : undefined;
     const [scrollState, setScrollState] = useState<ScrollState>({
         canScrollLeft: false,
         canScrollRight: false,
@@ -209,6 +213,7 @@ export function MediaRow({
                     <button
                         type="button"
                         aria-label={`Desplazar ${title} a la izquierda`}
+                        tabIndex={scrollButtonTabIndex}
                         onClick={() => scroll(-1)}
                         className="hidden md:flex absolute left-0 top-1/2 z-10 h-full w-10 lg:w-13 -translate-y-1/2 items-center justify-center rounded-r-md bg-black/50 text-white transition-colors focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
                     >
@@ -300,6 +305,7 @@ export function MediaRow({
                     <button
                         type="button"
                         aria-label={`Desplazar ${title} a la derecha`}
+                        tabIndex={scrollButtonTabIndex}
                         onClick={() => scroll(1)}
                         className="hidden md:flex absolute right-0 top-1/2 z-10 h-full w-10 lg:w-12 -translate-y-1/2 items-center justify-center rounded-l-md bg-black/50 text-white transition-colors focus-visible:outline-2 focus-visible:outline-white"
                     >

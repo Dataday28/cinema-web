@@ -309,6 +309,8 @@ export function TrackMenu({
     return (
         <div
             data-player-panel
+            // Modo TV: con el menú abierto, las flechas no salen de él.
+            data-spatial-scope
             className="
                 absolute
                 bottom-20

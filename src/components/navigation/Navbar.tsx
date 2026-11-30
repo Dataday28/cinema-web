@@ -144,7 +144,7 @@ function Navbar() {
 	// Móvil: sin márgenes laterales (antes desbordaba a 360 px) y con el margen
 	// seguro superior (muesca / pantalla completa). Escritorio sin cambios.
 	return (
-		<header ref={headerRef} className={`fixed inset-x-0 top-0 z-50 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:mx-10 sm:px-8 rounded-b-3xl text-white transition-colors duration-500 ${isScrolled ? 'bg-linear-to-b from-black/90 via-black/60 to-transparent backdrop-blur-sm' : 'bg-transparent'}`}>
+		<header ref={headerRef} data-spatial-layer="fixed" className={`fixed inset-x-0 top-0 z-50 px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:mx-10 sm:px-8 rounded-b-3xl text-white transition-colors duration-500 ${isScrolled ? 'bg-linear-to-b from-black/90 via-black/60 to-transparent backdrop-blur-sm' : 'bg-transparent'}`}>
 			<nav
 				aria-label="Navegación principal"
 				className="mx-auto flex min-h-18 max-w-[1800px] items-center gap-4 px-3 sm:gap-8 sm:px-8 lg:px-12"

@@ -29,6 +29,8 @@ export function SkipSegmentButton({
     return (
         <button
             type="button"
+            // Visible aunque los controles estén ocultos (modo TV, V10.4).
+            data-player-panel
             onClick={onSkip}
             aria-label={`${label} (S)`}
             title={`${label} (S)`}

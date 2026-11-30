@@ -155,7 +155,7 @@ Plan original:
 Objetivo: usar la app desde el sofá con un mando (flechas, OK, Atrás), a 3 m de distancia (interfaz "10-foot").
 Empezar cuando la fase móvil esté validada.
 
-### V10.1 — Modo TV y entrada por mando 🟡 implementada
+### V10.1 — Modo TV y entrada por mando ✅ validada
 - Hecho: `utils/tvRemote.ts` (detección por agente de usuario, preferencia, `?tv=`, mapa de teclas y marcas de
   historial; 12 pruebas); `TvModeProvider` + `hooks/useTvMode.ts` (preferencia en localStorage, `<html
   data-tv-mode>`); panel "Modo TV" en Configuración (Automático / Activado / Desactivado);
@@ -164,8 +164,7 @@ Empezar cuando la fase móvil esté validada.
   vista previa y menús del Navbar), si no vuelve a la página anterior; entrada raíz marcada + copia encima para que
   Atrás (también el del navegador) pida confirmación antes de salir. En TV los detalles usan la entrada de historial
   de V9.4. Teclas multimedia en el reproductor (solo modo TV).
-- Pendiente de comprobar en el televisor: qué envía su botón Atrás (tecla o retroceso del historial) y si el
-  navegador se identifica como TV (si no, activar el modo a mano).
+- Validado en Android TV con un navegador genérico ("NAVEGADOR"): Atrás cierra y retrocede correctamente.
 
 Plan original:
 - Objetivo de prueba: **Android TV** (navegador basado en Chromium; el mando envía flechas, Enter y Atrás como
@@ -177,21 +176,62 @@ Plan original:
   `MediaRewind`). Centralizar en una utilidad con pruebas Vitest.
 - Atrás coherente en toda la app: cerrar overlay → volver de página → no salir de la app sin confirmar.
 
-### V10.2 — Navegación espacial
+### V10.2 — Navegación espacial ✅ validada (en PC con `?tv=1`)
+- Hecho (solo modo TV, fuera del reproductor): `utils/spatialNavigation.ts` (elección del vecino por geometría y
+  qué flechas son del control enfocado; 11 pruebas) y `components/tv/TvSpatialNavigation.tsx`: flechas en toda la
+  página (Navbar, Hero, filas, filtros, footer, detalles y diálogo de salida). Las tarjetas siguen moviéndose ellas
+  mismas en filas/cuadrículas; lo que no resuelven pasa a la navegación espacial. Con un diálogo modal, solo dentro
+  de él. Navbar como capa fija (`data-spatial-layer`): solo se elige si no hay contenido en esa dirección; subir a
+  él vuelve arriba. Desplazamiento para mantener visible lo enfocado (`scroll-padding-top` en modo TV). Memoria:
+  última tarjeta por fila (`utils/rowFocusMemory.ts`) y último foco por entrada de historial (la primera flecha al
+  volver a una página lo recupera; sin foco previo, el primer elemento visible del contenido). Campos de texto:
+  izquierda/derecha mueven el cursor y arriba/abajo salen; `select` se abre con OK; opciones (radio) con
+  izquierda/derecha. Botones ‹ › de las filas sin foco en TV.
+- Hallazgo en el televisor: el navegador usado ("NAVEGADOR") funciona en **modo cursor** (las flechas mueven un
+  puntero), así que la página no recibe las flechas y la navegación espacial no se activa ahí. Atrás sí funciona.
+  Hace falta un navegador de TV que envíe las teclas a la página (o un modo "teclado/D-pad" en el actual) para
+  validar V10.2–V10.4 en el televisor real.
+
+Plan original:
 - Ampliar la navegación existente (`utils/mediaNavegation.ts`, filas y cuadrícula) a **toda la página**: Navbar,
   Hero, filas, filtros, footer y modal, con foco siempre visible y nunca perdido.
 - Sin librerías nuevas en principio (decidir con el usuario si hiciera falta una).
 - Desplazamiento automático para mantener el elemento enfocado visible (filas y página).
 - Recordar el último foco por fila/página al volver.
 
-### V10.3 — Interfaz 10-foot
+### V10.3 — Interfaz 10-foot ✅ validada (PC)
+- Decisión del usuario: seguir el plan aunque su televisor no permita probarlo (navegador en modo cursor y sin
+  alternativa); se valida en el PC con `?tv=1`. Más adelante se harán APK con React Native para móvil y TV, así
+  que esta fase sirve también de referencia de diseño.
+- Hecho: `hooks/useTouchUi.ts` (táctil = sin hover **y** fuera del modo TV): en TV, Hero y tarjetas usan la
+  interfaz de escritorio aunque el televisor informe `hover: none` (tráiler del Hero, vista previa por foco y por
+  el cursor del navegador). Vista previa por foco con demora de 700 ms en TV (solo si el foco sigue en la tarjeta).
+  CSS de modo TV en `index.css` (fuera de capas): texto/espaciado ×1,125, contorno blanco de 3 px en
+  `:focus-visible`, tarjeta enfocada ×1,08, margen superior del Navbar y detalles a pantalla completa
+  (`data-details-overlay`/`data-details-dialog`). El foco inicial en Reproducir ya existía (V3.3).
+- Ajustes pedidos por el usuario: tamaño normal (sin el texto ×1,125 ni la tarjeta ×1,08) y **sin vistas previas
+  en TV, como en móvil**: OK = acción principal (detalles, o reproducir en "Continuar viendo"); en "Continuar
+  viendo" ⓘ abre los detalles (se llega con arriba desde la tarjeta y abajo vuelve). Se quitó la demora de vista
+  previa por foco. El Hero de TV sigue siendo el de escritorio (botones y tráiler).
+
+Plan original:
 - Escala de tipografía y espaciado para TV, márgenes de seguridad (~5 % por overscan), foco muy visible
   (escala + borde), sin depender de hover.
 - Hero y tarjetas: la vista previa/tráiler se activa por **foco** tras una demora (reutilizar la ruta de teclado de
   MediaPreview), con sonido según preferencias.
 - Detalles a pantalla completa con foco inicial en Reproducir.
 
-### V10.4 — Reproductor con mando
+### V10.4 — Reproductor con mando 🟡 implementada
+- Hecho (solo modo TV), en `Watch.tsx` (`handleTvRemoteKey`): sin foco en un control visible, OK = reproducir/
+  pausa, izquierda/derecha = ±10 s y al mantener saltos que crecen hasta 60 s (`getHoldSkipSeconds`, un salto
+  cada 200 ms; prueba en `tvRemote.test.ts`), arriba/abajo = mostrar controles y enfocar "Saltar intro" /
+  "Siguiente episodio" si están, o reproducir/pausa. Con foco en un control visible: flechas entre controles
+  (navegación espacial compartida, ahora en `utils/spatialFocus.ts`; sin pasar a controles ocultos), OK lo
+  activa; en la barra de progreso izquierda/derecha saltan (antes movían 0,1 s sin aplicar). Menú de pistas:
+  las flechas no salen de él (`data-spatial-scope`). Atrás: cierra el menú → oculta controles → sale.
+- Pendiente: rendimiento y códecs en navegadores de TV (sin televisor que envíe teclas para probarlo).
+
+Plan original:
 - OK = play/pausa, izquierda/derecha = saltos (mantener pulsado = saltos acelerados), arriba/abajo = mostrar
   controles/menús, Atrás = ocultar controles o salir.
 - Menús de audio/subtítulos, saltar intro y siguiente episodio navegables con flechas.
