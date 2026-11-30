@@ -221,7 +221,7 @@ Plan original:
   MediaPreview), con sonido según preferencias.
 - Detalles a pantalla completa con foco inicial en Reproducir.
 
-### V10.4 — Reproductor con mando 🟡 implementada
+### V10.4 — Reproductor con mando ✅ validada (PC)
 - Hecho (solo modo TV), en `Watch.tsx` (`handleTvRemoteKey`): sin foco en un control visible, OK = reproducir/
   pausa, izquierda/derecha = ±10 s y al mantener saltos que crecen hasta 60 s (`getHoldSkipSeconds`, un salto
   cada 200 ms; prueba en `tvRemote.test.ts`), arriba/abajo = mostrar controles y enfocar "Saltar intro" /
@@ -237,7 +237,11 @@ Plan original:
 - Menús de audio/subtítulos, saltar intro y siguiente episodio navegables con flechas.
 - Rendimiento y códecs en navegadores de TV (perfil de dispositivo, transcodificación).
 
-### V10.5 — Cierre de la fase TV
+### V10.5 — Cierre de la fase TV 🟡 implementada
+- Hecho: sección "11. TV y mando" en la checklist, sin desenfoque de fondo en modo TV (rendimiento), versión
+  1.2.0 + CHANGELOG (con limitaciones conocidas: modo cursor y códecs sin probar en TV real).
+
+Plan original:
 - Sección "TV" en la checklist de regresión; pruebas en el televisor real elegido.
 - Rendimiento: animaciones mínimas, menos elementos en pantalla, imágenes más ligeras.
 - Etiquetar como **1.2.0**.

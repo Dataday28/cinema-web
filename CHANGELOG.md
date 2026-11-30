@@ -4,6 +4,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [1.2.0] — Modo TV
+
+### TV y mando a distancia
+- Modo TV en Configuración (Automático / Activado / Desactivado) o con `?tv=1` en la dirección; se activa solo si el navegador se identifica como televisor.
+- Botón Atrás del mando: cierra lo abierto, vuelve a la página anterior y pide confirmación antes de salir de la app.
+- Navegación con las flechas por toda la página (menú, destacados, filas, filtros, detalles), recordando la última tarjeta de cada fila y el último foco de cada página.
+- Foco muy visible, detalles a pantalla completa y tarjetas sin vista previa (OK abre los detalles; en "Continuar viendo" reproduce y ⓘ abre los detalles).
+- Reproductor con mando: OK reproduce/pausa, izquierda/derecha saltan (más rápido al mantener), arriba/abajo muestran los controles y Atrás los oculta antes de salir; teclas multimedia del mando.
+- Menos efectos de desenfoque en modo TV para ir más fluido.
+
+### Limitaciones conocidas
+- Los navegadores de TV en "modo cursor" no envían las flechas a la página: ahí solo funcionan el cursor y el botón Atrás.
+- Rendimiento y códecs en navegadores de TV no probados en un televisor real.
+
 ## [1.1.0] — Versión móvil
 
 ### Móvil (Android con Chrome o Brave)

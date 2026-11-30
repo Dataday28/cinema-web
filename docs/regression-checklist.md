@@ -204,11 +204,59 @@ Probar con `npm run preview -- --host` desde el móvil en la misma red
 - [X] Escritorio sin cambios: repasar rápido secciones 4–6 con ratón y
   teclado.
 
+## 11. TV y mando (modo TV)
+
+Probar en el PC con `npm run preview` y `?tv=1` en la dirección, **solo con el
+teclado** (Enter = OK, Retroceso = Atrás). En un televisor, solo si su
+navegador envía las flechas a la página (no en modo cursor).
+
+### Modo TV y Atrás
+
+- [X] Configuración → Modo TV: Automático / Activado / Desactivado se guarda;
+  `?tv=1` / `?tv=0` lo activan y desactivan.
+- [X] Atrás cierra lo abierto (detalles, menú de perfil, búsqueda móvil); si
+  no hay nada, vuelve a la página anterior.
+- [X] En la primera página pregunta "¿Salir de la app?"; "Seguir aquí" se
+  queda y "Salir" (o Atrás otra vez) sale.
+- [X] En el buscador, Retroceso borra texto y no navega.
+
+### Navegación espacial
+
+- [X] Sin foco, la primera flecha enfoca el Hero; se llega a Navbar, Hero,
+  filas, filtros, footer y Configuración solo con flechas.
+- [X] Subir al Navbar vuelve al principio; lo enfocado nunca queda tapado por
+  el Navbar ni fuera de la pantalla.
+- [X] Al volver a una fila, el foco cae en la tarjeta donde se dejó; al volver
+  a una página con Atrás, la primera flecha recupera el último foco.
+- [X] Detalles a pantalla completa con foco en Reproducir; las flechas no
+  salen del modal; al cerrar, el foco vuelve a la tarjeta.
+
+### Interfaz
+
+- [X] Foco siempre visible (contorno blanco); tamaño de texto normal.
+- [X] Tarjetas sin vista previa: OK abre los detalles; en "Continuar viendo"
+  OK reproduce y arriba lleva a ⓘ (abajo vuelve a la tarjeta).
+
+### Reproductor con mando (crítica)
+
+- [X] OK = reproducir/pausa; izquierda/derecha = ±10 s; mantener pulsado
+  acelera hasta 60 s por salto.
+- [X] Arriba/abajo muestran los controles con foco en reproducir/pausa (o en
+  "Saltar intro" / "Siguiente episodio" si están); flechas entre botones.
+- [X] En la barra de progreso izquierda/derecha saltan; menú de pistas
+  navegable sin salir de él.
+- [X] Atrás: cierra el menú → oculta los controles → sale del reproductor.
+- [X] Teclas multimedia del mando (si las tiene) funcionan.
+
+### Sin modo TV
+
+- [X] Escritorio y móvil sin cambios: repasar rápido secciones 4–6 y 10.
+
 ## Registro
 
 ```text
-Fecha: 28/11/2026
-Versión / commit: V2.1.0
+Fecha: 30/11/2026
+Versión / commit: V2.2.0
 Navegadores: Brave
 Servidor (versión de Jellyfin): 10.11.11
 Resultado: ✅

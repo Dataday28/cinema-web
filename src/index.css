@@ -132,6 +132,12 @@ html[data-tv-mode] [data-spatial-layer="fixed"] {
   padding-top: 1.25rem;
 }
 
+/* Rendimiento (V10.5): el desenfoque de fondo es caro en las GPU de los
+   televisores; los fondos semitransparentes se mantienen. */
+html[data-tv-mode] * {
+  backdrop-filter: none;
+}
+
 /* Detalles a pantalla completa. */
 html[data-tv-mode] [data-details-overlay] {
   padding: 0;
