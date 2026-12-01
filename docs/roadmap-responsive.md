@@ -339,6 +339,20 @@ Plan original:
   (`core/auth`), filas de Inicio (`getContinueWatching` + `getRecentlyAdded`, que ahora incluye series) y qué
   reproducir (`resolvePlayTarget`: serie → episodio pendiente, como en la web). La tarjeta muestra un indicador
   mientras se resuelve. El reproductor sigue con su perfil propio (`playback.ts`, V12.4).
+- ✅ **Paso 3b validado → V12.1 cerrada.**
+
+### V12.2 — Servidor y sesión 🟡 en curso
+- **Parte a (hecha, pendiente de validar): servidores y una sesión por servidor.**
+  - `core/jellyfin/servers` (normalizar dirección y lista de recientes como funciones puras, +6 pruebas → 109) y
+    `core/jellyfin/discovery` (`findServer`/`checkServers` con la instancia del SDK de cada app). La web los usa
+    sin cambiar sus funciones (`serverStore`, `discovery`).
+  - App: `session.ts` guarda servidores y sesiones por servidor en almacenamiento cifrado, con migración de la
+    sesión única anterior. Pantallas: `ServerScreen` (recientes con estado y versión, olvidar, añadir dirección) y
+    `LoginScreen` (servidor elegido + "Cambiar servidor"); Inicio con "Cambiar servidor". Componentes `Field` y
+    `FocusButton` (foco visible con el mando).
+  - Sin detección por UDP (necesitaría un módulo nativo): queda como opcional.
+- Parte b: sesión caducada (401 en cualquier petición → login con aviso; validar el token al arrancar) e
+  indicador de conexión con ping, como en la web.
 
 ## Riesgos conocidos
 

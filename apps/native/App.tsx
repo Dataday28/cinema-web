@@ -1,69 +1,129 @@
+import type { FoundServer } from '@jellyfin-cinema/core/jellyfin/discovery';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { initJellyfin, setActiveServer } from './src/jellyfin/client';
 import { logout } from './src/jellyfin/library';
-import { clearSession, getDeviceId, loadSession, saveSession, type StoredSession } from './src/jellyfin/session';
+import {
+    clearServerSession,
+    getActiveServer,
+    getDeviceId,
+    getServerSession,
+    loadStore,
+    saveServerSession,
+    selectServer,
+    type StoredSession,
+} from './src/jellyfin/session';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { PlayerScreen } from './src/screens/PlayerScreen';
+import { ServerScreen } from './src/screens/ServerScreen';
 
 type AppState =
     | { status: 'starting' }
-    | { status: 'signedOut' }
+    | { status: 'selectServer' }
+    | { status: 'login'; server: FoundServer; notice?: string }
     | { status: 'signedIn'; session: StoredSession; playingId?: string };
 
-/** V12.0 prueba de concepto: login (token cifrado), Inicio con dos filas y reproductor. */
+/**
+ * Flujo de la app (V12.2), como en la web: servidor → login → Inicio. Cada
+ * servidor guarda su sesión: volver a uno ya usado no pide contraseña.
+ */
 export default function App() {
     const [state, setState] = useState<AppState>({ status: 'starting' });
+
+    /** Entra en un servidor: con sesión guardada va a Inicio; si no, al login. */
+    const openServer = useCallback((server: FoundServer, notice?: string) => {
+        // Los servicios compartidos (`core`) usan el servidor activo.
+        setActiveServer(server.address);
+
+        const session = getServerSession(server.address);
+
+        setState(session ? { status: 'signedIn', session } : { status: 'login', server, notice });
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
 
         void (async () => {
             initJellyfin(await getDeviceId());
+            await loadStore();
 
-            const session = await loadSession();
+            if (cancelled) return;
 
-            // Los servicios compartidos usan el servidor activo (el login lo fija al entrar).
-            if (session) setActiveServer(session.serverUrl);
+            const active = getActiveServer();
 
-            if (!cancelled) {
-                setState(session ? { status: 'signedIn', session } : { status: 'signedOut' });
+            if (active) {
+                openServer(active);
+            } else {
+                setState({ status: 'selectServer' });
             }
         })();
 
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [openServer]);
+
+    const handleSelectServer = useCallback(
+        (server: FoundServer) => {
+            openServer(selectServer(server));
+        },
+        [openServer]
+    );
 
     const handleLoggedIn = useCallback((session: StoredSession) => {
-        void saveSession(session);
+        saveServerSession(session);
         setState({ status: 'signedIn', session });
     }, []);
 
+    /** El servidor rechazó el token (401): borrar la sesión y volver al login del mismo servidor. */
     const handleSessionExpired = useCallback(() => {
-        void clearSession();
-        setState({ status: 'signedOut' });
-    }, []);
+        const server = getActiveServer();
+
+        if (state.status === 'signedIn') clearServerSession(state.session.serverUrl);
+
+        if (server) {
+            openServer(server, 'Tu sesión ha caducado. Vuelve a iniciar sesión.');
+        } else {
+            setState({ status: 'selectServer' });
+        }
+    }, [state, openServer]);
 
     const handleLogout = useCallback(() => {
-        if (state.status === 'signedIn') {
-            logout(state.session).catch(() => {
-                // Servidor caído: la sesión local se borra igual.
-            });
-        }
+        if (state.status !== 'signedIn') return;
 
-        handleSessionExpired();
-    }, [state, handleSessionExpired]);
+        logout(state.session).catch(() => {
+            // Servidor caído: la sesión local se borra igual.
+        });
+        clearServerSession(state.session.serverUrl);
+
+        const server = getActiveServer();
+
+        if (server) {
+            openServer(server);
+        } else {
+            setState({ status: 'selectServer' });
+        }
+    }, [state, openServer]);
+
+    const handleChangeServer = useCallback(() => setState({ status: 'selectServer' }), []);
 
     return (
         <View style={styles.container}>
             {state.status === 'starting' && <ActivityIndicator size="large" color="#fff" style={styles.center} />}
 
-            {state.status === 'signedOut' && <LoginScreen onLoggedIn={handleLoggedIn} />}
+            {state.status === 'selectServer' && <ServerScreen onSelect={handleSelectServer} />}
+
+            {state.status === 'login' && (
+                <LoginScreen
+                    server={state.server}
+                    notice={state.notice}
+                    onLoggedIn={handleLoggedIn}
+                    onChangeServer={handleChangeServer}
+                />
+            )}
 
             {state.status === 'signedIn' && !state.playingId && (
                 <HomeScreen
@@ -71,6 +131,7 @@ export default function App() {
                     onLogout={handleLogout}
                     onSessionExpired={handleSessionExpired}
                     onPlay={(itemId) => setState({ ...state, playingId: itemId })}
+                    onChangeServer={handleChangeServer}
                 />
             )}
 

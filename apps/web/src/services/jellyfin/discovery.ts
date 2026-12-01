@@ -1,65 +1,25 @@
-import { RecommendedServerInfoScore } from '@jellyfin/sdk/lib/models/recommended-server-info';
-import type { RecommendedServerInfo } from '@jellyfin/sdk/lib/models/recommended-server-info';
+import {
+    checkServers as checkServersWith,
+    findServer as findServerWith,
+    type FoundServer,
+} from '@jellyfin-cinema/core/jellyfin/discovery';
 import { jellyfin } from './client';
 import { DEFAULT_SERVER_URL, normalizeServerAddress } from './serverStore';
 
-export interface FoundServer {
-    address: string;
-    name?: string;
-    version?: string;
-}
-
-function toFoundServer(info: RecommendedServerInfo): FoundServer | null {
-    const address = normalizeServerAddress(info.address);
-
-    // BAD: no responde, no es Jellyfin o versión no soportada.
-    if (
-        !address ||
-        !info.systemInfo ||
-        info.score === RecommendedServerInfoScore.BAD
-    ) {
-        return null;
-    }
-
-    return {
-        address,
-        name: info.systemInfo.ServerName ?? undefined,
-        version: info.systemInfo.Version ?? undefined,
-    };
-}
+export type { FoundServer };
 
 /**
  * Busca un servidor a partir de lo que escribe el usuario ("192.168.1.10",
- * "mi-servidor:8096", "https://jellyfin.ejemplo.com"…). El SDK prueba
- * http/https y los puertos por defecto (8096/8920) y elige el mejor.
+ * "mi-servidor:8096", "https://jellyfin.ejemplo.com"…). Lógica compartida
+ * con la app (`@jellyfin-cinema/core`), con la instancia del SDK de la web.
  */
-export async function findServer(input: string): Promise<FoundServer | null> {
-    const candidates = await jellyfin.discovery.getRecommendedServerCandidates(
-        input.trim(),
-        RecommendedServerInfoScore.BAD
-    );
-
-    const reachable = candidates.filter((candidate) =>
-        candidate.systemInfo &&
-        candidate.score !== RecommendedServerInfoScore.BAD
-    );
-    const best = jellyfin.discovery.findBestServer(reachable);
-
-    return best ? toFoundServer(best) : null;
+export function findServer(input: string): Promise<FoundServer | null> {
+    return findServerWith(jellyfin, input);
 }
 
 /** Comprueba varias direcciones exactas; devuelve las que responden. */
-export async function checkServers(addresses: string[]): Promise<FoundServer[]> {
-    if (addresses.length === 0) return [];
-
-    const results = await jellyfin.discovery.getRecommendedServers(
-        addresses,
-        RecommendedServerInfoScore.BAD
-    );
-
-    return results
-        .map(toFoundServer)
-        .filter((server): server is FoundServer => server !== null);
+export function checkServers(addresses: string[]): Promise<FoundServer[]> {
+    return checkServersWith(jellyfin, addresses);
 }
 
 /**

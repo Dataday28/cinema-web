@@ -2,16 +2,21 @@
  * Servidores de Jellyfin guardados en este navegador (V6.5): el activo y los
  * usados recientemente, para no tener que escribir la dirección cada vez.
  * Solo datos públicos del servidor (dirección, nombre, versión): nada sensible.
+ *
+ * La lógica de la lista es compartida con la app (`@jellyfin-cinema/core`);
+ * aquí solo se guarda en localStorage.
  */
+import {
+    forgetServer,
+    normalizeServerAddress,
+    parseSavedServers,
+    rememberServer,
+    sortSavedServers,
+    updateServerInfo,
+    type SavedServer,
+} from '@jellyfin-cinema/core/jellyfin/servers';
 
-export interface SavedServer {
-    /** Dirección normalizada, sin barra final (p. ej. "http://192.168.1.10:8096"). */
-    address: string;
-    name?: string;
-    version?: string;
-    /** Fecha (ms) del último uso. */
-    lastUsed: number;
-}
+export { normalizeServerAddress, type SavedServer };
 
 interface ServerStoreData {
     active: string | null;
@@ -19,30 +24,10 @@ interface ServerStoreData {
 }
 
 const STORAGE_KEY = 'jellyfin-servers';
-const MAX_SERVERS = 10;
 
 /** Dirección de build (.env), si existe: sugerencia y migración. */
 export const DEFAULT_SERVER_URL: string | undefined =
     normalizeServerAddress(import.meta.env.VITE_JELLYFIN_URL ?? '') ?? undefined;
-
-/** Quita espacios y barras finales; null si no parece una URL http(s). */
-export function normalizeServerAddress(value: string): string | null {
-    const trimmed = value.trim().replace(/\/+$/, '');
-
-    if (!trimmed) return null;
-
-    try {
-        const url = new URL(trimmed);
-
-        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-            return null;
-        }
-
-        return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
-    } catch {
-        return null;
-    }
-}
 
 function read(): ServerStoreData {
     try {
@@ -52,10 +37,7 @@ function read(): ServerStoreData {
         if (parsed && Array.isArray(parsed.servers)) {
             return {
                 active: typeof parsed.active === 'string' ? parsed.active : null,
-                servers: parsed.servers.filter(
-                    (server): server is SavedServer =>
-                        typeof server?.address === 'string'
-                ),
+                servers: parseSavedServers(parsed.servers),
             };
         }
     } catch {
@@ -124,26 +106,14 @@ export function getActiveServer(): SavedServer | null {
 
 /** Recientes, el más reciente primero. */
 export function getSavedServers(): SavedServer[] {
-    return [...getData().servers].sort((a, b) => b.lastUsed - a.lastUsed);
+    return sortSavedServers(getData().servers);
 }
 
 /** Guarda el servidor como activo y lo pone primero en recientes. */
 export function saveActiveServer(server: Omit<SavedServer, 'lastUsed'>) {
-    const data = getData();
-    const previous = data.servers.find((item) => item.address === server.address);
-
-    const updated: SavedServer = {
-        ...previous,
-        ...server,
-        lastUsed: Date.now(),
-    };
-
     cache = {
         active: server.address,
-        servers: [
-            updated,
-            ...data.servers.filter((item) => item.address !== server.address),
-        ].slice(0, MAX_SERVERS),
+        servers: rememberServer(getData().servers, server, Date.now()),
     };
 
     write(cache);
@@ -155,17 +125,11 @@ export function updateSavedServerInfo(
     info: { name?: string; version?: string }
 ) {
     const data = getData();
+    const servers = updateServerInfo(data.servers, address, info);
 
-    if (!data.servers.some((server) => server.address === address)) return;
+    if (servers === data.servers) return;
 
-    cache = {
-        ...data,
-        servers: data.servers.map((server) =>
-            server.address === address
-                ? { ...server, ...info }
-                : server
-        ),
-    };
+    cache = { ...data, servers };
 
     write(cache);
 }
@@ -175,7 +139,7 @@ export function removeSavedServer(address: string) {
 
     cache = {
         active: data.active === address ? null : data.active,
-        servers: data.servers.filter((server) => server.address !== address),
+        servers: forgetServer(data.servers, address),
     };
 
     write(cache);

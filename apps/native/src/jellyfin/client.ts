@@ -40,28 +40,21 @@ export function initJellyfin(deviceId: string): void {
     });
 }
 
-export function createApi(serverUrl: string, accessToken?: string): Api {
+/** Instancia del SDK (para buscar servidores con `@jellyfin-cinema/core/jellyfin/discovery`). */
+export function getJellyfinSdk(): Jellyfin {
     if (!jellyfin) {
         throw new Error('Cliente de Jellyfin sin inicializar');
     }
 
-    const api = jellyfin.createApi(serverUrl, accessToken);
+    return jellyfin;
+}
+
+export function createApi(serverUrl: string, accessToken?: string): Api {
+    const api = getJellyfinSdk().createApi(serverUrl, accessToken);
 
     api.axiosInstance.defaults.timeout = REQUEST_TIMEOUT_MS;
 
     return api;
-}
-
-/**
- * "192.168.1.50:8096" → "http://192.168.1.50:8096" (sin barra final).
- * Si no se indica, se asume http: es lo habitual en la red local.
- */
-export function normalizeServerUrl(input: string): string {
-    const trimmed = input.trim().replace(/\/+$/, '');
-
-    if (!trimmed) return '';
-
-    return /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
 }
 
 /** Los tres casos que distinguen las pantallas de la prueba de concepto. */

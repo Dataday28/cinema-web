@@ -11,6 +11,7 @@ import {
     View,
 } from 'react-native';
 
+import { FocusButton } from '../components/FocusButton';
 import { PosterCard } from '../components/PosterCard';
 import { classifyError } from '../jellyfin/client';
 import { getHomeRows, getPlayableId, type PosterItem } from '../jellyfin/library';
@@ -23,6 +24,7 @@ interface Props {
     onSessionExpired: () => void;
     /** Id del elemento a reproducir (película o episodio ya resuelto). */
     onPlay: (itemId: string) => void;
+    onChangeServer: () => void;
 }
 
 interface HomeData {
@@ -35,7 +37,7 @@ type LoadState =
     | { status: 'error'; message: string }
     | { status: 'ready'; data: HomeData };
 
-export function HomeScreen({ session, onLogout, onSessionExpired, onPlay }: Props) {
+export function HomeScreen({ session, onLogout, onSessionExpired, onPlay, onChangeServer }: Props) {
     const { width } = useWindowDimensions();
     const [state, setState] = useState<LoadState>({ status: 'loading' });
     /** Tarjeta cuya reproducción se está resolviendo (serie → episodio). */
@@ -118,15 +120,10 @@ export function HomeScreen({ session, onLogout, onSessionExpired, onPlay }: Prop
                         <Text style={styles.user}>{session.username}</Text>
                     </View>
 
-                    <Pressable
-                        onPress={onLogout}
-                        style={({ focused, pressed }) => [
-                            styles.headerButton,
-                            (focused || pressed) && styles.headerButtonFocused,
-                        ]}
-                    >
-                        <Text style={styles.headerButtonText}>Cerrar sesión</Text>
-                    </Pressable>
+                    <View style={styles.headerActions}>
+                        <FocusButton label="Cambiar servidor" onPress={onChangeServer} />
+                        <FocusButton label="Cerrar sesión" onPress={onLogout} />
+                    </View>
                 </View>
 
                 {notice && <Text style={styles.notice}>{notice}</Text>}
@@ -203,6 +200,13 @@ const styles = StyleSheet.create({
     user: {
         color: '#a1a1aa',
         fontSize: 14,
+    },
+    headerActions: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'flex-end',
+        gap: 8,
+        flexShrink: 1,
     },
     headerButton: {
         backgroundColor: '#27272a',
