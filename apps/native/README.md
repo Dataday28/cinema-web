@@ -47,7 +47,7 @@ adb -s <dispositivo> install -r android\app\build\outputs\apk\release\app-releas
 - Servidor desde los aparatos: la IP del PC en la red local (`http://IP:8096`), no `10.0.2.2`.
 - En el móvil (OnePlus/Oppo) la primera instalación por USB puede fallar sin mensaje hasta confirmarla en
   pantalla; basta con repetir `adb install`.
-- La APK de prueba se firma con la clave de depuración. La firma propia (*keystore*) llega en la V12.6.
+- La APK de prueba se firma con la clave de depuración. La firma propia (*keystore*) llega en la V12.8.
 
 ## Estructura (Expo Router, V12.3)
 

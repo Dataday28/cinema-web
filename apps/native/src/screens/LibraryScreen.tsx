@@ -62,7 +62,12 @@ export function LibraryScreen({ kind, session }: Props) {
             <Text style={styles.title}>{texts.title}</Text>
 
             <FocusRow>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.chipsRow}
+                    contentContainerStyle={styles.chips}
+                >
                     {SORTS.map((value) => (
                         <Chip key={value} label={SORT_LABELS[value]} selected={sort === value} onPress={() => setSort(value)} />
                     ))}
@@ -70,7 +75,12 @@ export function LibraryScreen({ kind, session }: Props) {
             </FocusRow>
 
             <FocusRow>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    style={styles.chipsRow}
+                    contentContainerStyle={styles.chips}
+                >
                     {PLAYED.map((value) => (
                         <Chip key={value} label={texts.played[value]} selected={played === value} onPress={() => setPlayed(value)} />
                     ))}
@@ -79,7 +89,12 @@ export function LibraryScreen({ kind, session }: Props) {
 
             {genres.length > 0 && (
                 <FocusRow>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={styles.chipsRow}
+                        contentContainerStyle={styles.chips}
+                    >
                         <Chip label="Todos los géneros" selected={!genreId} onPress={() => setGenreId(undefined)} />
                         {genres.map((genre) => (
                             <Chip
@@ -143,8 +158,14 @@ const styles = StyleSheet.create({
         fontSize: 24,
         fontWeight: '700',
     },
+    // Las filas de chips llegan hasta los bordes de la pantalla (antes se cortaban
+    // en el margen, V12.6a); el margen va dentro del contenido.
+    chipsRow: {
+        marginHorizontal: -24,
+    },
     chips: {
         gap: 8,
+        paddingHorizontal: 24,
     },
     count: {
         color: '#a1a1aa',

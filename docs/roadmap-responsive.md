@@ -283,8 +283,8 @@ Plan original:
   reproducción y perfil de dispositivo adaptados; interfaz rehecha), monorepo con `packages/core`, puntos
   delicados (http sin cifrar en Android, CA propias, perfil de dispositivo, progreso con `AppState`, foco
   nativo) y Fase 10: V12.0 prueba de concepto (decide si se sigue) → V12.1 estructura → V12.2 sesión →
-  V12.3 biblioteca → V12.4 reproductor → V12.5 TV → V12.6 revisión del diseño (añadida a petición del usuario)
-  → V12.7 distribución.
+  V12.3 biblioteca → V12.4 reproductor → V12.5 TV → V12.6 diseño del móvil → V12.7 diseño de la TV (revisión
+  del diseño añadida y dividida en dos a petición del usuario) → V12.8 distribución.
 - ✅ Plan aprobado por el usuario (Android Studio con emuladores de móvil y TV ya instalado).
 
 ## Fase 10 — App nativa (detalle en `docs/plan-react-native.md`)
@@ -440,7 +440,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   - TV: al elegir una pista se oculta la cabecera y el foco vuelve al vídeo (se quedaba en el botón de pistas). El
     foco invisible en los controles de Media3 se resuelve con los controles propios de la V12.5.
 
-### V12.5 — TV 🟡 en curso
+### V12.5 — TV ✅
 - ✅ **Parte a validada: controles propios del reproductor** (móvil y TV), en lugar de los de
   Media3 (`nativeControls={false}`).
   - `PlayerControls` (cabecera con salir y pistas; -10 s, reproducir/pausa, +10 s) y `SeekBar` (móvil: tocar o
@@ -462,18 +462,43 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     enfocado): filas de Inicio/búsqueda, chips de las bibliotecas y temporadas.
   - Atrás en Inicio: "¿Salir de la app?" (`ExitDialog`, como la web V10.1); Atrás otra vez o "Salir" cierra.
     Desde otra sección, Atrás vuelve a Inicio.
-- **Parte c (hecha, pendiente de validar): banner e interfaz 10-foot.**
+- ✅ **Parte c validada: banner e interfaz 10-foot.**
   - Banner del lanzador de Android TV (`assets/tv-banner.png`, 320×180, estilo del icono de la web: fondo
     oscuro y triángulo rojo) con la opción `androidTVBanner` de `@react-native-tvos/config-tv` (necesita prebuild).
   - `theme/tv.ts`: textos de 14 o menos +2 en la TV (`tvFont`) y margen derecho de seguridad por overscan
     (`TV_SAFE_RIGHT`, pestañas y detalles); el menú lateral tiene más margen a la izquierda.
-  - El resto del diseño (tamaños de tarjetas, jerarquía, icono propio de la app) se revisa en la V12.6.
-### V12.6 — Revisión del diseño (móvil y TV) ⏳
-- Añadida a petición del usuario: analizar el diseño de cada pantalla en los dos aparatos, proponer mejoras con
-  capturas, que el usuario elija y luego implementarlas por partes. Detalle en `docs/plan-react-native.md`.
-- Incluye (pedido por el usuario): **trickplay en móvil y TV**, miniaturas al mover la barra de progreso como en la web.
+  - El resto del diseño (tamaños de tarjetas, jerarquía, icono propio de la app) se revisa en la V12.6/V12.7.
 
-### V12.7 — Distribución ⏳
+### V12.6 — Diseño del móvil 🟡 en curso
+- Revisión del diseño añadida a petición del usuario y dividida en dos fases (móvil y TV) para centrarse en cada
+  aparato. Detalle en `docs/plan-react-native.md`.
+- El usuario aceptó todas las propuestas y añadió: hero en Películas y Series; tráiler en los hero (también en
+  detalles) como la web; hero solo con logo/título, sin botones ni sinopsis, y tocarlo abre los detalles; logo del
+  título en lugar del texto, como la web. Dependencias nuevas: `expo-linear-gradient` (degradados) y
+  `react-native-webview` (tráileres de YouTube, como el iframe de la web).
+- Partes:
+  - **a (hecha, pendiente de validar).** Correcciones e icono:
+    - Bordes de foco solo en la TV (`SHOW_FOCUS`): en el móvil salían al abrir la pantalla por el foco inicial
+      del mando. Al pulsar sigue habiendo respuesta visual.
+    - Detalles: franja negra bajo la barra de estado que aparece al desplazarse (el texto pasaba por debajo).
+    - Chips de filtros y temporadas hasta el borde de la pantalla (se cortaban en el margen).
+    - Títulos de los pósters en 2 líneas con altura fija.
+    - Icono propio (estilo del `icon.svg` de la web: fondo `#111318` y triángulo rojo), también adaptativo y
+      monocromo. Se instaló `expo-linear-gradient` (~58.0.4) para las partes siguientes.
+  - **b.** Hero nuevo (Inicio, Películas, Series): imagen bajo la barra de estado con degradado, logo, carrusel y
+    tocar para ver detalles; cabecera de Inicio con menú de perfil.
+  - **c.** Tráiler en los hero y en detalles.
+  - **d.** Inicio: "Continuar viendo" horizontal, más filas (Películas, Series, géneros) y esqueletos de carga.
+  - **e.** Películas/Series: filtros compactos en un panel inferior.
+  - **f.** Detalles: cabecera con degradado y logo, sinopsis plegada, episodios con progreso y siguiente marcado.
+  - **g.** Buscar (lupa, borrar, géneros sugeridos) y Mi lista (contador, estado vacío).
+  - **h.** Trickplay en el reproductor.
+
+### V12.7 — Diseño de la TV ⏳
+- Igual que la V12.6 pero para la TV (10-foot, foco, menú lateral). Incluye **trickplay en la TV** (miniaturas al
+  saltar con el mando).
+
+### V12.8 — Distribución ⏳
 
 ## Riesgos conocidos
 

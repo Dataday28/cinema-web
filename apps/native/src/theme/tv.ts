@@ -11,3 +11,10 @@ export const TV_SAFE_RIGHT = Platform.isTV ? 24 : 0;
 export function tvFont(size: number): number {
     return Platform.isTV && size <= 14 ? size + 2 : size;
 }
+
+/**
+ * Los bordes de foco son para el mando: en el móvil no se muestran (el foco
+ * inicial de `hasTVPreferredFocus` los encendía al abrir la pantalla, V12.6a).
+ * Al pulsar sí hay respuesta visual (`pressed`).
+ */
+export const SHOW_FOCUS = Platform.isTV;

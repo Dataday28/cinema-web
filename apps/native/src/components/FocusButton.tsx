@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
+import { SHOW_FOCUS } from '../theme/tv';
+
 interface Props {
     label: string;
     onPress: () => void;
@@ -39,7 +41,7 @@ export function FocusButton({
                 styles.button,
                 primary ? styles.primary : styles.secondary,
                 (disabled || loading) && styles.disabled,
-                (focused || pressed) && (primary ? styles.primaryFocused : styles.secondaryFocused),
+                ((SHOW_FOCUS && focused) || pressed) && (primary ? styles.primaryFocused : styles.secondaryFocused),
                 style,
             ]}
         >

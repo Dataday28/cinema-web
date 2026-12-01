@@ -216,17 +216,20 @@ Hallazgos para las siguientes versiones:
   ±10 s; movido desde la V12.4).
 - Banner del lanzador de Android TV.
 
-### V12.6 — Revisión del diseño (móvil y TV)
+### V12.6 y V12.7 — Revisión del diseño: móvil (V12.6) y TV (V12.7)
 
-Pedida por el usuario: con la app ya completa, revisar el diseño en los dos aparatos antes de distribuirla.
-- Analizar cada pantalla en el móvil y en la TV (Inicio, bibliotecas, Mi lista, búsqueda, detalles, reproductor,
-  servidor y login): jerarquía, tamaños, espaciado, colores, estados vacíos y de carga, foco y coherencia con la web.
+Pedida por el usuario: con la app ya completa, revisar el diseño antes de distribuirla. Dividida en dos fases,
+primero el móvil y después la TV, para centrarse en cada aparato. En cada una:
+- Analizar cada pantalla (Inicio, bibliotecas, Mi lista, búsqueda, detalles, reproductor, servidor y login):
+  jerarquía, tamaños, espaciado, colores, estados vacíos y de carga, coherencia con la web y, en la TV, el foco.
 - Proponer mejoras concretas, con capturas, para que el usuario **elija** cuáles hacer.
 - Implementar solo las elegidas, por partes y con validación del usuario en cada una.
-- **Trickplay en móvil y TV** (pedido por el usuario): miniaturas al mover la barra de progreso, como la web
-  (`TrickplayPreview`, imágenes de trickplay de Jellyfin), en los controles propios de la V12.5.
+- **Trickplay** (pedido por el usuario): miniaturas al mover la barra de progreso, como la web
+  (`TrickplayPreview`, imágenes de trickplay de Jellyfin), en los controles propios de la V12.5. En el móvil al
+  arrastrar (V12.6) y en la TV al saltar con el mando (V12.7).
+- V12.6 incluye además el **icono propio de la app** (ahora el genérico de Expo; sirve también para la TV).
 
-### V12.7 — Distribución y cierre (1.0 de la app)
+### V12.8 — Distribución y cierre (1.0 de la app)
 
 - Firma de la APK con *keystore* propio, guardado fuera del repositorio con copia de seguridad.
 - Compilación local, o con EAS Build si se decide (verificar coste/límites).

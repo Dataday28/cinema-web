@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { PlayerHeader } from './PlayerHeader';
 import { SeekBar } from './SeekBar';
+import { SHOW_FOCUS } from '../theme/tv';
 
 /** Qué control recibe el foco al aparecer en la TV. */
 export type ControlsFocus = 'play' | 'seek';
@@ -105,11 +106,11 @@ function ControlButton({ icon, label, onPress, large = false, hasTVPreferredFocu
             style={({ focused, pressed }) => [
                 styles.button,
                 large && styles.buttonLarge,
-                (focused || pressed) && styles.buttonFocused,
+                ((SHOW_FOCUS && focused) || pressed) && styles.buttonFocused,
             ]}
         >
             {({ focused, pressed }) => (
-                <MaterialIcons name={icon} size={large ? 48 : 36} color={focused || pressed ? '#000' : '#fff'} />
+                <MaterialIcons name={icon} size={large ? 48 : 36} color={(SHOW_FOCUS && focused) || pressed ? '#000' : '#fff'} />
             )}
         </Pressable>
     );

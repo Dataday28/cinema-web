@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { tvFont } from '../theme/tv';
+import { SHOW_FOCUS, tvFont } from '../theme/tv';
 
 interface Props {
     label: string;
@@ -18,7 +18,7 @@ export function Chip({ label, selected, onPress }: Props) {
             style={({ focused, pressed }) => [
                 styles.chip,
                 selected && styles.selected,
-                (focused || pressed) && styles.focused,
+                ((SHOW_FOCUS && focused) || pressed) && styles.focused,
             ]}
         >
             <Text style={[styles.text, selected && styles.selectedText]}>{label}</Text>

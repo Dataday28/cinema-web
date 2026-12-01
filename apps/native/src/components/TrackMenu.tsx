@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { AudioTrack, SubtitleTrack } from '@jellyfin-cinema/core/types/playback';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { tvFont } from '../theme/tv';
+import { SHOW_FOCUS, tvFont } from '../theme/tv';
 
 interface Props {
     visible: boolean;
@@ -97,7 +97,7 @@ function Option({
             hasTVPreferredFocus={preferFocus}
             accessibilityRole="button"
             accessibilityState={{ selected }}
-            style={({ focused, pressed }) => [styles.option, (focused || pressed) && styles.optionFocused]}
+            style={({ focused, pressed }) => [styles.option, ((SHOW_FOCUS && focused) || pressed) && styles.optionFocused]}
         >
             {/* Solo la opción activa lleva la marca; las demás dejan el hueco para alinear. */}
             <View style={styles.check}>{selected && <Ionicons name="checkmark" size={18} color="#fff" />}</View>

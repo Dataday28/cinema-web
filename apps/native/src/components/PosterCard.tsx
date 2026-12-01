@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
-import { tvFont } from '../theme/tv';
+import { SHOW_FOCUS, tvFont } from '../theme/tv';
 
 interface Props {
     item: PosterItem;
@@ -24,11 +24,11 @@ export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading 
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             hasTVPreferredFocus={hasTVPreferredFocus}
-            style={[styles.card, { width }, focused && styles.cardFocused]}
+            style={[styles.card, { width }, SHOW_FOCUS && focused && styles.cardFocused]}
             accessibilityRole="button"
             accessibilityLabel={item.subtitle ? `${item.title}, ${item.subtitle}` : item.title}
         >
-            <View style={[styles.poster, focused && styles.posterFocused]}>
+            <View style={[styles.poster, SHOW_FOCUS && focused && styles.posterFocused]}>
                 {item.posterUrl && !imageFailed ? (
                     <Image
                         source={{ uri: item.posterUrl }}
@@ -55,7 +55,8 @@ export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading 
                 )}
             </View>
 
-            <Text style={styles.title} numberOfLines={1}>
+            {/* Dos líneas con altura fija: casi todos los títulos se cortaban en una (V12.6a). */}
+            <Text style={styles.title} numberOfLines={2}>
                 {item.title}
             </Text>
             {item.subtitle && (
@@ -66,6 +67,8 @@ export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading 
         </Pressable>
     );
 }
+
+const TITLE_LINE = tvFont(13) + 4;
 
 const styles = StyleSheet.create({
     card: {
@@ -114,6 +117,8 @@ const styles = StyleSheet.create({
     title: {
         color: '#fff',
         fontSize: tvFont(13),
+        lineHeight: TITLE_LINE,
+        height: TITLE_LINE * 2,
         fontWeight: '600',
     },
     subtitle: {

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { tvFont } from '../theme/tv';
+import { SHOW_FOCUS, tvFont } from '../theme/tv';
 
 interface Props {
     title: string;
@@ -23,7 +23,7 @@ export function PlayerHeader({ title, details, showTracks, onBack, onOpenTracks 
                 onPress={onBack}
                 accessibilityRole="button"
                 accessibilityLabel={`Salir de ${title}`}
-                style={({ focused, pressed }) => [styles.back, (focused || pressed) && styles.focused]}
+                style={({ focused, pressed }) => [styles.back, ((SHOW_FOCUS && focused) || pressed) && styles.focused]}
             >
                 <Ionicons name="arrow-back" size={26} color="#fff" />
                 <View style={styles.titles}>
@@ -43,7 +43,7 @@ export function PlayerHeader({ title, details, showTracks, onBack, onOpenTracks 
                     onPress={onOpenTracks}
                     accessibilityRole="button"
                     accessibilityLabel="Audio y subtítulos"
-                    style={({ focused, pressed }) => [styles.tracks, (focused || pressed) && styles.focused]}
+                    style={({ focused, pressed }) => [styles.tracks, ((SHOW_FOCUS && focused) || pressed) && styles.focused]}
                 >
                     <Ionicons name="chatbox-ellipses-outline" size={22} color="#fff" />
                 </Pressable>

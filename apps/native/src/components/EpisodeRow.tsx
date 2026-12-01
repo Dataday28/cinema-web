@@ -3,7 +3,7 @@ import type { Episode } from '@jellyfin-cinema/core/types/media';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { tvFont } from '../theme/tv';
+import { SHOW_FOCUS, tvFont } from '../theme/tv';
 
 interface Props {
     episode: Episode;
@@ -24,7 +24,7 @@ export function EpisodeRow({ episode, highlighted, onPress }: Props) {
             style={({ focused, pressed }) => [
                 styles.row,
                 highlighted && styles.highlighted,
-                (focused || pressed) && styles.focused,
+                ((SHOW_FOCUS && focused) || pressed) && styles.focused,
             ]}
         >
             <View style={styles.thumb}>
