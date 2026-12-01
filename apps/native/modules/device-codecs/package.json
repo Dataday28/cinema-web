@@ -1,0 +1,7 @@
+{
+  "name": "device-codecs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Módulo nativo local: capacidades de decodificación del dispositivo (Android)",
+  "main": "index.ts"
+}

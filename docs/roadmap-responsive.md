@@ -394,6 +394,21 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     detalles (`navigation.ts`: `openDetails`, `openPlayer`).
   - `HeroBanner` en Inicio: una película al azar con fondo (`getFeaturedLibraryItems`), Reproducir y Más
     información; se conserva al volver del reproductor. Sin carrusel ni tráiler (opcionales).
+- ✅ **Parte c validada → V12.3 cerrada.**
+
+### V12.4 — Reproductor 🟡 en curso
+- **Parte a (hecha, pendiente de validar): perfil según el aparato.**
+  - Módulo nativo local `apps/native/modules/device-codecs` (Kotlin, Expo Modules API): decodificadores del
+    dispositivo (`MediaCodecList`), resolución máxima por códec, HEVC Main 10 y audio en *passthrough*
+    (`AudioTrack.isDirectPlaybackSupported`). El generador `create-expo-module --local` se quedaba colgado en
+    Windows: el módulo se completó a mano (solo generó `build.gradle`).
+  - `core/jellyfin/exoPlayerProfile` (+11 pruebas → 123): capacidades → `DeviceProfile` (directo con los códecs
+    del aparato; HEVC solo Main sin 10 bits; resolución máxima; conversión H.264 + AAC/AC3) y motivos de conversión
+    (`TranscodeReasons`) en español.
+  - Reproductor: si falla la reproducción directa, reintenta una vez con conversión total desde la misma posición
+    (como la web V4.2b); "Reintentar" sigue desde donde iba; la etiqueta muestra el modo y el motivo.
+- Parte b: menú propio de audio y subtítulos; preferencias por serie.
+- Parte c: giro a horizontal en el móvil, siguiente episodio, saltar intro/resumen, gestos táctiles.
 
 ## Riesgos conocidos
 

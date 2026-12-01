@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Compilación de los módulos nativos locales (Gradle/CMake): se regenera al compilar
+modules/*/android/build/
+modules/*/android/.cxx/
+modules/*/android/.gradle/

@@ -57,6 +57,10 @@ adb -s <dispositivo> install -r android\app\build\outputs\apk\release\app-releas
 - `src/screens/`, `src/components/`, `src/hooks/`, `src/jellyfin/`: pantallas, componentes, hooks y la capa sobre
   `@jellyfin-cinema/core`.
 - `plugins/withLongPathCmake.js`: plugin local de Expo (ver abajo).
+- `modules/device-codecs/`: módulo nativo local (Kotlin) que informa de los decodificadores y del audio en
+  *passthrough* del aparato; con eso `core/jellyfin/exoPlayerProfile` arma el perfil que se envía a Jellyfin.
+  `npx create-expo-module --local` se quedaba colgado en Windows, así que se escribió a mano siguiendo la estructura
+  de los módulos de Expo. Cambiar su código Kotlin exige recompilar la APK.
 
 ## Problemas ya resueltos
 
@@ -74,6 +78,9 @@ adb -s <dispositivo> install -r android\app\build\outputs\apk\release\app-releas
   TypeScript dice que `Pressable` no tiene `focused`, o la app falla al arrancar. Solución: `.npmrc` de la raíz con
   `legacy-peer-deps=true` (npm no instala *peers* solos; cada paquete declara lo que usa). **Tras instalar una
   librería, comprobar que no existe `apps/native/node_modules/react-native`.**
+- **`git add` fallaba con "Filename too long"** en `modules/device-codecs/android/build/...`: la carpeta de
+  compilación de los módulos locales no estaba ignorada. `.gitignore` de la app: `modules/*/android/build/`,
+  `.cxx/` y `.gradle/`. Solo se versiona el código fuente del módulo.
 - **El reproductor se cerraba solo al abrirse:** mientras se pide la sesión a Jellyfin el reproductor no tiene
   fuente y ExoPlayer da la lista vacía por terminada (`playToEnd`). Solo se cierra al terminar si ya empezó.
 - **Errores `Cannot find native module 'ExpoX'`** justo después de añadir una librería nativa: Metro envía el

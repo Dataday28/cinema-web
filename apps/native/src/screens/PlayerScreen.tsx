@@ -4,6 +4,8 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { PlayMethod } from '@jellyfin/sdk/lib/generated-client/models';
+
 import { classifyError } from '../jellyfin/client';
 import { getPlayback, reportProgress, reportStart, reportStopped, type NativePlayback } from '../jellyfin/playback';
 import type { StoredSession } from '../jellyfin/session';
@@ -29,10 +31,18 @@ const ignore = () => {};
  * pistas de audio y subtítulos. Informa a Jellyfin: inicio, progreso cada
  * 10 s y al pausar, y detención al salir, al terminar o al desmontar.
  */
+/** Petición de reproducción: la primera, el reintento o la conversión total tras un fallo. */
+interface PlaybackRequest {
+    token: number;
+    forceTranscode: boolean;
+    /** Posición desde la que seguir (reintento); sin ella, la guardada en Jellyfin. */
+    startSeconds?: number;
+}
+
 export function PlayerScreen({ session, itemId, onClose }: Props) {
     const [playback, setPlayback] = useState<NativePlayback | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [reloadToken, setReloadToken] = useState(0);
+    const [request, setRequest] = useState<PlaybackRequest>({ token: 0, forceTranscode: false });
     const [showInfo, setShowInfo] = useState(true);
 
     const player = useVideoPlayer(null, (p) => {
@@ -54,7 +64,7 @@ export function PlayerScreen({ session, itemId, onClose }: Props) {
         startedRef.current = false;
         stoppedRef.current = false;
 
-        getPlayback(session, itemId)
+        getPlayback(session, itemId, { forceTranscode: request.forceTranscode, startSeconds: request.startSeconds })
             .then((result) => {
                 if (cancelled) return;
 
@@ -81,7 +91,7 @@ export function PlayerScreen({ session, itemId, onClose }: Props) {
         return () => {
             cancelled = true;
         };
-    }, [session, itemId, player, reloadToken]);
+    }, [session, itemId, player, request]);
 
     // Información de la prueba (método de reproducción) unos segundos.
     useEffect(() => {
@@ -132,6 +142,19 @@ export function PlayerScreen({ session, itemId, onClose }: Props) {
         }
 
         if (next === 'error') {
+            // Formato que el aparato no puede reproducir tal cual: pedir la
+            // conversión total en el servidor una vez, desde la misma posición
+            // (como la web, V4.2b). Si también falla, mostrar el error.
+            if (current && !current.forcedTranscode && current.method !== PlayMethod.Transcode) {
+                const position = startedRef.current ? readPosition() : current.startSeconds;
+
+                stop();
+                setPlayback(null);
+                setShowInfo(true);
+                setRequest((previous) => ({ token: previous.token + 1, forceTranscode: true, startSeconds: position }));
+                return;
+            }
+
             setError(playerError?.message ? `El reproductor falló: ${playerError.message}` : 'El reproductor falló.');
         }
     });
@@ -192,11 +215,18 @@ export function PlayerScreen({ session, itemId, onClose }: Props) {
     // Al desmontar por cualquier otro motivo, informar la detención.
     useEffect(() => stop, [stop]);
 
+    // Reintentar desde donde iba, con el mismo modo (directo o conversión forzada).
     const retry = () => {
+        const position = positionRef.current;
+
         setError(null);
         setPlayback(null);
         setShowInfo(true);
-        setReloadToken((token) => token + 1);
+        setRequest((previous) => ({
+            token: previous.token + 1,
+            forceTranscode: previous.forceTranscode,
+            startSeconds: position > 0 ? position : previous.startSeconds,
+        }));
     };
 
     return (
@@ -225,7 +255,13 @@ export function PlayerScreen({ session, itemId, onClose }: Props) {
                     <Text style={styles.infoTitle} numberOfLines={1}>
                         {playback.title}
                     </Text>
-                    <Text style={styles.infoMethod}>{METHOD_LABEL[playback.method] ?? playback.method}</Text>
+                    <Text style={styles.infoMethod}>
+                        {METHOD_LABEL[playback.method] ?? playback.method}
+                        {playback.forcedTranscode ? ' (la reproducción directa falló)' : ''}
+                    </Text>
+                    {playback.transcodeReasons.length > 0 && (
+                        <Text style={styles.infoMethod}>Motivo: {playback.transcodeReasons.join(', ')}</Text>
+                    )}
                 </View>
             )}
 

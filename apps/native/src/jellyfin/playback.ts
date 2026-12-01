@@ -1,14 +1,15 @@
 import {
-    DlnaProfileType,
-    PlayMethod,
-    SubtitleDeliveryMethod,
-    type DeviceProfile,
-} from '@jellyfin/sdk/lib/generated-client/models';
+    createExoPlayerProfile,
+    getTranscodeReasons,
+    toPlaybackCapabilities,
+} from '@jellyfin-cinema/core/jellyfin/exoPlayerProfile';
+import { secondsToTicks, ticksToSeconds } from '@jellyfin-cinema/core/utils/time';
+import { PlayMethod, type DeviceProfile } from '@jellyfin/sdk/lib/generated-client/models';
+import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
 import { getMediaInfoApi } from '@jellyfin/sdk/lib/utils/api/media-info-api';
 import { getSessionApi } from '@jellyfin/sdk/lib/utils/api/session-api';
-import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
-import { secondsToTicks, ticksToSeconds } from '@jellyfin-cinema/core/utils/time';
 
+import { getDeviceCodecCapabilities } from '../../modules/device-codecs';
 import { createApi } from './client';
 import type { StoredSession } from './session';
 
@@ -23,54 +24,43 @@ export interface NativePlayback {
     mediaSourceId: string;
     playSessionId?: string;
     startSeconds: number;
+    /** Motivos de la conversión en el servidor (vacío si se reproduce en directo). */
+    transcodeReasons: string[];
+    /** Conversión total pedida tras fallar la reproducción directa. */
+    forcedTranscode: boolean;
 }
+
+export interface PlaybackOptions {
+    /**
+     * Convertir audio y vídeo en el servidor: reintento cuando el reproductor
+     * no puede con el archivo original (como la web, V4.2b).
+     */
+    forceTranscode?: boolean;
+    /** Empezar aquí en vez de en la posición guardada (p. ej. al reintentar). */
+    startSeconds?: number;
+}
+
+let profilePromise: Promise<DeviceProfile> | null = null;
 
 /**
- * Perfil para ExoPlayer (Media3) de la prueba de concepto. Más amplio que el
- * de la web: MKV, HEVC y VP9 en reproducción directa. AC3/E-AC3/DTS se
- * convierten a AAC porque el emulador no los decodifica; en la TV real se
- * revisará (V12.4: perfil según las capacidades del dispositivo).
+ * Perfil según lo que decodifica el dispositivo (módulo nativo DeviceCodecs +
+ * `core`). Se calcula una vez; si el módulo falla, se usa el mínimo seguro.
  */
-function createExoPlayerProfile(): DeviceProfile {
-    return {
-        Name: 'Jellyfin Cinema Android (PoC)',
-        MaxStreamingBitrate: 60_000_000,
-        MaxStaticBitrate: 100_000_000,
-        DirectPlayProfiles: [
-            {
-                Type: DlnaProfileType.Video,
-                Container: 'mp4,m4v,mkv,webm,mov',
-                VideoCodec: 'h264,hevc,vp9,av1',
-                AudioCodec: 'aac,mp3,opus,flac,vorbis',
-            },
-        ],
-        TranscodingProfiles: [
-            {
-                Type: DlnaProfileType.Video,
-                Container: 'ts',
-                VideoCodec: 'h264',
-                AudioCodec: 'aac',
-                Protocol: 'hls',
-                Context: 'Streaming',
-                MaxAudioChannels: '6',
-                MinSegments: 1,
-            },
-        ],
-        // Subtítulos de texto dentro del archivo: ExoPlayer los lee y se eligen
-        // en su menú. Los de imagen (PGS/VobSub) no están: Jellyfin los incrusta.
-        SubtitleProfiles: [
-            { Format: 'srt', Method: SubtitleDeliveryMethod.Embed },
-            { Format: 'subrip', Method: SubtitleDeliveryMethod.Embed },
-            { Format: 'ass', Method: SubtitleDeliveryMethod.Embed },
-            { Format: 'ssa', Method: SubtitleDeliveryMethod.Embed },
-            { Format: 'vtt', Method: SubtitleDeliveryMethod.Embed },
-            { Format: 'vtt', Method: SubtitleDeliveryMethod.Hls },
-        ],
-    };
+function getDeviceProfile(): Promise<DeviceProfile> {
+    profilePromise ??= getDeviceCodecCapabilities()
+        .then((info) => createExoPlayerProfile(toPlaybackCapabilities(info)))
+        .catch(() => createExoPlayerProfile({ videoCodecs: [], audioCodecs: [], hevcMain10: false, maxVideo: {} }));
+
+    return profilePromise;
 }
 
-export async function getPlayback(session: StoredSession, itemId: string): Promise<NativePlayback> {
+export async function getPlayback(
+    session: StoredSession,
+    itemId: string,
+    { forceTranscode = false, startSeconds }: PlaybackOptions = {}
+): Promise<NativePlayback> {
     const api = createApi(session.serverUrl, session.accessToken);
+    const deviceProfile = await getDeviceProfile();
 
     const [infoResponse, itemResponse] = await Promise.all([
         getMediaInfoApi(api).getPostedPlaybackInfo({
@@ -78,12 +68,12 @@ export async function getPlayback(session: StoredSession, itemId: string): Promi
             userId: session.userId,
             playbackInfoDto: {
                 UserId: session.userId,
-                DeviceProfile: createExoPlayerProfile(),
-                EnableDirectPlay: true,
-                EnableDirectStream: true,
+                DeviceProfile: deviceProfile,
+                EnableDirectPlay: !forceTranscode,
+                EnableDirectStream: !forceTranscode,
                 EnableTranscoding: true,
-                AllowVideoStreamCopy: true,
-                AllowAudioStreamCopy: true,
+                AllowVideoStreamCopy: !forceTranscode,
+                AllowAudioStreamCopy: !forceTranscode,
             },
         }),
         getLibraryApi(api).getItem({ itemId, userId: session.userId }),
@@ -109,10 +99,12 @@ export async function getPlayback(session: StoredSession, itemId: string): Promi
         headers,
         mediaSourceId: source.Id,
         playSessionId: infoResponse.data.PlaySessionId ?? undefined,
-        startSeconds: ticksToSeconds(item.UserData?.PlaybackPositionTicks ?? undefined),
+        startSeconds: startSeconds ?? ticksToSeconds(item.UserData?.PlaybackPositionTicks ?? undefined),
+        transcodeReasons: [] as string[],
+        forcedTranscode: forceTranscode,
     };
 
-    if (source.SupportsDirectPlay) {
+    if (source.SupportsDirectPlay && !forceTranscode) {
         const params = new URLSearchParams({ static: 'true', mediaSourceId: source.Id });
 
         return {
@@ -131,7 +123,8 @@ export async function getPlayback(session: StoredSession, itemId: string): Promi
         ...base,
         url: `${session.serverUrl}${source.TranscodingUrl}`,
         isHls: source.TranscodingSubProtocol?.toLowerCase() === 'hls' || source.TranscodingUrl.includes('.m3u8'),
-        method: source.SupportsDirectStream ? PlayMethod.DirectStream : PlayMethod.Transcode,
+        method: source.SupportsDirectStream && !forceTranscode ? PlayMethod.DirectStream : PlayMethod.Transcode,
+        transcodeReasons: getTranscodeReasons(source.TranscodingUrl),
     };
 }
 
