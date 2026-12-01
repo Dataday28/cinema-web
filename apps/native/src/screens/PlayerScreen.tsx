@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { pickAudioTrack, pickSubtitleTrack } from '@jellyfin-cinema/core/jellyfin/trackPreferences';
 import { getMediaSegments } from '@jellyfin-cinema/core/jellyfin/segments';
 import { getNextEpisode } from '@jellyfin-cinema/core/jellyfin/series';
@@ -10,6 +11,7 @@ import {
     getNextEpisodeTiming,
     getSkipTarget,
 } from '@jellyfin-cinema/core/utils/playbackTimeline';
+import { getHoldSkipSeconds, HOLD_SKIP_INTERVAL_MS } from '@jellyfin-cinema/core/utils/holdSkip';
 import { PlayMethod } from '@jellyfin/sdk/lib/generated-client/models';
 import { useEvent, useEventListener } from 'expo';
 import { StatusBar } from 'expo-status-bar';
@@ -24,11 +26,13 @@ import {
     StyleSheet,
     Text,
     useTVEventHandler,
+    useWindowDimensions,
     View,
+    type GestureResponderEvent,
 } from 'react-native';
 
 import { NextEpisodeCard } from '../components/NextEpisodeCard';
-import { PlayerHeader } from '../components/PlayerHeader';
+import { PlayerControls, type ControlsFocus } from '../components/PlayerControls';
 import { TrackMenu } from '../components/TrackMenu';
 import { useLandscapeLock } from '../hooks/useLandscapeLock';
 import { classifyError } from '../jellyfin/client';
@@ -44,8 +48,19 @@ interface Props {
     onPlayNext: (itemId: string) => void;
 }
 
-/** Segundos que la cabecera sigue visible tras el último toque o tecla. */
-const HEADER_SECONDS = 5;
+/** Segundos que los controles siguen visibles tras el último toque o tecla (reproduciendo). */
+const CONTROLS_SECONDS = 5;
+
+/** Doble toque (móvil): máximo entre los dos toques. */
+const DOUBLE_TAP_MS = 300;
+
+/** Mantener pulsado (react-native-tvos): tecla → dirección del salto. */
+const HOLD_KEYS: Record<string, -1 | 1> = {
+    longLeft: -1,
+    longRight: 1,
+    longRewind: -1,
+    longFastForward: 1,
+};
 
 /** Informe de progreso a Jellyfin cada 10 s (la posición se lee cada segundo para "Saltar intro"). */
 const PROGRESS_REPORT_SECONDS = 10;
@@ -88,9 +103,12 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
     const [playback, setPlayback] = useState<NativePlayback | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [request, setRequest] = useState<PlaybackRequest>({ token: 0, forceTranscode: false, applyPreference: true });
-    // Cabecera (salir, título, pistas): visible al empezar y con cada toque o tecla del mando.
-    const [headerVisible, setHeaderVisible] = useState(true);
-    const [headerToken, setHeaderToken] = useState(0);
+    // V12.5: controles propios. Visibles al empezar y con cada toque o tecla del mando.
+    const [controlsVisible, setControlsVisible] = useState(true);
+    const [controlsToken, setControlsToken] = useState(0);
+    const [focusTarget, setFocusTarget] = useState<ControlsFocus>('play');
+    // Indicador del doble toque ("-10 s" / "+10 s").
+    const [seekFlash, setSeekFlash] = useState<{ side: -1 | 1; token: number } | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
     // V12.4c: posición para "Saltar intro" y "Siguiente episodio".
     const [time, setTime] = useState({ current: 0, duration: 0 });
@@ -107,6 +125,8 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
     });
 
     const { status } = useEvent(player, 'statusChange', { status: player.status });
+    const { isPlaying: playing } = useEvent(player, 'playingChange', { isPlaying: player.playing });
+    const { width: screenWidth } = useWindowDimensions();
 
     const playbackRef = useRef<NativePlayback | null>(null);
     const startedRef = useRef(false);
@@ -114,6 +134,12 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
     const positionRef = useRef(0);
     const lastReportRef = useRef(0);
     const advancingRef = useRef(false);
+    const controlsVisibleRef = useRef(true);
+    const seekBarFocusedRef = useRef(false);
+    const lastTapRef = useRef({ at: 0, side: 0, wasVisible: false });
+    const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+    controlsVisibleRef.current = controlsVisible;
 
     // Segmentos (Intro Skipper): sin ellos, todo funciona igual.
     useEffect(() => {
@@ -217,40 +243,33 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
         };
     }, [session, itemId, player, request]);
 
-    const showHeader = useCallback(() => {
-        setHeaderVisible(true);
-        setHeaderToken((token) => token + 1);
+    /** Muestra los controles (o reinicia su temporizador). En la TV, `focus` elige qué se enfoca al aparecer. */
+    const showControls = useCallback((focus: ControlsFocus = 'play') => {
+        if (!controlsVisibleRef.current) setFocusTarget(focus);
+
+        controlsVisibleRef.current = true;
+        setControlsVisible(true);
+        setControlsToken((token) => token + 1);
     }, []);
 
-    // Se oculta tras unos segundos sin tocar nada (no con el menú de pistas abierto).
-    useEffect(() => {
-        if (!headerVisible || menuOpen) return;
+    const hideControls = useCallback(() => {
+        controlsVisibleRef.current = false;
+        setControlsVisible(false);
+    }, []);
 
-        const timer = setTimeout(() => setHeaderVisible(false), HEADER_SECONDS * 1000);
+    // Se ocultan tras unos segundos reproduciendo (en pausa o con el menú abierto, no).
+    useEffect(() => {
+        if (!controlsVisible || menuOpen || !playing) return;
+
+        const timer = setTimeout(hideControls, CONTROLS_SECONDS * 1000);
 
         return () => clearTimeout(timer);
-    }, [headerVisible, headerToken, menuOpen]);
+    }, [controlsVisible, controlsToken, menuOpen, playing, hideControls]);
 
-    /**
-     * Cerrar el menú de pistas. En la TV también se oculta la cabecera: el foco
-     * vuelve al vídeo y el mando sigue controlando la reproducción (si no, se
-     * quedaba en el botón de pistas sin poder volver a los controles).
-     */
     const closeMenu = useCallback(() => {
         setMenuOpen(false);
-
-        if (Platform.isTV) setHeaderVisible(false);
-    }, []);
-
-    // TV: cualquier tecla del mando la muestra (como los controles nativos).
-    useTVEventHandler(
-        useCallback(
-            (event: { eventType: string }) => {
-                if (event.eventType !== 'blur' && event.eventType !== 'focus') showHeader();
-            },
-            [showHeader]
-        )
-    );
+        showControls();
+    }, [showControls]);
 
     const readPosition = useCallback(() => {
         try {
@@ -261,6 +280,64 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
 
         return positionRef.current;
     }, [player]);
+
+    /** Saltar a una posición (sin pasar del final: lo daría por terminado). */
+    const seekTo = useCallback(
+        (seconds: number) => {
+            let duration = 0;
+
+            try {
+                duration = player.duration;
+            } catch {
+                return;
+            }
+
+            const target = Math.max(0, duration > 0 ? Math.min(seconds, duration - 1) : seconds);
+
+            player.currentTime = target;
+            positionRef.current = target;
+            setTime({ current: Math.floor(target), duration });
+        },
+        [player]
+    );
+
+    const skipBy = useCallback((delta: number) => seekTo(readPosition() + delta), [seekTo, readPosition]);
+
+    const togglePlay = useCallback(() => {
+        if (player.playing) {
+            player.pause();
+        } else {
+            player.play();
+        }
+    }, [player]);
+
+    /**
+     * Mantener izquierda/derecha en el mando: react-native-tvos avisa una vez al
+     * empezar ("longLeft") y otra al soltar. Entretanto, un salto cada 200 ms,
+     * cada vez más largo (10 s → 60 s, como la web V10.4).
+     */
+    const stopHoldSkip = useCallback(() => {
+        if (holdTimerRef.current) clearInterval(holdTimerRef.current);
+
+        holdTimerRef.current = null;
+    }, []);
+
+    const startHoldSkip = useCallback(
+        (sign: -1 | 1) => {
+            stopHoldSkip();
+
+            let count = 0;
+
+            skipBy(sign * getHoldSkipSeconds(count));
+            holdTimerRef.current = setInterval(() => {
+                count += 1;
+                skipBy(sign * getHoldSkipSeconds(count));
+            }, HOLD_SKIP_INTERVAL_MS);
+        },
+        [skipBy, stopHoldSkip]
+    );
+
+    useEffect(() => stopHoldSkip, [stopHoldSkip]);
 
     const stop = useCallback(() => {
         const current = playbackRef.current;
@@ -340,7 +417,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
 
                 stop();
                 setPlayback(null);
-                showHeader();
+                showControls();
                 setRequest((previous) => ({
                     ...previous,
                     token: previous.token + 1,
@@ -441,16 +518,137 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
         player.currentTime = getSkipTarget(activeSkipSegment, time.duration);
     };
 
-    // Atrás (móvil y mando): detener e informar antes de salir. Con el menú de
-    // pistas abierto, el propio menú (Modal) cierra con Atrás.
+    // "Saltar intro" o "Siguiente episodio" en pantalla: con los controles
+    // ocultos tienen el foco y Aceptar es para ellos.
+    const overlayHasFocus = !!activeSkipSegment || showNextCard;
+
+    /**
+     * Mando de la TV (como la web, V10.4). Con los controles ocultos: Aceptar =
+     * reproducir/pausa, izquierda/derecha = saltos (acelerados al mantener),
+     * arriba/abajo = mostrar controles. Visibles: las flechas mueven el foco y
+     * en la barra de progreso izquierda/derecha saltan. Las teclas multimedia
+     * funcionan siempre.
+     */
+    useTVEventHandler(
+        useCallback(
+            (event: { eventType: string; eventKeyAction?: unknown }) => {
+                if (menuOpen || error) return;
+
+                const type = event.eventType;
+                // react-native-tvos avisa al soltar la tecla (1); las pulsaciones
+                // largas, al empezar (0) y al soltar (1).
+                const released = Number(event.eventKeyAction) === 1;
+                const seeking = !controlsVisibleRef.current || seekBarFocusedRef.current;
+                const holdSign = HOLD_KEYS[type];
+
+                if (holdSign !== undefined) {
+                    if (released) {
+                        stopHoldSkip();
+                    } else if (seeking || type === 'longRewind' || type === 'longFastForward') {
+                        startHoldSkip(holdSign);
+                        showControls('seek');
+                    }
+
+                    return;
+                }
+
+                if (!released) return;
+
+                switch (type) {
+                    case 'playPause':
+                        togglePlay();
+                        showControls();
+                        return;
+                    case 'play':
+                        player.play();
+                        return;
+                    case 'pause':
+                        player.pause();
+                        showControls();
+                        return;
+                    case 'rewind':
+                    case 'fastForward':
+                        skipBy(type === 'rewind' ? -10 : 10);
+                        showControls('seek');
+                        return;
+                }
+
+                const horizontal = type === 'left' || type === 'right';
+                const sign = type === 'left' ? -1 : 1;
+
+                if (!controlsVisibleRef.current) {
+                    if (type === 'select' && !overlayHasFocus) {
+                        togglePlay();
+                        showControls();
+                    } else if (horizontal) {
+                        skipBy(sign * 10);
+                        showControls('seek');
+                    } else if (type === 'up' || type === 'down') {
+                        showControls();
+                    }
+
+                    return;
+                }
+
+                if (horizontal && seekBarFocusedRef.current) skipBy(sign * 10);
+
+                // Cualquier tecla con los controles visibles reinicia su temporizador.
+                showControls();
+            },
+            [menuOpen, error, togglePlay, showControls, startHoldSkip, stopHoldSkip, skipBy, overlayHasFocus, player]
+        )
+    );
+
+    /** Móvil: un toque muestra u oculta los controles; doble toque a un lado salta 10 s. */
+    const handleSurfacePress = (event: GestureResponderEvent) => {
+        const x = event.nativeEvent.locationX;
+        const side = x < screenWidth / 3 ? -1 : x > (screenWidth * 2) / 3 ? 1 : 0;
+        const now = Date.now();
+        const last = lastTapRef.current;
+
+        if (side !== 0 && last.side === side && now - last.at < DOUBLE_TAP_MS) {
+            // Segundo toque: saltar y dejar los controles como estaban antes del primero.
+            skipBy(side * 10);
+            setSeekFlash({ side, token: now });
+            lastTapRef.current = { at: now, side, wasVisible: last.wasVisible };
+
+            if (last.wasVisible) showControls();
+            else hideControls();
+
+            return;
+        }
+
+        lastTapRef.current = { at: now, side, wasVisible: controlsVisibleRef.current };
+
+        if (controlsVisibleRef.current) hideControls();
+        else showControls();
+    };
+
+    // El indicador del doble toque desaparece solo.
+    useEffect(() => {
+        if (!seekFlash) return;
+
+        const timer = setTimeout(() => setSeekFlash(null), 700);
+
+        return () => clearTimeout(timer);
+    }, [seekFlash]);
+
+    // Atrás: en la TV, con los controles visibles, primero los oculta; si no,
+    // detener e informar antes de salir. Con el menú de pistas abierto, el
+    // propio menú (Modal) cierra con Atrás.
     useEffect(() => {
         const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-            close();
+            if (Platform.isTV && controlsVisibleRef.current && !error) {
+                hideControls();
+            } else {
+                close();
+            }
+
             return true;
         });
 
         return () => subscription.remove();
-    }, [close]);
+    }, [close, hideControls, error]);
 
     // A segundo plano (botón Inicio, otra app): pausar e informar la posición.
     useEffect(() => {
@@ -547,7 +745,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
 
         setError(null);
         setPlayback(null);
-        showHeader();
+        showControls();
         setRequest((previous) => ({
             ...previous,
             token: previous.token + 1,
@@ -569,37 +767,77 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
         : undefined;
 
     return (
-        // Cualquier toque (también sobre los controles nativos) muestra la cabecera.
-        <View style={styles.container} onTouchStart={showHeader}>
+        <View style={styles.container}>
             <StatusBar hidden />
 
             <VideoView
                 player={player}
                 style={StyleSheet.absoluteFill}
                 contentFit="contain"
-                nativeControls
-                // Ya está a pantalla completa y en horizontal: sin el botón (giraba a vertical).
+                // V12.5: controles propios (en los de Media3 no se veía el foco en la TV).
+                nativeControls={false}
                 fullscreenOptions={{ enable: false }}
-                buttonOptions={{
-                    // Audio y subtítulos van en el menú propio (todas las pistas del archivo).
-                    showSettings: false,
-                    showSubtitles: false,
-                    showSeekForward: true,
-                    showSeekBackward: true,
-                }}
             />
+
+            {/*
+              TV con los controles ocultos: algo tiene que tener el foco o Android no
+              entrega las teclas del mando a la app (las gestiona useTVEventHandler).
+            */}
+            {Platform.isTV && !controlsVisible && !overlayHasFocus && !error && !menuOpen && (
+                <Pressable
+                    style={StyleSheet.absoluteFill}
+                    focusable
+                    hasTVPreferredFocus
+                    onPress={() => {}}
+                    accessibilityLabel="Reproductor"
+                />
+            )}
+
+            {/* Móvil: toques y doble toque sobre el vídeo (la TV usa el mando). */}
+            {!Platform.isTV && !error && (
+                <Pressable style={StyleSheet.absoluteFill} onPress={handleSurfacePress} accessible={false} />
+            )}
+
+            {seekFlash && (
+                <View
+                    style={[styles.seekFlash, seekFlash.side < 0 ? styles.seekFlashLeft : styles.seekFlashRight]}
+                    pointerEvents="none"
+                >
+                    <MaterialIcons name={seekFlash.side < 0 ? 'replay-10' : 'forward-10'} size={40} color="#fff" />
+                </View>
+            )}
 
             {!error && (!playback || status === 'loading') && (
                 <ActivityIndicator size="large" color="#fff" style={styles.loading} pointerEvents="none" />
             )}
 
-            {headerVisible && !error && (
-                <PlayerHeader
+            {controlsVisible && !error && (
+                <PlayerControls
                     title={playback?.title ?? ''}
                     details={playbackDetails}
                     showTracks={hasTracks}
+                    playing={playing}
+                    position={time.current}
+                    duration={time.duration}
+                    focusTarget={focusTarget}
                     onBack={close}
                     onOpenTracks={() => setMenuOpen(true)}
+                    onTogglePlay={() => {
+                        togglePlay();
+                        showControls();
+                    }}
+                    onSkip={(seconds) => {
+                        skipBy(seconds);
+                        showControls();
+                    }}
+                    onSeek={(seconds) => {
+                        seekTo(seconds);
+                        showControls();
+                    }}
+                    onInteraction={showControls}
+                    onSeekBarFocusChange={(focused) => {
+                        seekBarFocusedRef.current = focused;
+                    }}
                 />
             )}
 
@@ -609,7 +847,11 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                     hasTVPreferredFocus
                     onPress={skipSegment}
                     accessibilityRole="button"
-                    style={({ focused, pressed }) => [styles.skipButton, (focused || pressed) && styles.skipButtonFocused]}
+                    style={({ focused, pressed }) => [
+                        styles.skipButton,
+                        controlsVisible && styles.raised,
+                        (focused || pressed) && styles.skipButtonFocused,
+                    ]}
                 >
                     {({ focused, pressed }) => (
                         <>
@@ -632,6 +874,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                     secondsLeft={secondsUntilNext}
                     onPlayNow={goToNextEpisode}
                     onDismiss={() => setNextDismissed(true)}
+                    raised={controlsVisible}
                 />
             )}
 
@@ -693,6 +936,26 @@ const styles = StyleSheet.create({
         borderWidth: 2,
         borderColor: 'rgba(255,255,255,0.5)',
         backgroundColor: 'rgba(0,0,0,0.7)',
+    },
+    raised: {
+        bottom: 120,
+    },
+    seekFlash: {
+        position: 'absolute',
+        top: '50%',
+        width: 96,
+        height: 96,
+        marginTop: -48,
+        borderRadius: 48,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(0,0,0,0.5)',
+    },
+    seekFlashLeft: {
+        left: '12%',
+    },
+    seekFlashRight: {
+        right: '12%',
     },
     skipButtonFocused: {
         backgroundColor: '#fff',

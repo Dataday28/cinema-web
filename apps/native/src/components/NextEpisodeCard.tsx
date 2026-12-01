@@ -10,18 +10,20 @@ interface Props {
     secondsLeft: number;
     onPlayNow: () => void;
     onDismiss: () => void;
+    /** Más arriba cuando los controles del reproductor están visibles. */
+    raised?: boolean;
 }
 
 /**
  * Tarjeta "Siguiente episodio" al final de un episodio (V12.4c), como la web:
  * en los últimos 20 s o al empezar los créditos. En la TV recibe el foco.
  */
-export function NextEpisodeCard({ episode, secondsLeft, onPlayNow, onDismiss }: Props) {
+export function NextEpisodeCard({ episode, secondsLeft, onPlayNow, onDismiss, raised = false }: Props) {
     const [imageFailed, setImageFailed] = useState(false);
     const countdown = Number.isFinite(secondsLeft) ? Math.max(0, Math.ceil(secondsLeft)) : null;
 
     return (
-        <View style={styles.card}>
+        <View style={[styles.card, raised && styles.raised]}>
             {episode.image && !imageFailed ? (
                 <Image source={{ uri: episode.image }} style={styles.image} onError={() => setImageFailed(true)} />
             ) : null}
@@ -52,6 +54,9 @@ const styles = StyleSheet.create({
         padding: 12,
         borderRadius: 12,
         backgroundColor: 'rgba(24,24,27,0.92)',
+    },
+    raised: {
+        bottom: 120,
     },
     image: {
         width: 128,

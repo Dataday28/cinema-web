@@ -222,6 +222,8 @@ Pedida por el usuario: con la app ya completa, revisar el diseño en los dos apa
   servidor y login): jerarquía, tamaños, espaciado, colores, estados vacíos y de carga, foco y coherencia con la web.
 - Proponer mejoras concretas, con capturas, para que el usuario **elija** cuáles hacer.
 - Implementar solo las elegidas, por partes y con validación del usuario en cada una.
+- **Trickplay en móvil y TV** (pedido por el usuario): miniaturas al mover la barra de progreso, como la web
+  (`TrickplayPreview`, imágenes de trickplay de Jellyfin), en los controles propios de la V12.5.
 
 ### V12.7 — Distribución y cierre (1.0 de la app)
 

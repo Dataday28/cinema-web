@@ -440,10 +440,26 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   - TV: al elegir una pista se oculta la cabecera y el foco vuelve al vídeo (se quedaba en el botón de pistas). El
     foco invisible en los controles de Media3 se resuelve con los controles propios de la V12.5.
 
-### V12.5 — TV ⏳
+### V12.5 — TV 🟡 en curso
+- **Parte a (hecha, pendiente de validar): controles propios del reproductor** (móvil y TV), en lugar de los de
+  Media3 (`nativeControls={false}`).
+  - `PlayerControls` (cabecera con salir y pistas; -10 s, reproducir/pausa, +10 s) y `SeekBar` (móvil: tocar o
+    arrastrar; TV: enfocable, izquierda/derecha saltan). Foco siempre visible (borde azul/blanco). Se ocultan a
+    los 5 s reproduciendo; en pausa se quedan.
+  - Mando (`useTVEventHandler`): react-native-tvos solo avisa al **soltar** la tecla (`eventKeyAction` 1) y, al
+    mantener, una vez `longLeft`/`longRight` al empezar y otra al soltar. Ocultos: Aceptar = pausa, izquierda/
+    derecha = ±10 s, arriba/abajo = mostrar. Mantener = saltos acelerados (10→60 s, `core/utils/holdSkip`, antes
+    en la web). Teclas multimedia siempre. Atrás oculta los controles antes de salir.
+  - Con los controles ocultos, una capa invisible enfocable conserva el foco: sin nada enfocado Android no entrega
+    las teclas a la app. En la barra, `nextFocusLeft/Right` apuntan a ella misma (Android mueve el foco al pulsar
+    y el salto se hace al soltar).
+  - Móvil: un toque muestra/oculta; doble toque a un lado salta ±10 s (con indicador). Gestos táctiles movidos
+    desde la V12.4.
+- Siguen: memoria del foco por fila, pestañas para TV, confirmación al salir, banner del lanzador.
 ### V12.6 — Revisión del diseño (móvil y TV) ⏳
 - Añadida a petición del usuario: analizar el diseño de cada pantalla en los dos aparatos, proponer mejoras con
   capturas, que el usuario elija y luego implementarlas por partes. Detalle en `docs/plan-react-native.md`.
+- Incluye (pedido por el usuario): **trickplay en móvil y TV**, miniaturas al mover la barra de progreso como en la web.
 
 ### V12.7 — Distribución ⏳
 
