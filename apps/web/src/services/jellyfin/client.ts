@@ -3,6 +3,7 @@ import {
     type Api,
 } from '@jellyfin/sdk';
 import { configureJellyfinClient } from '@jellyfin-cinema/core/jellyfin/client';
+import { installJellyfinErrorInterceptor } from '@jellyfin-cinema/core/jellyfin/interceptors';
 import { getActiveServerAddress } from './serverStore';
 import { APP_VERSION } from '../../appInfo';
 
@@ -63,49 +64,16 @@ type NetworkErrorHandler = () => void;
 
 let unauthorizedHandler: UnauthorizedHandler | null = null;
 let networkErrorHandler: NetworkErrorHandler | null = null;
-let interceptorInstalled = false;
 
-/** El login responde 401 con credenciales incorrectas: no es "sesión caducada". */
-const AUTH_ENDPOINT = '/Users/AuthenticateByName';
-
+/** Interceptor compartido con la app (`@jellyfin-cinema/core/jellyfin/interceptors`). */
 function installInterceptor() {
-    if (interceptorInstalled) return;
-
-    interceptorInstalled = true;
-
     // Instancia global de axios: la que usan todas las Api del SDK.
-    const api = jellyfin.createApi(getJellyfinUrl() || 'http://localhost');
-
-    api.axiosInstance.interceptors.response.use(
-        (response) => response,
-        (error: unknown) => {
-            const { response, config, code } = (error ?? {}) as {
-                code?: string;
-                response?: { status?: number };
-                config?: {
-                    url?: string;
-                    headers?: { get?: (name: string) => unknown };
-                };
-            };
-
-            if (
-                response?.status === 401 &&
-                !config?.url?.includes(AUTH_ENDPOINT)
-            ) {
-                const header = config?.headers?.get?.('Authorization');
-
-                unauthorizedHandler?.(
-                    typeof header === 'string' ? header : undefined
-                );
-            }
-
-            // Sin respuesta y no cancelada a propósito: posible pérdida de conexión.
-            if (!response && code !== 'ERR_CANCELED') {
-                networkErrorHandler?.();
-            }
-
-            return Promise.reject(error);
-        }
+    installJellyfinErrorInterceptor(
+        jellyfin.createApi(getJellyfinUrl() || 'http://localhost'),
+        () => ({
+            onUnauthorized: (header) => unauthorizedHandler?.(header),
+            onNetworkError: () => networkErrorHandler?.(),
+        })
     );
 }
 

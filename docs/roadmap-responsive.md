@@ -351,8 +351,16 @@ Plan original:
     `LoginScreen` (servidor elegido + "Cambiar servidor"); Inicio con "Cambiar servidor". Componentes `Field` y
     `FocusButton` (foco visible con el mando).
   - Sin detección por UDP (necesitaría un módulo nativo): queda como opcional.
-- Parte b: sesión caducada (401 en cualquier petición → login con aviso; validar el token al arrancar) e
-  indicador de conexión con ping, como en la web.
+- ✅ **Parte a validada.**
+- **Parte b (hecha, pendiente de validar): sesión caducada e indicador de conexión.**
+  - `core/jellyfin/interceptors` (`installJellyfinErrorInterceptor`, +5 pruebas → 114): el interceptor de 401 y
+    errores de red de la web pasa al núcleo; la web lo usa sin cambiar `setUnauthorizedHandler` ni
+    `setNetworkErrorHandler`.
+  - App: 401 del token actual → login del mismo servidor con "Tu sesión ha caducado" (se ignoran 401 tardíos de
+    tokens anteriores); el token guardado se valida en segundo plano al arrancar (`validateSession`).
+  - `useConnection` + `ConnectionBanner`: ping (`pingServer`) cada 60 s con conexión y 10 s sin ella, al volver a
+    primer plano y tras un error de red; aviso con "Reintentar ahora" y "Cambiar servidor" (en login e Inicio, no
+    en el reproductor). Inicio recarga solo al recuperar la conexión si había quedado en error.
 
 ## Riesgos conocidos
 

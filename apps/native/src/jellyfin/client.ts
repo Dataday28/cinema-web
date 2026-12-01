@@ -1,5 +1,9 @@
 import { configureJellyfinClient } from '@jellyfin-cinema/core/jellyfin/client';
 import { classifyJellyfinError } from '@jellyfin-cinema/core/jellyfin/errors';
+import {
+    installJellyfinErrorInterceptor,
+    type JellyfinErrorHandlers,
+} from '@jellyfin-cinema/core/jellyfin/interceptors';
 import { Jellyfin, type Api } from '@jellyfin/sdk';
 import { Platform } from 'react-native';
 
@@ -38,6 +42,23 @@ export function initJellyfin(deviceId: string): void {
         createApi: (accessToken) => createApi(activeServerUrl, accessToken),
         getServerUrl: () => activeServerUrl,
     });
+
+    // Instancia global de axios (la de todas las Api del SDK): 401 y fallos de red.
+    installJellyfinErrorInterceptor(jellyfin.createApi('http://localhost'), () => errorHandlers);
+}
+
+let errorHandlers: JellyfinErrorHandlers = {};
+
+/**
+ * Qué hacer ante un 401 (sesión caducada) o una petición sin respuesta, en
+ * cualquier petición del SDK. Devuelve la función para quitarlos.
+ */
+export function setJellyfinErrorHandlers(handlers: JellyfinErrorHandlers): () => void {
+    errorHandlers = handlers;
+
+    return () => {
+        if (errorHandlers === handlers) errorHandlers = {};
+    };
 }
 
 /** Instancia del SDK (para buscar servidores con `@jellyfin-cinema/core/jellyfin/discovery`). */

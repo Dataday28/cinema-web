@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -25,6 +25,8 @@ interface Props {
     /** Id del elemento a reproducir (película o episodio ya resuelto). */
     onPlay: (itemId: string) => void;
     onChangeServer: () => void;
+    /** Aumenta al recuperarse la conexión: si Inicio quedó en error, recarga solo. */
+    reconnectCount: number;
 }
 
 interface HomeData {
@@ -37,7 +39,7 @@ type LoadState =
     | { status: 'error'; message: string }
     | { status: 'ready'; data: HomeData };
 
-export function HomeScreen({ session, onLogout, onSessionExpired, onPlay, onChangeServer }: Props) {
+export function HomeScreen({ session, onLogout, onSessionExpired, onPlay, onChangeServer, reconnectCount }: Props) {
     const { width } = useWindowDimensions();
     const [state, setState] = useState<LoadState>({ status: 'loading' });
     /** Tarjeta cuya reproducción se está resolviendo (serie → episodio). */
@@ -71,6 +73,15 @@ export function HomeScreen({ session, onLogout, onSessionExpired, onPlay, onChan
     useEffect(() => {
         void load();
     }, [load]);
+
+    // Volvió la conexión: recargar solo si Inicio se quedó con error (como la web, V6.3).
+    const reloadIfFailed = useEffectEvent(() => {
+        if (state.status === 'error') void load();
+    });
+
+    useEffect(() => {
+        if (reconnectCount > 0) reloadIfFailed();
+    }, [reconnectCount]);
 
     const retry = () => {
         setState({ status: 'loading' });

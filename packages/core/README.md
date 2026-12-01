@@ -11,6 +11,8 @@ utilidades puras. El `tsconfig` no incluye `DOM` para que el compilador lo impid
 | `types/media`, `types/playback` | Tipos de elementos (`MediaItem`) y de reproducción |
 | `jellyfin/client` | Cliente configurable: `configureJellyfinClient`, `createJellyfinApi`, `getJellyfinUrl` |
 | `jellyfin/errors` | `classifyJellyfinError`, `getJellyfinErrorMessage`, `isRetryableError` |
+| `jellyfin/interceptors` | Interceptor de axios: sesión caducada (401) y peticiones sin respuesta |
+| `jellyfin/servers`, `discovery` | Dirección y lista de servidores recientes; buscar y comprobar servidores |
 | `jellyfin/auth`, `system`, `userData` | Login y sesión, información del servidor, Mi lista / visto |
 | `jellyfin/library`, `details`, `search`, `series` | Biblioteca, detalles, búsqueda, temporadas y episodios |
 | `jellyfin/mappers`, `images` | Respuesta del SDK → `MediaItem`, URLs de imágenes |

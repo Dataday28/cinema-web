@@ -1,9 +1,12 @@
+import { validateSession } from '@jellyfin-cinema/core/jellyfin/auth';
 import type { FoundServer } from '@jellyfin-cinema/core/jellyfin/discovery';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { initJellyfin, setActiveServer } from './src/jellyfin/client';
+import { ConnectionBanner } from './src/components/ConnectionBanner';
+import { useConnection } from './src/hooks/useConnection';
+import { initJellyfin, setActiveServer, setJellyfinErrorHandlers } from './src/jellyfin/client';
 import { logout } from './src/jellyfin/library';
 import {
     clearServerSession,
@@ -40,7 +43,14 @@ export default function App() {
 
         const session = getServerSession(server.address);
 
-        setState(session ? { status: 'signedIn', session } : { status: 'login', server, notice });
+        if (session) {
+            // Comprobar el token guardado en segundo plano: si caducó, el
+            // interceptor (401) lleva al login. Sin red se conserva la sesión.
+            validateSession(session.accessToken).catch(() => {});
+            setState({ status: 'signedIn', session });
+        } else {
+            setState({ status: 'login', server, notice });
+        }
     }, []);
 
     useEffect(() => {
@@ -110,8 +120,41 @@ export default function App() {
 
     const handleChangeServer = useCallback(() => setState({ status: 'selectServer' }), []);
 
+    // Conexión: en el login y en Inicio (el reproductor tiene sus propios errores).
+    const connection = useConnection(
+        state.status === 'login' || (state.status === 'signedIn' && !state.playingId)
+    );
+
+    const onUnauthorized = useEffectEvent((authorizationHeader?: string) => {
+        if (state.status !== 'signedIn') return;
+
+        // 401 tardío de un token anterior (otro servidor o sesión ya cerrada): se ignora.
+        if (authorizationHeader && !authorizationHeader.includes(state.session.accessToken)) return;
+
+        handleSessionExpired();
+    });
+
+    const onNetworkError = useEffectEvent(() => connection.reportNetworkError());
+
+    useEffect(
+        () =>
+            setJellyfinErrorHandlers({
+                onUnauthorized: (header) => onUnauthorized(header),
+                onNetworkError: () => onNetworkError(),
+            }),
+        []
+    );
+
     return (
         <View style={styles.container}>
+            {!connection.online && (
+                <ConnectionBanner
+                    checking={connection.checking}
+                    onRetry={connection.checkNow}
+                    onChangeServer={handleChangeServer}
+                />
+            )}
+
             {state.status === 'starting' && <ActivityIndicator size="large" color="#fff" style={styles.center} />}
 
             {state.status === 'selectServer' && <ServerScreen onSelect={handleSelectServer} />}
@@ -132,6 +175,7 @@ export default function App() {
                     onSessionExpired={handleSessionExpired}
                     onPlay={(itemId) => setState({ ...state, playingId: itemId })}
                     onChangeServer={handleChangeServer}
+                    reconnectCount={connection.reconnectCount}
                 />
             )}
 
