@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
 
@@ -8,10 +8,12 @@ interface Props {
     width: number;
     onPress: (item: PosterItem) => void;
     hasTVPreferredFocus?: boolean;
+    /** Se está preparando la reproducción (p. ej. buscando el episodio de una serie). */
+    loading?: boolean;
 }
 
 /** Tarjeta 2:3 con póster, título y barra de progreso. Enfocable con el mando. */
-export function PosterCard({ item, width, onPress, hasTVPreferredFocus }: Props) {
+export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading = false }: Props) {
     const [focused, setFocused] = useState(false);
     const [imageFailed, setImageFailed] = useState(false);
 
@@ -37,6 +39,12 @@ export function PosterCard({ item, width, onPress, hasTVPreferredFocus }: Props)
                     <Text style={styles.placeholder} numberOfLines={3}>
                         {item.title}
                     </Text>
+                )}
+
+                {loading && (
+                    <View style={styles.loading}>
+                        <ActivityIndicator color="#fff" />
+                    </View>
                 )}
 
                 {item.progress !== undefined && (
@@ -83,6 +91,12 @@ const styles = StyleSheet.create({
         fontSize: 13,
         textAlign: 'center',
         padding: 8,
+    },
+    loading: {
+        ...StyleSheet.absoluteFill,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: 'rgba(0,0,0,0.5)',
     },
     progressTrack: {
         position: 'absolute',

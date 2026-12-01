@@ -13,7 +13,7 @@ import {
 
 import { PosterCard } from '../components/PosterCard';
 import { classifyError } from '../jellyfin/client';
-import { getContinueWatching, getMovies, type PosterItem } from '../jellyfin/library';
+import { getHomeRows, getPlayableId, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
 
 interface Props {
@@ -21,12 +21,13 @@ interface Props {
     onLogout: () => void;
     /** El servidor rechazó el token (401): volver al login. */
     onSessionExpired: () => void;
-    onPlay: (item: PosterItem) => void;
+    /** Id del elemento a reproducir (película o episodio ya resuelto). */
+    onPlay: (itemId: string) => void;
 }
 
 interface HomeData {
     continueWatching: PosterItem[];
-    movies: PosterItem[];
+    recentlyAdded: PosterItem[];
 }
 
 type LoadState =
@@ -37,18 +38,16 @@ type LoadState =
 export function HomeScreen({ session, onLogout, onSessionExpired, onPlay }: Props) {
     const { width } = useWindowDimensions();
     const [state, setState] = useState<LoadState>({ status: 'loading' });
+    /** Tarjeta cuya reproducción se está resolviendo (serie → episodio). */
+    const [resolvingKey, setResolvingKey] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
 
     // Unas 3 tarjetas por pantalla en el móvil vertical y unas 7 en la TV.
     const cardWidth = Platform.isTV ? Math.round(width / 7.5) : Math.round(Math.min(width, 600) / 3.4);
 
     const load = useCallback(async () => {
         try {
-            const [continueWatching, movies] = await Promise.all([
-                getContinueWatching(session),
-                getMovies(session),
-            ]);
-
-            setState({ status: 'ready', data: { continueWatching, movies } });
+            setState({ status: 'ready', data: await getHomeRows(session) });
         } catch (error) {
             const kind = classifyError(error);
 
@@ -76,11 +75,37 @@ export function HomeScreen({ session, onLogout, onSessionExpired, onPlay }: Prop
         void load();
     };
 
+    const handlePress = async (item: PosterItem) => {
+        if (resolvingKey) return;
+
+        setResolvingKey(item.key);
+        setNotice(null);
+
+        try {
+            const itemId = await getPlayableId(session, item);
+
+            if (itemId) {
+                onPlay(itemId);
+            } else {
+                setNotice(`"${item.title}" no tiene episodios para reproducir.`);
+            }
+        } catch (error) {
+            if (classifyError(error) === 'unauthorized') {
+                onSessionExpired();
+                return;
+            }
+
+            setNotice('No se pudo preparar la reproducción. Inténtalo de nuevo.');
+        } finally {
+            setResolvingKey(null);
+        }
+    };
+
     const rows =
         state.status === 'ready'
             ? [
                   { key: 'continue', title: 'Continuar viendo', items: state.data.continueWatching },
-                  { key: 'movies', title: 'Películas añadidas recientemente', items: state.data.movies },
+                  { key: 'recent', title: 'Añadidas recientemente', items: state.data.recentlyAdded },
               ].filter((row) => row.items.length > 0)
             : [];
 
@@ -103,6 +128,8 @@ export function HomeScreen({ session, onLogout, onSessionExpired, onPlay }: Prop
                         <Text style={styles.headerButtonText}>Cerrar sesión</Text>
                     </Pressable>
                 </View>
+
+                {notice && <Text style={styles.notice}>{notice}</Text>}
 
                 {state.status === 'loading' && <ActivityIndicator size="large" color="#fff" style={styles.status} />}
 
@@ -132,14 +159,15 @@ export function HomeScreen({ session, onLogout, onSessionExpired, onPlay }: Prop
                         <FlatList
                             horizontal
                             data={row.items}
-                            keyExtractor={(item) => item.id}
+                            keyExtractor={(item) => item.key}
                             showsHorizontalScrollIndicator={false}
                             contentContainerStyle={styles.rowContent}
                             renderItem={({ item, index }) => (
                                 <PosterCard
                                     item={item}
                                     width={cardWidth}
-                                    onPress={onPlay}
+                                    loading={resolvingKey === item.key}
+                                    onPress={(pressed) => void handlePress(pressed)}
                                     hasTVPreferredFocus={rowIndex === 0 && index === 0}
                                 />
                             )}
@@ -201,6 +229,11 @@ const styles = StyleSheet.create({
     error: {
         color: '#d4d4d8',
         fontSize: 15,
+    },
+    notice: {
+        color: '#fca5a5',
+        fontSize: 14,
+        paddingHorizontal: 24,
     },
     row: {
         gap: 10,

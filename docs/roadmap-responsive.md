@@ -332,7 +332,13 @@ Plan original:
   `userData` (38 importaciones reescritas). `core/src/env.d.ts`: lista cerrada de globales (`URLSearchParams`,
   `AbortSignal`, `console`). Quedan en la web (dependen del navegador): `playback`, `preview`, `deviceProfile`,
   `discovery`, `serverStore`, `sessionStore`, `trickplay` (Blob) y `traileres` (MediaPreview V2). 103 pruebas.
-- Paso 3b: la app registra su cliente en `core` y usa sus servicios (biblioteca, mapeos) en lugar de los suyos.
+- ✅ **Paso 3a validado.**
+- **Paso 3b (hecho, pendiente de validar): la app usa `core`.** `initJellyfin` registra el cliente de la app
+  (`configureJellyfinClient`) con un **servidor activo** (`setActiveServer`: el de la sesión guardada o el que se
+  prueba en el login). `apps/native/src/jellyfin/library.ts` pasa a ser una capa fina: login y cierre de sesión
+  (`core/auth`), filas de Inicio (`getContinueWatching` + `getRecentlyAdded`, que ahora incluye series) y qué
+  reproducir (`resolvePlayTarget`: serie → episodio pendiente, como en la web). La tarjeta muestra un indicador
+  mientras se resuelve. El reproductor sigue con su perfil propio (`playback.ts`, V12.4).
 
 ## Riesgos conocidos
 

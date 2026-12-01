@@ -1,3 +1,4 @@
+import { configureJellyfinClient } from '@jellyfin-cinema/core/jellyfin/client';
 import { classifyJellyfinError } from '@jellyfin-cinema/core/jellyfin/errors';
 import { Jellyfin, type Api } from '@jellyfin/sdk';
 import { Platform } from 'react-native';
@@ -7,7 +8,20 @@ const REQUEST_TIMEOUT_MS = 20_000;
 
 let jellyfin: Jellyfin | null = null;
 
-/** Crea el cliente del SDK. Llamar una vez al arrancar, con el id de dispositivo guardado. */
+/**
+ * Servidor activo: el de la sesión guardada o el que se está probando en el
+ * login. Lo usan los servicios compartidos de `@jellyfin-cinema/core`.
+ */
+let activeServerUrl = '';
+
+export function setActiveServer(serverUrl: string): void {
+    activeServerUrl = serverUrl;
+}
+
+/**
+ * Crea el cliente del SDK y lo registra en el núcleo compartido. Llamar una
+ * vez al arrancar, con el id de dispositivo guardado.
+ */
 export function initJellyfin(deviceId: string): void {
     jellyfin = new Jellyfin({
         clientInfo: {
@@ -18,6 +32,11 @@ export function initJellyfin(deviceId: string): void {
             name: Platform.isTV ? 'Android TV' : 'Android',
             id: deviceId,
         },
+    });
+
+    configureJellyfinClient({
+        createApi: (accessToken) => createApi(activeServerUrl, accessToken),
+        getServerUrl: () => activeServerUrl,
     });
 }
 

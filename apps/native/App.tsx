@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { initJellyfin } from './src/jellyfin/client';
+import { initJellyfin, setActiveServer } from './src/jellyfin/client';
 import { logout } from './src/jellyfin/library';
 import { clearSession, getDeviceId, loadSession, saveSession, type StoredSession } from './src/jellyfin/session';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -25,6 +25,9 @@ export default function App() {
             initJellyfin(await getDeviceId());
 
             const session = await loadSession();
+
+            // Los servicios compartidos usan el servidor activo (el login lo fija al entrar).
+            if (session) setActiveServer(session.serverUrl);
 
             if (!cancelled) {
                 setState(session ? { status: 'signedIn', session } : { status: 'signedOut' });
@@ -67,7 +70,7 @@ export default function App() {
                     session={state.session}
                     onLogout={handleLogout}
                     onSessionExpired={handleSessionExpired}
-                    onPlay={(item) => setState({ ...state, playingId: item.id })}
+                    onPlay={(itemId) => setState({ ...state, playingId: itemId })}
                 />
             )}
 

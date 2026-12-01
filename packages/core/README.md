@@ -34,7 +34,8 @@ configureJellyfinClient({
 
 - **Web:** `apps/web/src/services/jellyfin/client.ts` (id de dispositivo, servidor activo, timeout e
   interceptores de 401/red); `main.tsx` lo importa lo primero.
-- **App nativa:** en V12.1 paso 3b.
+- **App nativa:** `apps/native/src/jellyfin/client.ts` (`initJellyfin` + `setActiveServer`: servidor de la sesión
+  guardada o el que se prueba en el login).
 
 Globales permitidos: solo `URLSearchParams`, `AbortSignal` y `console` (`src/env.d.ts`), que existen en el
 navegador y en React Native.
