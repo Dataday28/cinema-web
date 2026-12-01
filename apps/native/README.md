@@ -34,11 +34,30 @@ adb -s <emulador> reverse tcp:8081 tcp:8082      # la app busca Metro en el 8081
 El emulador de **móvil** busca Metro en `10.0.2.2:8081` (el PC), donde no hay nada. Hay que cambiarlo una vez
 a `localhost:8081`, que sí pasa por `adb reverse`: menú de desarrollo (Ctrl+M) → *Change bundle location*.
 
+## Dispositivos reales (APK autónoma, sin Metro)
+
+```powershell
+cd android; .\gradlew.bat assembleRelease "-PreactNativeArchitectures=arm64-v8a,armeabi-v7a"; cd ..
+adb connect <IP-de-la-TV>:5555                    # TV: depuración por red activada
+adb -s <dispositivo> install -r android\app\build\outputs\apk\release\app-release.apk
+```
+
+- La **TV del usuario es solo de 32 bits** (`armeabi-v7a`): incluir siempre esa arquitectura.
+- Servidor desde los aparatos: la IP del PC en la red local (`http://IP:8096`), no `10.0.2.2`.
+- En el móvil (OnePlus/Oppo) la primera instalación por USB puede fallar sin mensaje hasta confirmarla en
+  pantalla; basta con repetir `adb install`.
+- La APK de prueba se firma con la clave de depuración. La firma propia (*keystore*) llega en la V12.6.
+
 ## Problemas ya resueltos
 
 - **Dos copias de React Native** (`TypeError: property is not writable` al arrancar): una dependencia de
   `react-native-tvos` pide `react-native@0.88.1` y npm instalaba además el React Native normal. Lo evita el
   `overrides` de `package.json` (`"react-native": "$react-native"`). Comprobar con `npm ls react-native`.
+
+- **El reproductor se cerraba solo al abrirse:** mientras se pide la sesión a Jellyfin el reproductor no tiene
+  fuente y ExoPlayer da la lista vacía por terminada (`playToEnd`). Solo se cierra al terminar si ya empezó.
+- **Errores `Cannot find native module 'ExpoX'`** justo después de añadir una librería nativa: Metro envía el
+  código nuevo a la APK vieja. Recompilar e instalar la APK.
 
 ## Comprobaciones
 

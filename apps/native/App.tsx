@@ -7,13 +7,14 @@ import { logout } from './src/jellyfin/library';
 import { clearSession, getDeviceId, loadSession, saveSession, type StoredSession } from './src/jellyfin/session';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
+import { PlayerScreen } from './src/screens/PlayerScreen';
 
 type AppState =
     | { status: 'starting' }
     | { status: 'signedOut' }
-    | { status: 'signedIn'; session: StoredSession };
+    | { status: 'signedIn'; session: StoredSession; playingId?: string };
 
-/** V12.0 paso 3a: servidor + login (token cifrado) + Inicio con dos filas. */
+/** V12.0 prueba de concepto: login (token cifrado), Inicio con dos filas y reproductor. */
 export default function App() {
     const [state, setState] = useState<AppState>({ status: 'starting' });
 
@@ -61,11 +62,21 @@ export default function App() {
 
             {state.status === 'signedOut' && <LoginScreen onLoggedIn={handleLoggedIn} />}
 
-            {state.status === 'signedIn' && (
+            {state.status === 'signedIn' && !state.playingId && (
                 <HomeScreen
                     session={state.session}
                     onLogout={handleLogout}
                     onSessionExpired={handleSessionExpired}
+                    onPlay={(item) => setState({ ...state, playingId: item.id })}
+                />
+            )}
+
+            {/* Al cerrar, Inicio se monta de nuevo y recarga el progreso. */}
+            {state.status === 'signedIn' && state.playingId && (
+                <PlayerScreen
+                    session={state.session}
+                    itemId={state.playingId}
+                    onClose={() => setState({ status: 'signedIn', session: state.session })}
                 />
             )}
 

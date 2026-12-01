@@ -288,19 +288,31 @@ Plan original:
 
 ## Fase 10 — App nativa (detalle en `docs/plan-react-native.md`)
 
-### V12.0 — Prueba de concepto 🟡 en curso
-- **Paso 1 (hecho, pendiente de validar): monorepo.** La web se movió sin cambios de código a `apps/web`; la app
+### V12.0 — Prueba de concepto ✅ validada → se sigue con React Native
+- ✅ **Paso 1: monorepo.** La web se movió sin cambios de código a `apps/web`; la app
   irá en `apps/native`. Raíz con `package.json` de atajos y README general. Sin workspaces todavía: cada app
   con sus dependencias (React 19.2 en la web, React 19.3 en Expo SDK 58).
 - ✅ **Paso 2 (validado):** entorno Android (JDK 17, `ANDROID_HOME`) y proyecto Expo SDK 58 +
   `react-native-tvos@0.88` en `apps/native`. Arranca en los emuladores de móvil y TV y el foco se mueve con el
   mando. Repositorio movido a `C:\dev\web-mov` (rutas largas). Instrucciones y problemas resueltos en
   `apps/native/README.md`.
-- **Paso 3a (hecho, pendiente de validar):** login con el token en `expo-secure-store`, Inicio con "Continuar
+- ✅ **Paso 3a (validado):** login con el token en `expo-secure-store`, Inicio con "Continuar
   viendo" y películas recientes (pósters 2:3 de 480 px, foco nativo con el mando), cerrar sesión y sesión
   caducada (401 → login). Dependencias nuevas: `@jellyfin/sdk`, `axios` (la del SDK) y `expo-secure-store`.
-- Paso 3b: reproductor (comparar `expo-video` y `react-native-video`), progreso en Jellyfin, pistas de
-  audio/subtítulos y Atrás.
+- ✅ **Paso 3b (validado):** reproductor con `expo-video` (ExoPlayer/Media3, controles nativos
+  con menú de audio y subtítulos), perfil de dispositivo propio para ExoPlayer (MKV/HEVC/VP9 directos; AC3/DTS
+  se convierten), token en cabecera, progreso a Jellyfin (inicio, cada 10 s, pausa y detención al salir/terminar)
+  y Atrás. `react-native-video` solo se probará si `expo-video` falla en algún criterio (mando, pistas, HLS).
+  Hallazgo: con audio convertido el menú nativo solo muestra una pista de audio ("unknown") y un subtítulo →
+  menú propio de pistas en la V12.4. Pedido para la V12.4: girar a horizontal al reproducir en el móvil.
+- ✅ **Paso 4 (validado):** APK autónoma para ARM instalada en el móvil (Android 16, 64 bits) y la TV (Android 14,
+  **solo 32 bits**). Login por la IP del PC, filas, mando y reproducción funcionan. Hallazgos: todo se reprodujo
+  con **conversión en el servidor** (perfil de dispositivo real en la V12.4) y en la TV **no se ve el foco en los
+  controles nativos del reproductor** (controles propios en la V12.5). Resultado completo en
+  `docs/plan-react-native.md`.
+
+### V12.1 — Estructura y código compartido (siguiente)
+- Workspaces de npm con `packages/core`; la web y la app usan la misma lógica de Jellyfin.
 
 ## Riesgos conocidos
 

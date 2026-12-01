@@ -149,6 +149,29 @@ Proyecto Expo nuevo en `apps/native` (la web ya está en `apps/web`, sin compart
 
 Comparar aquí `react-native-video` y `expo-video`, y Expo Router y React Navigation.
 
+#### Resultado de la V12.0 (validada por el usuario)
+
+Probada en emuladores (móvil y Android TV) y en los aparatos reales: móvil Android 16 (ARM 64 bits) y TV 4K
+Android 14 (**solo ARM 32 bits**).
+
+| Criterio | Resultado |
+| --- | --- |
+| Reproducción en la TV real | ✅ Funciona (con conversión en el servidor) |
+| Foco con el mando | ✅ Fiable en pantallas propias; ⚠️ no se ve en los controles nativos del reproductor |
+| `@jellyfin/sdk` en React Native | ✅ Login, biblioteca, PlaybackInfo e informes de progreso sin cambios |
+| APK compilada e instalada | ✅ Una sola APK para móvil y TV (`isTV: true`) |
+
+**Decisión: seguir con React Native.** Elegidos `expo-video` (no hizo falta probar `react-native-video`) y,
+de momento, navegación con estado propio; Expo Router o React Navigation se decide en la V12.3.
+
+Hallazgos para las siguientes versiones:
+- **V12.4:** todo se reprodujo como "Conversión en el servidor". Hace falta un perfil de dispositivo según lo
+  que el aparato declara que decodifica (códecs, HDR, audio por passthrough) y mostrar el motivo de cada
+  conversión (`TranscodeReasons`). También el menú propio de pistas y el giro a horizontal en el móvil (abajo).
+- **V12.5:** controles propios del reproductor en la TV con el foco bien visible; los de Media3 no lo marcan.
+- **Entorno:** repo en `C:\dev\web-mov` (rutas largas), `overrides` de `react-native`, Metro en el 8082. Detalle
+  en `apps/native/README.md`.
+
 ### V12.1 — Estructura y código compartido
 
 - Monorepo (opción A) con `packages/core`.
@@ -169,16 +192,25 @@ Comparar aquí `react-native-video` y `expo-video`, y Expo Router y React Naviga
 ### V12.4 — Reproductor
 
 - Reproducción directa/conversión con perfil de dispositivo para ExoPlayer.
-- Pistas y preferencias por serie.
+- **Menú propio de audio y subtítulos** (hallazgo de la V12.0): el menú nativo de ExoPlayer solo ve las pistas
+  del flujo que recibe. Con audio convertido o conversión completa, Jellyfin envía una sola pista de audio sin
+  nombre ("unknown") y un solo subtítulo. Como en la web: listar las pistas desde los `MediaStreams` de
+  PlaybackInfo y, al cambiar, pedir de nuevo la sesión con `AudioStreamIndex`/`SubtitleStreamIndex` y seguir en
+  la misma posición. En reproducción directa se puede cambiar en el propio reproductor.
+- Preferencias de pistas por serie (como `trackPreferences` de la web).
 - Progreso fiable (`AppState`), siguiente episodio, saltar intro/resumen y errores con reintento.
 - Gestos táctiles en el móvil.
+- **Giro automático en el móvil** (pedido por el usuario): al empezar a reproducir, pantalla en horizontal; al
+  salir, volver a la orientación libre (con `expo-screen-orientation`, verificar API). En la TV no aplica.
 
 ### V12.5 — TV
 
 - Foco nativo en toda la app con memoria por fila.
 - Interfaz 10-foot: tamaños, márgenes de seguridad y foco muy visible.
 - Atrás con confirmación de salida.
-- Reproductor con mando: OK, saltos acelerados, controles con arriba/abajo y teclas multimedia.
+- Reproductor con mando: OK, saltos acelerados, controles con arriba/abajo y teclas multimedia. **Controles
+  propios con foco visible** (hallazgo de la V12.0: en los controles nativos de Media3 no se ve qué está
+  seleccionado).
 - Banner del lanzador de Android TV.
 
 ### V12.6 — Distribución y cierre (1.0 de la app)

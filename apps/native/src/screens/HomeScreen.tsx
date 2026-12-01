@@ -21,6 +21,7 @@ interface Props {
     onLogout: () => void;
     /** El servidor rechazó el token (401): volver al login. */
     onSessionExpired: () => void;
+    onPlay: (item: PosterItem) => void;
 }
 
 interface HomeData {
@@ -33,10 +34,9 @@ type LoadState =
     | { status: 'error'; message: string }
     | { status: 'ready'; data: HomeData };
 
-export function HomeScreen({ session, onLogout, onSessionExpired }: Props) {
+export function HomeScreen({ session, onLogout, onSessionExpired, onPlay }: Props) {
     const { width } = useWindowDimensions();
     const [state, setState] = useState<LoadState>({ status: 'loading' });
-    const [selected, setSelected] = useState<PosterItem | null>(null);
 
     // Unas 3 tarjetas por pantalla en el móvil vertical y unas 7 en la TV.
     const cardWidth = Platform.isTV ? Math.round(width / 7.5) : Math.round(Math.min(width, 600) / 3.4);
@@ -139,7 +139,7 @@ export function HomeScreen({ session, onLogout, onSessionExpired }: Props) {
                                 <PosterCard
                                     item={item}
                                     width={cardWidth}
-                                    onPress={setSelected}
+                                    onPress={onPlay}
                                     hasTVPreferredFocus={rowIndex === 0 && index === 0}
                                 />
                             )}
@@ -147,15 +147,6 @@ export function HomeScreen({ session, onLogout, onSessionExpired }: Props) {
                     </View>
                 ))}
             </ScrollView>
-
-            {selected && (
-                <View style={styles.selection} pointerEvents="none">
-                    <Text style={styles.selectionText} numberOfLines={1}>
-                        Seleccionado: {selected.title}
-                        {selected.subtitle ? ` · ${selected.subtitle}` : ''} — la reproducción llega en el paso 3b
-                    </Text>
-                </View>
-            )}
         </View>
     );
 }
@@ -225,18 +216,5 @@ const styles = StyleSheet.create({
         paddingHorizontal: 24,
         // Margen para que la tarjeta enfocada (escalada) no se recorte.
         paddingVertical: 8,
-    },
-    selection: {
-        position: 'absolute',
-        left: 16,
-        right: 16,
-        bottom: 16,
-        backgroundColor: 'rgba(39,39,42,0.95)',
-        borderRadius: 10,
-        padding: 12,
-    },
-    selectionText: {
-        color: '#fff',
-        fontSize: 14,
     },
 });
