@@ -4,7 +4,7 @@ import {
 
 import type {
     MediaDetailsData,
-} from '../../types/media';
+} from '../types/media';
 
 import {
     createJellyfinApi,

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "main": "index.ts",
   "dependencies": {
+    "@jellyfin-cinema/core": "*",
     "@jellyfin/sdk": "^1.0.2",
     "@react-native-tvos/config-tv": "^0.1.7",
     "axios": "^1.21.1",

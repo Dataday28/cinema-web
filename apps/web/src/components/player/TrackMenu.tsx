@@ -1,8 +1,8 @@
-import type { SubtitleSize } from '../../types/media';
+import type { SubtitleSize } from '@jellyfin-cinema/core/types/media';
 import type {
     AudioTrack,
     SubtitleTrack,
-} from '../../types/playback';
+} from '@jellyfin-cinema/core/types/playback';
 
 interface TrackOptionProps {
     selected: boolean;

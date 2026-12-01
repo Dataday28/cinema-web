@@ -1,4 +1,4 @@
-import type { Episode } from '../../types/media';
+import type { Episode } from '@jellyfin-cinema/core/types/media';
 
 import { EpisodeCard } from './EpisodeCard';
 

@@ -6,7 +6,7 @@ import {
 
 import type {
     MediaDetailsData,
-} from '../types/media';
+} from '@jellyfin-cinema/core/types/media';
 
 import {
     useAuth,
@@ -14,9 +14,9 @@ import {
 
 import {
     getMediaDetails,
-} from '../services/jellyfin/details';
+} from '@jellyfin-cinema/core/jellyfin/details';
 
-import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
+import { getJellyfinErrorMessage } from '@jellyfin-cinema/core/jellyfin/errors';
 
 interface DetailsState {
     /** Elemento (+ reintento) al que pertenecen estos datos. */

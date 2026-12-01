@@ -5,7 +5,7 @@ import type {
 import type {
     MediaItem,
     MediaType,
-} from '../../types/media';
+} from '../types/media';
 
 import {
     getImageUrl,

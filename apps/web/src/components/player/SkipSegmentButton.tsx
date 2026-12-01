@@ -1,5 +1,5 @@
 import { ChevronsRight } from 'lucide-react';
-import type { MediaSegmentKind } from '../../types/playback';
+import type { MediaSegmentKind } from '@jellyfin-cinema/core/types/playback';
 
 /** Los créditos (Outro) no se saltan: ahí aparece "Siguiente episodio". */
 export type SkippableSegmentKind =

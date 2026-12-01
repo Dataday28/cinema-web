@@ -1,4 +1,4 @@
-import type { MediaItem } from '../../types/media';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { MediaCard, type MediaCardPrimaryAction } from './MediaCard';
 import { useTouchUi } from '../../hooks/useTouchUi';
 

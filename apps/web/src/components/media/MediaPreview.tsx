@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { MediaItem } from '../../types/media';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { usePlayback } from '../../context/PlaybackContext';
 import type { PreviewPosition } from './MediaCard';

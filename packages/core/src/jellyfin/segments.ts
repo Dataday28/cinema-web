@@ -9,9 +9,9 @@ import {
 import type {
     MediaSegment,
     MediaSegmentKind,
-} from '../../types/playback';
+} from '../types/playback';
 
-import { ticksToSeconds } from '../../utils/time';
+import { ticksToSeconds } from '../utils/time';
 
 import { createJellyfinApi } from './client';
 

@@ -4,7 +4,7 @@ import {
     getGenres,
     type JellyfinGenre,
     type LibraryKind,
-} from '../services/jellyfin/library';
+} from '@jellyfin-cinema/core/jellyfin/library';
 
 interface ResolvedGenres {
     kind: LibraryKind;

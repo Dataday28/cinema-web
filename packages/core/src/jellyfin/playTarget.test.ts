@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Episode, MediaItem, Season } from '../../types/media';
+import type { Episode, MediaItem, Season } from '../types/media';
 
 /*
  * Se simulan el cliente y las llamadas a Jellyfin: aquí solo se prueba la

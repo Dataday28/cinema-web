@@ -10,9 +10,9 @@ import {
     reportPlaybackStopped,
     reportPlaybackStoppedOnUnload,
 } from '../../services/jellyfin/playback';
-import type { JellyfinSession } from '../../services/jellyfin/auth';
-import type { PlaybackSession } from '../../types/playback';
-import { secondsToTicks } from '../../utils/time';
+import type { JellyfinSession } from '@jellyfin-cinema/core/jellyfin/auth';
+import type { PlaybackSession } from '@jellyfin-cinema/core/types/playback';
+import { secondsToTicks } from '@jellyfin-cinema/core/utils/time';
 
 const PROGRESS_INTERVAL_MS = 10_000;
 

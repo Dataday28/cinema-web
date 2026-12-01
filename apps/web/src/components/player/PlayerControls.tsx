@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { AudioTrack, SubtitleTrack, TrickplayInfo } from "../../types/playback";
-//import { formatPlayerTime } from "../../utils/time";
+import type { AudioTrack, SubtitleTrack, TrickplayInfo } from "@jellyfin-cinema/core/types/playback";
+//import { formatPlayerTime } from "@jellyfin-cinema/core/utils/time";
 import { ProgressBar } from "./ProgressBar";
 import { VolumeControl } from "./VolumeControl";
 import { TrackMenu } from "./TrackMenu";
 import { Captions, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, SkipForward } from "lucide-react";
-import type { SubtitleSize } from "../../types/media";
+import type { SubtitleSize } from "@jellyfin-cinema/core/types/media";
 
 interface ControlButtonProps {
     label: string;

@@ -3,8 +3,8 @@ import { useAuth } from '../context/AuthContext';
 import {
     resolvePlayTarget,
     type PlayTarget,
-} from '../services/jellyfin/playTarget';
-import type { MediaItem } from '../types/media';
+} from '@jellyfin-cinema/core/jellyfin/playTarget';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
 interface ResolvedState {
     key: string;

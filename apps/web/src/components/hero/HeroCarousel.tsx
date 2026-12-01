@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import type { MediaItem } from '../../types/media';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { Hero } from './Hero';
 
 const SWIPE_MIN_DISTANCE = 50;

@@ -10,7 +10,7 @@ import { SeriesDetails } from './SeriesDetails';
 import { useMediaDetailsData } from '../../hooks/useMediaDetailsData';
 import { usePlayTarget } from '../../hooks/usePlayTarget';
 import { useRetryOnReconnect } from '../../hooks/useRetryOnReconnect';
-import type { MediaDetailsData } from '../../types/media';
+import type { MediaDetailsData } from '@jellyfin-cinema/core/types/media';
 
 const FOCUSABLE_SELECTOR = [
     'a[href]',

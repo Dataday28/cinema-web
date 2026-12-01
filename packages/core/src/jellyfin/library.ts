@@ -13,7 +13,7 @@ import {
 
 import type {
     MediaItem,
-} from '../../types/media';
+} from '../types/media';
 
 import {
     createJellyfinApi,
@@ -27,7 +27,7 @@ import { getGenreApi } from '@jellyfin/sdk/lib/utils/api/genre-api';
 import {
     applySeriesFavorites,
     getSeriesIdsWithUnknownFavorite,
-} from '../../utils/seriesFavorites';
+} from '../utils/seriesFavorites';
 
 interface JellyfinRequest {
     accessToken: string;

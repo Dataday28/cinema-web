@@ -8,9 +8,9 @@ import {
 import { useAuth } from './AuthContext';
 import { FavoritesContext } from './favoritesContext';
 import { useToast } from '../hooks/useToast';
-import { setFavorite } from '../services/jellyfin/userData';
-import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
-import type { MediaItem } from '../types/media';
+import { setFavorite } from '@jellyfin-cinema/core/jellyfin/userData';
+import { getJellyfinErrorMessage } from '@jellyfin-cinema/core/jellyfin/errors';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
 const NO_OVERRIDES: Record<string, boolean> = {};
 

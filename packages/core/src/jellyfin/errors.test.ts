@@ -44,6 +44,15 @@ describe('classifyJellyfinError', () => {
         expect(classifyJellyfinError(new DOMException('abortado', 'AbortError'))).toBe('cancelled');
     });
 
+    it('cancelación o tiempo agotado sin DOMException (React Native) → por el nombre', () => {
+        const abort = Object.assign(new Error('abortado'), { name: 'AbortError' });
+        const timeout = Object.assign(new Error('tarde'), { name: 'TimeoutError' });
+
+        expect(classifyJellyfinError(abort)).toBe('cancelled');
+        expect(classifyJellyfinError(timeout)).toBe('timeout');
+        expect(classifyJellyfinError(new DOMException('tarde', 'TimeoutError'))).toBe('timeout');
+    });
+
     it('TypeError de fetch → network', () => {
         expect(classifyJellyfinError(new TypeError('Failed to fetch'))).toBe('network');
     });

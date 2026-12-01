@@ -3,7 +3,7 @@ import {
     BaseItemKind,
     ItemFields,
 } from '@jellyfin/sdk/lib/generated-client/models';
-import type { MediaItem } from '../../types/media';
+import type { MediaItem } from '../types/media';
 import { createJellyfinApi } from './client';
 import { mapMediaItem } from './mappers';
 

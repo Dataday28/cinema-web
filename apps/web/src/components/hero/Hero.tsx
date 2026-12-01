@@ -1,4 +1,4 @@
-import type { MediaItem } from '../../types/media';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import PlayIcon from '../../assets/play.svg';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { usePlayback } from '../../context/PlaybackContext';

@@ -1,4 +1,4 @@
-import type { JellyfinGenre } from '../services/jellyfin/library';
+import type { JellyfinGenre } from '@jellyfin-cinema/core/jellyfin/library';
 
 const PREFERRED_GENRES = [
     ['action', 'accion', 'adventure', 'aventura'],

@@ -1,6 +1,6 @@
 import { Play, X } from 'lucide-react';
-import type { Episode } from '../../types/media';
-import { formatPlayerTime } from '../../utils/time';
+import type { Episode } from '@jellyfin-cinema/core/types/media';
+import { formatPlayerTime } from '@jellyfin-cinema/core/utils/time';
 
 interface NextEpisodeCardProps {
     episode: Episode;

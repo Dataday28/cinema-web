@@ -1,5 +1,5 @@
+import { classifyJellyfinError } from '@jellyfin-cinema/core/jellyfin/errors';
 import { Jellyfin, type Api } from '@jellyfin/sdk';
-import { isAxiosError } from 'axios';
 import { Platform } from 'react-native';
 
 /** Igual que en la web: sin límite, con el servidor colgado la app esperaría para siempre. */
@@ -45,13 +45,15 @@ export function normalizeServerUrl(input: string): string {
     return /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
 }
 
-export type JellyfinErrorKind = 'unauthorized' | 'network' | 'server';
+/** Los tres casos que distinguen las pantallas de la prueba de concepto. */
+export type ScreenErrorKind = 'unauthorized' | 'network' | 'server';
 
-export function classifyError(error: unknown): JellyfinErrorKind {
-    if (isAxiosError(error)) {
-        if (error.response?.status === 401) return 'unauthorized';
-        if (!error.response) return 'network';
-    }
+/** Usa la clasificación compartida con la web (`@jellyfin-cinema/core`). */
+export function classifyError(error: unknown): ScreenErrorKind {
+    const kind = classifyJellyfinError(error);
+
+    if (kind === 'unauthorized') return 'unauthorized';
+    if (kind === 'network' || kind === 'timeout') return 'network';
 
     return 'server';
 }

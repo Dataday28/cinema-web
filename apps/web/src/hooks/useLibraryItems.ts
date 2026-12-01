@@ -3,9 +3,9 @@ import { useAuth } from '../context/AuthContext';
 import {
     getLibraryPage,
     type LibraryQuery,
-} from '../services/jellyfin/library';
-import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
-import type { MediaItem } from '../types/media';
+} from '@jellyfin-cinema/core/jellyfin/library';
+import { getJellyfinErrorMessage } from '@jellyfin-cinema/core/jellyfin/errors';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
 /** Múltiplo de 2, 3, 4, 6 y 8: filas completas en casi cualquier ancho. */
 const PAGE_SIZE = 48;

@@ -3,8 +3,8 @@ import { useAuth } from '../context/AuthContext';
 import {
     getFeaturedLibraryItems,
     type LibraryKind,
-} from '../services/jellyfin/library';
-import type { MediaItem } from '../types/media';
+} from '@jellyfin-cinema/core/jellyfin/library';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
 interface ResolvedFeatured {
     kind: LibraryKind;

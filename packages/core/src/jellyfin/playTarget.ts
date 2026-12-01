@@ -4,7 +4,7 @@ import {
 
 import type {
     MediaItem,
-} from '../../types/media';
+} from '../types/media';
 
 import {
     createJellyfinApi,

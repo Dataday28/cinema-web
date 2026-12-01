@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AudioTrack, SubtitleTrack } from '../types/playback';
+import type { AudioTrack, SubtitleTrack } from '@jellyfin-cinema/core/types/playback';
 import { pickAudioTrack, pickSubtitleTrack } from './trackPreferences';
 
 function audio(index: number, language?: string, isDefault = false): AudioTrack {

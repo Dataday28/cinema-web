@@ -1,6 +1,6 @@
 import { getMediaInfoApi } from '@jellyfin/sdk/lib/utils/api/media-info-api';
 import { createJellyfinApi, getJellyfinUrl } from './client';
-import type { PlaybackMethod, PlaybackSession, TrickplayInfo } from '../../types/playback';
+import type { PlaybackMethod, PlaybackSession, TrickplayInfo } from '@jellyfin-cinema/core/types/playback';
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
 import { getSessionApi } from '@jellyfin/sdk/lib/utils/api/session-api';
 import { PlayMethod, type MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models';

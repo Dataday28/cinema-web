@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { MediaItem } from '../types/media';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
 export interface GenreRow {
     id: string;

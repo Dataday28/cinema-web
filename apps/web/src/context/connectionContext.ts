@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { ServerInfo } from '../services/jellyfin/system';
+import type { ServerInfo } from '@jellyfin-cinema/core/jellyfin/system';
 
 export type ConnectionStatus =
     /** El servidor respondió al último ping. */

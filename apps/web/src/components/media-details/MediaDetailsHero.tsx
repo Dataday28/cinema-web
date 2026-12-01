@@ -2,13 +2,13 @@ import { useState, type RefObject } from 'react';
 import { usePreviewSettings } from '../../context/PreviewSettingsContext';
 import { usePageVisible, prefersDataSaving } from '../../hooks/useBrowserState';
 import { TrailerBackdrop } from '../media/TrailerBackdrop';
-import type { MediaDetailsData } from '../../types/media';
+import type { MediaDetailsData } from '@jellyfin-cinema/core/types/media';
 import PlayIcon from '../../assets/play.svg';
 import { Check } from 'lucide-react';
 import PlusIcon from '../../assets/plus.png';
 import { usePlayback } from '../../context/PlaybackContext';
 import { useFavorites } from '../../hooks/useFavorites';
-import { getPlayLabel, type PlayTarget } from '../../services/jellyfin/playTarget';
+import { getPlayLabel, type PlayTarget } from '@jellyfin-cinema/core/jellyfin/playTarget';
 
 interface MediaDetailsHeroProps {
     item: MediaDetailsData;

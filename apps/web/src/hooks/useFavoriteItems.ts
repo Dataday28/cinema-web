@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { getFavorites } from '../services/jellyfin/library';
-import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
-import type { MediaItem } from '../types/media';
+import { getFavorites } from '@jellyfin-cinema/core/jellyfin/library';
+import { getJellyfinErrorMessage } from '@jellyfin-cinema/core/jellyfin/errors';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
 interface FavoritesState {
     key: string;

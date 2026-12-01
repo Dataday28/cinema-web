@@ -9,7 +9,7 @@ import {
 import { ConnectionBanner } from '../components/feedback/ConnectionBanner';
 import { useToast } from '../hooks/useToast';
 import { setNetworkErrorHandler } from '../services/jellyfin/client';
-import { pingServer, type ServerInfo } from '../services/jellyfin/system';
+import { pingServer, type ServerInfo } from '@jellyfin-cinema/core/jellyfin/system';
 import { getActiveServerAddress } from '../services/jellyfin/serverStore';
 import { useLocation } from 'react-router-dom';
 import {

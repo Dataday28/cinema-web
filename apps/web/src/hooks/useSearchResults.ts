@@ -3,11 +3,11 @@ import { useAuth } from '../context/AuthContext';
 import {
     searchLibrary,
     type SearchResults,
-} from '../services/jellyfin/search';
+} from '@jellyfin-cinema/core/jellyfin/search';
 import {
     classifyJellyfinError,
     getJellyfinErrorMessage,
-} from '../services/jellyfin/errors';
+} from '@jellyfin-cinema/core/jellyfin/errors';
 
 /** Por debajo de esto no se busca (resultados demasiado amplios). */
 export const MIN_SEARCH_LENGTH = 2;

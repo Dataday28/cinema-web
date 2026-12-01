@@ -2,6 +2,7 @@ import {
     Jellyfin,
     type Api,
 } from '@jellyfin/sdk';
+import { configureJellyfinClient } from '@jellyfin-cinema/core/jellyfin/client';
 import { getActiveServerAddress } from './serverStore';
 import { APP_VERSION } from '../../appInfo';
 
@@ -150,6 +151,14 @@ export function setNetworkErrorHandler(
 export function getJellyfinUrl(): string {
     return getActiveServerAddress() ?? '';
 }
+
+// Los servicios compartidos (`@jellyfin-cinema/core/jellyfin/*`) usan este
+// cliente: mismo SDK, servidor activo, timeout e interceptores de la web.
+// main.tsx importa este módulo antes que nada para que quede registrado.
+configureJellyfinClient({
+    createApi: createJellyfinApi,
+    getServerUrl: getJellyfinUrl,
+});
 
 function getDeviceId(): string {
     const key = 'jellyfin-device-id';

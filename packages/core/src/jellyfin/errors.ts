@@ -35,6 +35,14 @@ function isAxiosLikeError(error: unknown): error is AxiosLikeError {
     );
 }
 
+function getErrorName(error: unknown): string | undefined {
+    if (typeof error !== 'object' || error === null) return undefined;
+
+    const { name } = error as { name?: unknown };
+
+    return typeof name === 'string' ? name : undefined;
+}
+
 /** Estado HTTP de la respuesta, si la hubo. */
 export function getErrorStatus(error: unknown): number | undefined {
     return isAxiosLikeError(error)
@@ -68,10 +76,13 @@ export function classifyJellyfinError(error: unknown): JellyfinErrorKind {
         return 'network';
     }
 
-    if (error instanceof DOMException) {
-        if (error.name === 'AbortError') return 'cancelled';
-        if (error.name === 'TimeoutError') return 'timeout';
-    }
+    // Cancelación o tiempo agotado de `fetch`/AbortController (DOMException en
+    // el navegador). Se reconoce por el nombre: DOMException no existe en
+    // todos los entornos (React Native).
+    const name = getErrorName(error);
+
+    if (name === 'AbortError') return 'cancelled';
+    if (name === 'TimeoutError') return 'timeout';
 
     // `fetch` lanza TypeError cuando no hay conexión.
     if (error instanceof TypeError) {

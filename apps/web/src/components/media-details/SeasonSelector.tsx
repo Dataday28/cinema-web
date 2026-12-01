@@ -1,4 +1,4 @@
-import type { Season } from '../../types/media';
+import type { Season } from '@jellyfin-cinema/core/types/media';
 
 interface SeasonSelectorProps {
     seasons: Season[];

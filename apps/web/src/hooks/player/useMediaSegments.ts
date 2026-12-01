@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getMediaSegments } from '../../services/jellyfin/segments';
-import type { JellyfinSession } from '../../services/jellyfin/auth';
-import type { MediaSegment } from '../../types/playback';
+import { getMediaSegments } from '@jellyfin-cinema/core/jellyfin/segments';
+import type { JellyfinSession } from '@jellyfin-cinema/core/jellyfin/auth';
+import type { MediaSegment } from '@jellyfin-cinema/core/types/playback';
 
 interface ResolvedSegments {
     itemId: string;

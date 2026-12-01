@@ -7,12 +7,10 @@ import {
 import { getMediaInfoApi } from '@jellyfin/sdk/lib/utils/api/media-info-api';
 import { getSessionApi } from '@jellyfin/sdk/lib/utils/api/session-api';
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
+import { secondsToTicks, ticksToSeconds } from '@jellyfin-cinema/core/utils/time';
 
 import { createApi } from './client';
 import type { StoredSession } from './session';
-
-/** 1 segundo = 10.000.000 ticks de Jellyfin. */
-export const TICKS_PER_SECOND = 10_000_000;
 
 export interface NativePlayback {
     itemId: string;
@@ -111,7 +109,7 @@ export async function getPlayback(session: StoredSession, itemId: string): Promi
         headers,
         mediaSourceId: source.Id,
         playSessionId: infoResponse.data.PlaySessionId ?? undefined,
-        startSeconds: (item.UserData?.PlaybackPositionTicks ?? 0) / TICKS_PER_SECOND,
+        startSeconds: ticksToSeconds(item.UserData?.PlaybackPositionTicks ?? undefined),
     };
 
     if (source.SupportsDirectPlay) {
@@ -148,7 +146,7 @@ function toReport({ playback, positionSeconds, isPaused = false }: ReportArgs) {
         ItemId: playback.itemId,
         MediaSourceId: playback.mediaSourceId,
         PlaySessionId: playback.playSessionId,
-        PositionTicks: Math.max(0, Math.round(positionSeconds * TICKS_PER_SECOND)),
+        PositionTicks: secondsToTicks(Math.max(0, positionSeconds)),
         IsPaused: isPaused,
         CanSeek: true,
         PlayMethod: playback.method,

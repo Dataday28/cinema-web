@@ -1,0 +1,17 @@
+{
+  "name": "@jellyfin-cinema/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lógica compartida por la web y la app nativa: tipos, errores, servicios de Jellyfin y utilidades sin navegador ni React",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@jellyfin/sdk": "^1.0.2"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  }
+}

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MediaItem } from '../types/media';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
 import {
     getGenres,
     getMediaByGenre,
-} from '../services/jellyfin/library';
+} from '@jellyfin-cinema/core/jellyfin/library';
 import { selectGenres } from '../utils/genreSelection';
 
 interface GenreCarousel {

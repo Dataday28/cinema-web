@@ -13,7 +13,7 @@ import {
     endServerSession,
     validateSession,
     type JellyfinSession,
-} from '../services/jellyfin/auth';
+} from '@jellyfin-cinema/core/jellyfin/auth';
 import { setUnauthorizedHandler } from '../services/jellyfin/client';
 import { getActiveServerAddress } from '../services/jellyfin/serverStore';
 import {
@@ -21,7 +21,7 @@ import {
     readServerSession,
     saveServerSession,
 } from '../services/jellyfin/sessionStore';
-import { classifyJellyfinError } from '../services/jellyfin/errors';
+import { classifyJellyfinError } from '@jellyfin-cinema/core/jellyfin/errors';
 
 interface AuthContextValue {
     session: JellyfinSession | null;

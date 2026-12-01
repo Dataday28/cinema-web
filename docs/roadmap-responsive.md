@@ -317,8 +317,22 @@ Plan original:
   regenerar el lockfile subieron versiones menores/parches de la web (SDK 1.0.2, Tailwind 4.3.5, hls.js 1.7.4,
   react-router 7.18.7, lucide-react 1.84). Web: tipos, 102 pruebas, lint y build en verde. App: compila y
   arranca en los emuladores con Metro desde la raíz (`npm run native:start`).
-- Paso 2: `packages/core` con la lógica pura (tipos, errores, utilidades, mapeos) usada por la web y la app.
-- Paso 3: cliente y almacenamiento configurables (localStorage en la web, almacenamiento seguro en la app).
+- ✅ **Paso 1 validado.**
+- **Paso 2 (hecho, pendiente de validar): `packages/core`** (`@jellyfin-cinema/core`, TypeScript sin compilar, `tsconfig`
+  sin `DOM`). Movidos con `git mv` y sus pruebas: `types/media`, `types/playback`, `jellyfin/errors`, `utils/time`
+  y `utils/seriesFavorites`. La web importa desde el paquete (71 importaciones en 52 archivos, reescritas con un
+  script que resuelve cada ruta). `errors` ya no depende de `DOMException` (reconoce `AbortError`/`TimeoutError`
+  por el nombre; +1 prueba → 103). La app usa `classifyJellyfinError` y los ticks de `core`. Quedan en la web:
+  `trailerSelector` (MediaPreview V2, depende de tipos de la web) y todo lo que usa el cliente o el navegador.
+- ✅ **Paso 2 validado.**
+- **Paso 3a (hecho, pendiente de validar): cliente configurable y servicios en `core`.** `core/jellyfin/client`
+  (`configureJellyfinClient`); la web registra el suyo en `client.ts` (importado lo primero en `main.tsx`) y
+  conserva su id de dispositivo, servidor activo, timeout e interceptores. Movidos con `git mv` (y sus pruebas):
+  `auth`, `details`, `images`, `library`, `mappers`, `playTarget`, `search`, `segments`, `series`, `system` y
+  `userData` (38 importaciones reescritas). `core/src/env.d.ts`: lista cerrada de globales (`URLSearchParams`,
+  `AbortSignal`, `console`). Quedan en la web (dependen del navegador): `playback`, `preview`, `deviceProfile`,
+  `discovery`, `serverStore`, `sessionStore`, `trickplay` (Blob) y `traileres` (MediaPreview V2). 103 pruebas.
+- Paso 3b: la app registra su cliente en `core` y usa sus servicios (biblioteca, mapeos) en lugar de los suyos.
 
 ## Riesgos conocidos
 

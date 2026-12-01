@@ -8,7 +8,7 @@ import { MediaGrid } from '../../components/media/MediaGrid';
 import { EpisodeResults } from '../../components/search/EpisodeResults';
 import { MIN_SEARCH_LENGTH, useSearchResults } from '../../hooks/useSearchResults';
 import { useRetryOnReconnect } from '../../hooks/useRetryOnReconnect';
-import type { SearchGroup } from '../../services/jellyfin/search';
+import type { SearchGroup } from '@jellyfin-cinema/core/jellyfin/search';
 
 interface ResultSectionProps {
     id: string;

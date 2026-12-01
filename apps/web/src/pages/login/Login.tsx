@@ -8,7 +8,7 @@ import { getActiveServer } from '../../services/jellyfin/serverStore';
 import {
     classifyJellyfinError,
     getJellyfinErrorMessage,
-} from '../../services/jellyfin/errors';
+} from '@jellyfin-cinema/core/jellyfin/errors';
 
 export function Login() {
 

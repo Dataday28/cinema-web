@@ -1,6 +1,6 @@
 import type {
     MediaItem,
-} from '../../types/media';
+} from '@jellyfin-cinema/core/types/media';
 
 import {
     useSeries,

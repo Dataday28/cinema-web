@@ -7,12 +7,12 @@ import {
 } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { getPlaybackSession, getSubtitleBlobUrl } from '../../services/jellyfin/playback';
-import type { PlaybackSession } from '../../types/playback';
-import { ticksToSeconds } from '../../utils/time';
+import type { PlaybackSession } from '@jellyfin-cinema/core/types/playback';
+import { ticksToSeconds } from '@jellyfin-cinema/core/utils/time';
 import {
     classifyJellyfinError,
     getJellyfinErrorMessage,
-} from '../../services/jellyfin/errors';
+} from '@jellyfin-cinema/core/jellyfin/errors';
 import {
     getSeriesTrackPreference,
     pickAudioTrack,
@@ -29,9 +29,9 @@ import { PlayerControls } from '../../components/player/PlayerControls';
 import { useNavigate } from 'react-router-dom';
 import { PlayerHeader } from '../../components/player/PlayerHeader';
 import { PlayerStatusScreen } from '../../components/player/PlayerStatusScreen';
-import type { MediaItem, SubtitleSize } from '../../types/media';
+import type { MediaItem, SubtitleSize } from '@jellyfin-cinema/core/types/media';
 import { usePlayback } from '../../context/PlaybackContext';
-import { getSimilarItems } from '../../services/jellyfin/library';
+import { getSimilarItems } from '@jellyfin-cinema/core/jellyfin/library';
 import { PlayerEndScreen } from '../../components/player/PlayerEndScreen';
 import { SubtitleOverlay } from '../../components/player/SubtitleOverlay';
 import { PlayerFeedback, type PlayerFeedbackType } from '../../components/player/PlayerFeedback';

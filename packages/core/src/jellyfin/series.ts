@@ -11,7 +11,7 @@ import {
 import type {
     Episode,
     Season,
-} from '../../types/media';
+} from '../types/media';
 
 import {
     createJellyfinApi,

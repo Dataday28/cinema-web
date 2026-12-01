@@ -1,3 +1,6 @@
+// Primero: registra el cliente de Jellyfin de la web en el núcleo compartido
+// (V12.1). Los servicios de @jellyfin-cinema/core lo necesitan configurado.
+import './services/jellyfin/client.ts'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'

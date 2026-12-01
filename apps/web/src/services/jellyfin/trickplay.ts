@@ -5,7 +5,7 @@ import {
 import {
     createJellyfinApi
 } from './client';
-import type { TrickplayInfo } from '../../types/playback';
+import type { TrickplayInfo } from '@jellyfin-cinema/core/types/playback';
 
 export interface TrickplayPosition {
     thumbnailIndex: number;

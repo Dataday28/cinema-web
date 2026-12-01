@@ -1,6 +1,6 @@
 import { Play } from 'lucide-react';
 import { usePlayback } from '../../context/PlaybackContext';
-import type { MediaItem } from '../../types/media';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
 interface EpisodeResultsProps {
     items: MediaItem[];

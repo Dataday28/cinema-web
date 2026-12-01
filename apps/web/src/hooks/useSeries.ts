@@ -7,18 +7,18 @@ import {
 import type {
     Episode,
     Season,
-} from '../types/media';
+} from '@jellyfin-cinema/core/types/media';
 
 import {
     getSeasons,
     getEpisodes,
-} from '../services/jellyfin/series';
+} from '@jellyfin-cinema/core/jellyfin/series';
 
 import {
     useAuth,
 } from '../context/AuthContext';
 
-import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
+import { getJellyfinErrorMessage } from '@jellyfin-cinema/core/jellyfin/errors';
 
 const EMPTY_SEASONS: Season[] = [];
 const EMPTY_EPISODES: Episode[] = [];

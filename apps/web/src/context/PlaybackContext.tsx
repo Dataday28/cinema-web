@@ -13,9 +13,9 @@ import { hasDetailsHistoryEntry } from '../utils/detailsHistory';
 import { useMediaDetails } from './MediaDetailsContext';
 import { useAuth } from './AuthContext';
 import { useToast } from '../hooks/useToast';
-import { getJellyfinErrorMessage } from '../services/jellyfin/errors';
-import { resolvePlayTarget } from '../services/jellyfin/playTarget';
-import type { MediaItem } from '../types/media';
+import { getJellyfinErrorMessage } from '@jellyfin-cinema/core/jellyfin/errors';
+import { resolvePlayTarget } from '@jellyfin-cinema/core/jellyfin/playTarget';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
 export interface PlayOptions {
     /** Reemplazar la entrada del historial (p. ej. desde el propio reproductor). */

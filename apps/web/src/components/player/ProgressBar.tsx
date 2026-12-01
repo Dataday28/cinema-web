@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { formatPlayerTime } from "../../utils/time";
-import type { TrickplayInfo } from "../../types/playback";
+import { formatPlayerTime } from "@jellyfin-cinema/core/utils/time";
+import type { TrickplayInfo } from "@jellyfin-cinema/core/types/playback";
 import { getTrickplayPosition } from "../../services/jellyfin/trickplay";
 import { TrickplayPreview } from "./TrickplayPreview";
 

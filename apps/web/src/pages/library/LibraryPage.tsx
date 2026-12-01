@@ -16,7 +16,7 @@ import type {
     LibraryKind,
     LibraryPlayedFilter,
     LibrarySort,
-} from '../../services/jellyfin/library';
+} from '@jellyfin-cinema/core/jellyfin/library';
 
 const DEFAULT_SORT: LibrarySort = 'added';
 const DEFAULT_PLAYED: LibraryPlayedFilter = 'all';

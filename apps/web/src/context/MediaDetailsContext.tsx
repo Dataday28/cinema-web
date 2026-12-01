@@ -7,7 +7,7 @@ import {
     type ReactNode,
 } from 'react';
 
-import type { MediaItem } from '../types/media';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { useAuth } from './AuthContext';
 
 interface MediaDetailsContextValue {

@@ -1,4 +1,4 @@
-import type { JellyfinSession } from './auth';
+import type { JellyfinSession } from '@jellyfin-cinema/core/jellyfin/auth';
 
 /**
  * Sesión guardada por servidor (V6.5): cada servidor tiene sus propios

@@ -13,6 +13,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@jellyfin-cinema/core": "*",
     "@jellyfin/sdk": "^1.0.2",
     "@tailwindcss/vite": "^4.3.3",
     "hls.js": "^1.7.3",

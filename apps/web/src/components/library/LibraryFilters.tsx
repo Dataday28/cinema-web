@@ -3,7 +3,7 @@ import type {
     JellyfinGenre,
     LibraryPlayedFilter,
     LibrarySort,
-} from '../../services/jellyfin/library';
+} from '@jellyfin-cinema/core/jellyfin/library';
 import { SORT_LABELS } from './libraryLabels';
 
 interface FilterSelectProps {

@@ -1,4 +1,4 @@
-import type { AudioTrack, SubtitleTrack } from '../types/playback';
+import type { AudioTrack, SubtitleTrack } from '@jellyfin-cinema/core/types/playback';
 
 /**
  * V4.3b: idioma de audio/subtítulos elegido por serie, para aplicarlo a los

@@ -8,7 +8,7 @@ import type {
     FocusEvent,
     KeyboardEvent,
 } from 'react';
-import type { MediaItem } from '../../types/media';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { MediaPreview } from './MediaPreview';
 import { useMediaDetails } from '../../context/MediaDetailsContext';
 import { usePlayback } from '../../context/PlaybackContext';
