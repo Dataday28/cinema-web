@@ -1,6 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import type { AudioTrack, SubtitleTrack } from '@jellyfin-cinema/core/types/playback';
-import { pickAudioTrack, pickSubtitleTrack } from './trackPreferences';
+import type { AudioTrack, SubtitleTrack } from '../types/playback';
+import {
+    parseSeriesTrackPreferences,
+    pickAudioTrack,
+    pickSubtitleTrack,
+    rememberSeriesTrackPreference,
+} from './trackPreferences';
+
+describe('rememberSeriesTrackPreference', () => {
+    it('combina con lo anterior y pone la serie al final (más reciente)', () => {
+        const all = { a: { audioLanguage: 'spa' }, b: { audioLanguage: 'eng' } };
+        const next = rememberSeriesTrackPreference(all, 'a', { subtitleLanguage: null });
+
+        expect(Object.keys(next)).toEqual(['b', 'a']);
+        expect(next.a).toEqual({ audioLanguage: 'spa', subtitleLanguage: null });
+        expect(all.a).toEqual({ audioLanguage: 'spa' }); // no modifica el original
+    });
+
+    it('olvida las series menos recientes por encima del máximo', () => {
+        const next = rememberSeriesTrackPreference({ a: {}, b: {} }, 'c', { audioLanguage: 'spa' }, 2);
+
+        expect(Object.keys(next)).toEqual(['b', 'c']);
+    });
+
+    it('parseSeriesTrackPreferences descarta datos no válidos', () => {
+        expect(parseSeriesTrackPreferences(null)).toEqual({});
+        expect(parseSeriesTrackPreferences([1])).toEqual({});
+        expect(parseSeriesTrackPreferences({ a: { audioLanguage: 'spa' } })).toEqual({ a: { audioLanguage: 'spa' } });
+    });
+});
 
 function audio(index: number, language?: string, isDefault = false): AudioTrack {
     return { index, language, isDefault };

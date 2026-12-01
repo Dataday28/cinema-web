@@ -166,6 +166,9 @@ export function createExoPlayerProfile(capabilities: PlaybackCapabilities): Devi
                 Context: 'Streaming',
                 MaxAudioChannels: '6',
                 MinSegments: 1,
+                // Sin esto Jellyfin no mete el subtítulo elegido en la lista HLS y,
+                // con conversión, el reproductor no recibe ningún subtítulo.
+                EnableSubtitlesInManifest: true,
             },
         ],
         CodecProfiles: codecProfiles,

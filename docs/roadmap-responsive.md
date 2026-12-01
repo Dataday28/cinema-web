@@ -283,7 +283,8 @@ Plan original:
   reproducción y perfil de dispositivo adaptados; interfaz rehecha), monorepo con `packages/core`, puntos
   delicados (http sin cifrar en Android, CA propias, perfil de dispositivo, progreso con `AppState`, foco
   nativo) y Fase 10: V12.0 prueba de concepto (decide si se sigue) → V12.1 estructura → V12.2 sesión →
-  V12.3 biblioteca → V12.4 reproductor → V12.5 TV → V12.6 distribución.
+  V12.3 biblioteca → V12.4 reproductor → V12.5 TV → V12.6 revisión del diseño (añadida a petición del usuario)
+  → V12.7 distribución.
 - ✅ Plan aprobado por el usuario (Android Studio con emuladores de móvil y TV ya instalado).
 
 ## Fase 10 — App nativa (detalle en `docs/plan-react-native.md`)
@@ -407,8 +408,34 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     (`TranscodeReasons`) en español.
   - Reproductor: si falla la reproducción directa, reintenta una vez con conversión total desde la misma posición
     (como la web V4.2b); "Reintentar" sigue desde donde iba; la etiqueta muestra el modo y el motivo.
-- Parte b: menú propio de audio y subtítulos; preferencias por serie.
-- Parte c: giro a horizontal en el móvil, siguiente episodio, saltar intro/resumen, gestos táctiles.
+- ✅ **Parte a validada** en aparatos reales: TV en reproducción directa; móvil con conversión solo por el audio.
+- **Parte b (hecha, pendiente de validar): menú propio de pistas y preferencias por serie.**
+  - `core/jellyfin/tracks` (`mapAudioTracks`, `mapSubtitleTracks`) y `core/jellyfin/trackPreferences` (idioma por
+    serie: `pickAudioTrack`, `pickSubtitleTrack`, `rememberSeriesTrackPreference`, máx. 50 series), +6 pruebas → 129.
+    La web los usa (su `utils/trackPreferences.ts` solo guarda en localStorage).
+  - App: `TrackMenu` (todas las pistas del archivo, también con conversión). En reproducción directa se cambia en el
+    reproductor sin recargar (pistas por posición en el archivo); con conversión o subtítulo externo se pide de nuevo
+    la sesión con `AudioStreamIndex`/`SubtitleStreamIndex` y se sigue en la misma posición. Idioma recordado por serie
+    (SecureStore) y aplicado al empezar cada episodio. Botones nativos de pistas desactivados (un solo menú).
+- ✅ **Parte b validada** en aparatos reales (con dos correcciones: `EnableSubtitlesInManifest` en el perfil de
+  conversión y búsqueda del subtítulo elegido entre los que llegan por HLS con `findPlayerTrackPosition`, +3 pruebas).
+- **Parte c (hecha, pendiente de validar): giro, saltar intro y siguiente episodio.**
+  - `core/utils/playbackTimeline` (`getActiveSkipSegment`, `getSkipTarget`, `getNextEpisodeTiming`, +6 pruebas →
+    139 en total): la lógica de la web, ahora compartida (`Watch.tsx` la usa).
+  - Móvil: horizontal al reproducir (`expo-screen-orientation`, hook `useLandscapeLock` con contador para el paso
+    entre episodios) y orientación libre al salir. TV sin cambios.
+  - "Saltar intro"/"Saltar resumen" con los segmentos de Jellyfin; tarjeta "Siguiente episodio" (últimos 20 s o
+    al empezar los créditos, paso automático a los 30 s de créditos o al terminar), "Reproducir ahora" y
+    "Ocultar". En la TV ambos reciben el foco al aparecer.
+  - Posición leída cada segundo; el progreso se sigue informando cada 10 s.
+  - Gestos táctiles → V12.5, con los controles propios (encima de los nativos taparían sus toques).
+
+### V12.5 — TV ⏳
+### V12.6 — Revisión del diseño (móvil y TV) ⏳
+- Añadida a petición del usuario: analizar el diseño de cada pantalla en los dos aparatos, proponer mejoras con
+  capturas, que el usuario elija y luego implementarlas por partes. Detalle en `docs/plan-react-native.md`.
+
+### V12.7 — Distribución ⏳
 
 ## Riesgos conocidos
 

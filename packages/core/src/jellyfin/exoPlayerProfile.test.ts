@@ -61,6 +61,13 @@ describe('createExoPlayerProfile', () => {
         ]);
     });
 
+    it('con conversión, los subtítulos de texto viajan dentro de la lista HLS', () => {
+        const profile = createExoPlayerProfile(base);
+
+        expect(profile.TranscodingProfiles?.[0]?.EnableSubtitlesInManifest).toBe(true);
+        expect(profile.SubtitleProfiles).toContainEqual({ Format: 'vtt', Method: 'Hls' });
+    });
+
     it('convierte a H.264 con AAC, y AC3 si la salida lo acepta', () => {
         expect(createExoPlayerProfile(base).TranscodingProfiles?.[0]?.AudioCodec).toBe('aac,ac3');
         expect(createExoPlayerProfile({ ...base, audioCodecs: ['aac'] }).TranscodingProfiles?.[0]?.AudioCodec).toBe('aac');

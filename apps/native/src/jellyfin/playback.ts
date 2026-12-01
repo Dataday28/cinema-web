@@ -3,6 +3,8 @@ import {
     getTranscodeReasons,
     toPlaybackCapabilities,
 } from '@jellyfin-cinema/core/jellyfin/exoPlayerProfile';
+import { mapAudioTracks, mapSubtitleTracks } from '@jellyfin-cinema/core/jellyfin/tracks';
+import type { AudioTrack, SubtitleTrack } from '@jellyfin-cinema/core/types/playback';
 import { secondsToTicks, ticksToSeconds } from '@jellyfin-cinema/core/utils/time';
 import { PlayMethod, type DeviceProfile } from '@jellyfin/sdk/lib/generated-client/models';
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
@@ -28,6 +30,15 @@ export interface NativePlayback {
     transcodeReasons: string[];
     /** Conversión total pedida tras fallar la reproducción directa. */
     forcedTranscode: boolean;
+    /** Todas las pistas del archivo (aunque con conversión solo llegue la elegida). */
+    audioTracks: AudioTrack[];
+    subtitleTracks: SubtitleTrack[];
+    /** Índice (Jellyfin) de la pista de audio que se reproduce. */
+    selectedAudioIndex?: number;
+    /** Índice del subtítulo activo; undefined = desactivados. */
+    selectedSubtitleIndex?: number;
+    /** Serie del episodio (preferencias de pistas por serie). */
+    seriesId?: string;
 }
 
 export interface PlaybackOptions {
@@ -38,6 +49,12 @@ export interface PlaybackOptions {
     forceTranscode?: boolean;
     /** Empezar aquí en vez de en la posición guardada (p. ej. al reintentar). */
     startSeconds?: number;
+    /** Pista de audio (índice de Jellyfin); sin ella, la predeterminada. */
+    audioStreamIndex?: number;
+    /** Subtítulo (índice); null = desactivados; undefined = el predeterminado. */
+    subtitleStreamIndex?: number | null;
+    /** Misma versión del archivo al cambiar de pista. */
+    mediaSourceId?: string;
 }
 
 let profilePromise: Promise<DeviceProfile> | null = null;
@@ -57,17 +74,25 @@ function getDeviceProfile(): Promise<DeviceProfile> {
 export async function getPlayback(
     session: StoredSession,
     itemId: string,
-    { forceTranscode = false, startSeconds }: PlaybackOptions = {}
+    { forceTranscode = false, startSeconds, audioStreamIndex, subtitleStreamIndex, mediaSourceId }: PlaybackOptions = {}
 ): Promise<NativePlayback> {
     const api = createApi(session.serverUrl, session.accessToken);
     const deviceProfile = await getDeviceProfile();
+    // Jellyfin: -1 = sin subtítulos.
+    const subtitleIndex = subtitleStreamIndex === null ? -1 : subtitleStreamIndex;
 
     const [infoResponse, itemResponse] = await Promise.all([
         getMediaInfoApi(api).getPostedPlaybackInfo({
             itemId,
             userId: session.userId,
+            mediaSourceId,
+            audioStreamIndex,
+            subtitleStreamIndex: subtitleIndex,
             playbackInfoDto: {
                 UserId: session.userId,
+                MediaSourceId: mediaSourceId,
+                AudioStreamIndex: audioStreamIndex,
+                SubtitleStreamIndex: subtitleIndex,
                 DeviceProfile: deviceProfile,
                 EnableDirectPlay: !forceTranscode,
                 EnableDirectStream: !forceTranscode,
@@ -102,6 +127,19 @@ export async function getPlayback(
         startSeconds: startSeconds ?? ticksToSeconds(item.UserData?.PlaybackPositionTicks ?? undefined),
         transcodeReasons: [] as string[],
         forcedTranscode: forceTranscode,
+        audioTracks: mapAudioTracks(source),
+        subtitleTracks: mapSubtitleTracks(source),
+        selectedAudioIndex: audioStreamIndex ?? source.DefaultAudioStreamIndex ?? undefined,
+        selectedSubtitleIndex:
+            subtitleStreamIndex === null
+                ? undefined
+                : (subtitleStreamIndex ??
+                  (source.DefaultSubtitleStreamIndex !== undefined &&
+                  source.DefaultSubtitleStreamIndex !== null &&
+                  source.DefaultSubtitleStreamIndex >= 0
+                      ? source.DefaultSubtitleStreamIndex
+                      : undefined)),
+        seriesId: item.Type === 'Episode' ? (item.SeriesId ?? undefined) : undefined,
     };
 
     if (source.SupportsDirectPlay && !forceTranscode) {

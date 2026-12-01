@@ -4,6 +4,7 @@ import type { PlaybackMethod, PlaybackSession, TrickplayInfo } from '@jellyfin-c
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
 import { getSessionApi } from '@jellyfin/sdk/lib/utils/api/session-api';
 import { PlayMethod, type MediaSourceInfo } from '@jellyfin/sdk/lib/generated-client/models';
+import { mapAudioTracks, mapSubtitleTracks } from '@jellyfin-cinema/core/jellyfin/tracks';
 import { createWebDeviceProfile } from './deviceProfile';
 
 interface PlaybackRequest {
@@ -139,80 +140,9 @@ export async function getPlaybackSession(
             stream.Type === 'Audio'
     );
 
-    const audioTracks =
-        mediaSource.MediaStreams
-            ?.filter(
-                stream =>
-                    stream.Type === 'Audio'
-            )
-            .map(stream => ({
-                index: stream.Index ?? 0,
-
-                codec:
-                    stream.Codec ??
-                    undefined,
-
-                language:
-                    stream.Language ??
-                    undefined,
-
-                title:
-                    stream.DisplayTitle ??
-                    stream.Title ??
-                    undefined,
-
-                channels:
-                    stream.Channels ??
-                    undefined,
-
-                isDefault:
-                    stream.IsDefault ??
-                    false,
-            })) ?? [];
-
-    const subtitleTracks =
-        mediaSource.MediaStreams
-            ?.filter(
-                stream =>
-                    stream.Type === 'Subtitle'
-            )
-            .map(stream => ({
-                index:
-                    stream.Index ?? 0,
-
-                codec:
-                    stream.Codec ??
-                    undefined,
-
-                language:
-                    stream.Language ??
-                    undefined,
-
-                title:
-                    stream.DisplayTitle ??
-                    stream.Title ??
-                    undefined,
-
-                isDefault:
-                    stream.IsDefault ??
-                    false,
-
-                isForced:
-                    stream.IsForced ??
-                    false,
-
-                isExternal:
-                    stream.IsExternal ??
-                    false,
-
-                deliveryMethod:
-                    stream.DeliveryMethod ??
-                    undefined,
-
-                deliveryUrl:
-                    stream.DeliveryUrl ??
-                    undefined,
-            })) ?? [];
+    // Mismo mapeo que la app (`@jellyfin-cinema/core/jellyfin/tracks`).
+    const audioTracks = mapAudioTracks(mediaSource);
+    const subtitleTracks = mapSubtitleTracks(mediaSource);
 
     const trickplay:
         TrickplayInfo | undefined =

@@ -9,3 +9,8 @@ export function openDetails(mediaId: string): void {
 export function openPlayer(itemId: string): void {
     router.push({ pathname: '/watch/[id]', params: { id: itemId } });
 }
+
+/** Siguiente episodio: sustituye al reproductor actual (Atrás vuelve a donde se abrió el primero). */
+export function replacePlayer(itemId: string): void {
+    router.replace({ pathname: '/watch/[id]', params: { id: itemId } });
+}

@@ -199,7 +199,8 @@ Hallazgos para las siguientes versiones:
   la misma posición. En reproducción directa se puede cambiar en el propio reproductor.
 - Preferencias de pistas por serie (como `trackPreferences` de la web).
 - Progreso fiable (`AppState`), siguiente episodio, saltar intro/resumen y errores con reintento.
-- Gestos táctiles en el móvil.
+- ~~Gestos táctiles en el móvil~~ → pasan a la V12.5: con los controles nativos de Media3, una capa encima para
+  detectar el doble toque taparía esos controles. Se hacen junto con los controles propios.
 - **Giro automático en el móvil** (pedido por el usuario): al empezar a reproducir, pantalla en horizontal; al
   salir, volver a la orientación libre (con `expo-screen-orientation`, verificar API). En la TV no aplica.
 
@@ -210,10 +211,19 @@ Hallazgos para las siguientes versiones:
 - Atrás con confirmación de salida.
 - Reproductor con mando: OK, saltos acelerados, controles con arriba/abajo y teclas multimedia. **Controles
   propios con foco visible** (hallazgo de la V12.0: en los controles nativos de Media3 no se ve qué está
-  seleccionado).
+  seleccionado). Los mismos controles propios en el móvil, con **gestos táctiles** (doble toque para saltar
+  ±10 s; movido desde la V12.4).
 - Banner del lanzador de Android TV.
 
-### V12.6 — Distribución y cierre (1.0 de la app)
+### V12.6 — Revisión del diseño (móvil y TV)
+
+Pedida por el usuario: con la app ya completa, revisar el diseño en los dos aparatos antes de distribuirla.
+- Analizar cada pantalla en el móvil y en la TV (Inicio, bibliotecas, Mi lista, búsqueda, detalles, reproductor,
+  servidor y login): jerarquía, tamaños, espaciado, colores, estados vacíos y de carga, foco y coherencia con la web.
+- Proponer mejoras concretas, con capturas, para que el usuario **elija** cuáles hacer.
+- Implementar solo las elegidas, por partes y con validación del usuario en cada una.
+
+### V12.7 — Distribución y cierre (1.0 de la app)
 
 - Firma de la APK con *keystore* propio, guardado fuera del repositorio con copia de seguridad.
 - Compilación local, o con EAS Build si se decide (verificar coste/límites).

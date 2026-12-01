@@ -10,6 +10,11 @@ import { getPlaybackSession, getSubtitleBlobUrl } from '../../services/jellyfin/
 import type { PlaybackSession } from '@jellyfin-cinema/core/types/playback';
 import { ticksToSeconds } from '@jellyfin-cinema/core/utils/time';
 import {
+    getActiveSkipSegment,
+    getNextEpisodeTiming,
+    getSkipTarget,
+} from '@jellyfin-cinema/core/utils/playbackTimeline';
+import {
     classifyJellyfinError,
     getJellyfinErrorMessage,
 } from '@jellyfin-cinema/core/jellyfin/errors';
@@ -47,15 +52,6 @@ interface WatchProps {
     itemId: string;
     onClose: () => void;
 }
-
-/** Segundos finales en los que aparece la tarjeta "Siguiente episodio". */
-const NEXT_EPISODE_CARD_SECONDS = 20;
-
-/**
- * Con segmento de créditos (Outro): segundos de créditos que se muestran
- * antes de pasar solo al siguiente episodio.
- */
-const OUTRO_AUTO_ADVANCE_SECONDS = 30;
 
 const NO_SUBTITLE_LINES: string[] = [];
 
@@ -494,45 +490,16 @@ export function Watch({
         !displayError &&
         playback?.itemId === itemId;
 
+    // Lógica compartida con la app (core/utils/playbackTimeline).
     const activeSkipSegment =
         isPlayingCurrentItem
-            ? segments.find((segment) =>
-                segment.kind !== 'Outro' &&
-                currentTime >= segment.start &&
-                // Ocultar en el último segundo para no saltar "a nada".
-                currentTime < segment.end - 1
-            )
+            ? getActiveSkipSegment(segments, currentTime)
             : undefined;
 
-    // Solo se usa un Outro que esté en la segunda mitad del episodio.
-    const outroStart =
-        segments.find((segment) =>
-            segment.kind === 'Outro' &&
-            duration > 0 &&
-            segment.start > duration / 2 &&
-            segment.start < duration
-        )?.start;
-
-    /*
-     * Con créditos marcados: la tarjeta sale al empezar los créditos y se
-     * pasa al siguiente episodio a los 30 s (o al final, si es antes).
-     * Sin créditos: últimos 20 s y se pasa al terminar el video.
-     */
-    const autoAdvanceAt =
-        outroStart !== undefined
-            ? Math.min(
-                outroStart + OUTRO_AUTO_ADVANCE_SECONDS,
-                duration
-            )
-            : duration;
-
-    const nextEpisodeCardStart =
-        outroStart !== undefined
-            ? Math.min(
-                outroStart,
-                duration - NEXT_EPISODE_CARD_SECONDS
-            )
-            : duration - NEXT_EPISODE_CARD_SECONDS;
+    const {
+        cardStart: nextEpisodeCardStart,
+        autoAdvanceAt,
+    } = getNextEpisodeTiming(segments, duration);
 
     const secondsUntilNext =
         duration > 0
@@ -562,13 +529,7 @@ export function Watch({
             return;
         }
 
-        // No saltar más allá del final (dispararía "ended").
-        const target =
-            duration > 0
-                ? Math.min(activeSkipSegment.end, duration - 1)
-                : activeSkipSegment.end;
-
-        handleSeek(target);
+        handleSeek(getSkipTarget(activeSkipSegment, duration));
     };
 
     const goToNextEpisode = () => {

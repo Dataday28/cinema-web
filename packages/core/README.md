@@ -16,6 +16,7 @@ utilidades puras. El `tsconfig` no incluye `DOM` para que el compilador lo impid
 | `jellyfin/auth`, `system`, `userData` | Login y sesión, información del servidor, Mi lista / visto |
 | `jellyfin/library`, `details`, `search`, `series` | Biblioteca, detalles, búsqueda, temporadas y episodios |
 | `jellyfin/libraryLabels` | Textos de los filtros y estados de Películas/Series |
+| `jellyfin/tracks`, `trackPreferences` | Pistas de audio/subtítulos de una fuente; idioma preferido por serie |
 | `jellyfin/exoPlayerProfile` | Perfil de dispositivo para ExoPlayer según sus códecs y motivos de conversión en español |
 | `jellyfin/mappers`, `images` | Respuesta del SDK → `MediaItem`, URLs de imágenes |
 | `jellyfin/playTarget`, `segments` | Qué reproducir (serie → episodio), saltar intro/resumen |
