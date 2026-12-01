@@ -2,13 +2,22 @@
   "name": "web-mov-monorepo",
   "private": true,
   "description": "Jellyfin Cinema: web (apps/web) y app nativa para móvil y TV (apps/native)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "npm:react-native-tvos@0.88-stable"
+  },
   "scripts": {
-    "web:install": "npm ci --prefix apps/web",
-    "dev": "npm run dev --prefix apps/web",
-    "build": "npm run build --prefix apps/web",
-    "preview": "npm run preview --prefix apps/web",
-    "test": "npm test --prefix apps/web",
-    "lint": "npm run lint --prefix apps/web",
-    "typecheck": "cd apps/web && npx tsc -b"
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "preview": "npm run preview -w apps/web",
+    "test": "npm test -w apps/web",
+    "lint": "npm run lint -w apps/web",
+    "typecheck": "npm run typecheck -w apps/web -w apps/native",
+    "native:start": "npm run start -w apps/native -- --port 8082"
   }
 }

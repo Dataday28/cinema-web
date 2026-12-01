@@ -311,8 +311,14 @@ Plan original:
   controles nativos del reproductor** (controles propios en la V12.5). Resultado completo en
   `docs/plan-react-native.md`.
 
-### V12.1 — Estructura y código compartido (siguiente)
-- Workspaces de npm con `packages/core`; la web y la app usan la misma lógica de Jellyfin.
+### V12.1 — Estructura y código compartido 🟡 en curso
+- **Paso 1 (hecho, pendiente de validar): workspaces de npm.** Un solo `node_modules` y `package-lock.json` en la
+  raíz; `overrides` de la raíz con React 19.3.0 (la web ya lo usaba) y `react-native` → `react-native-tvos`. Al
+  regenerar el lockfile subieron versiones menores/parches de la web (SDK 1.0.2, Tailwind 4.3.5, hls.js 1.7.4,
+  react-router 7.18.7, lucide-react 1.84). Web: tipos, 102 pruebas, lint y build en verde. App: compila y
+  arranca en los emuladores con Metro desde la raíz (`npm run native:start`).
+- Paso 2: `packages/core` con la lógica pura (tipos, errores, utilidades, mapeos) usada por la web y la app.
+- Paso 3: cliente y almacenamiento configurables (localStorage en la web, almacenamiento seguro en la app).
 
 ## Riesgos conocidos
 

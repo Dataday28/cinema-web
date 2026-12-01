@@ -18,9 +18,10 @@ Prueba de concepto (V12.0). Plan completo en [`docs/plan-react-native.md`](../..
 ## Arrancar en los emuladores
 
 ```powershell
-cd C:\dev\web-mov\apps\native
-npm install
-npx expo prebuild --clean --platform android     # solo la primera vez o al cambiar app.json/plugins
+cd C:\dev\web-mov
+npm ci                                           # dependencias de todo el monorepo, siempre desde la raíz
+cd apps\native
+npx expo prebuild --clean --platform android     # la primera vez, al cambiar app.json/plugins o tras reinstalar
 
 # Compilar e instalar (x86 = emulador de TV, x86_64 = emulador de móvil; los dispositivos reales usan ARM)
 cd android; .\gradlew.bat assembleDebug "-PreactNativeArchitectures=x86,x86_64"; cd ..
@@ -52,7 +53,7 @@ adb -s <dispositivo> install -r android\app\build\outputs\apk\release\app-releas
 
 - **Dos copias de React Native** (`TypeError: property is not writable` al arrancar): una dependencia de
   `react-native-tvos` pide `react-native@0.88.1` y npm instalaba además el React Native normal. Lo evita el
-  `overrides` de `package.json` (`"react-native": "$react-native"`). Comprobar con `npm ls react-native`.
+  `overrides` del `package.json` **de la raíz** (npm solo lo aplica allí). Comprobar con `npm ls react-native`.
 
 - **El reproductor se cerraba solo al abrirse:** mientras se pide la sesión a Jellyfin el reproductor no tiene
   fuente y ExoPlayer da la lista vacía por terminada (`playToEnd`). Solo se cierra al terminar si ya empezó.
