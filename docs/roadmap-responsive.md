@@ -429,6 +429,16 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     "Ocultar". En la TV ambos reciben el foco al aparecer.
   - Posición leída cada segundo; el progreso se sigue informando cada 10 s.
   - Gestos táctiles → V12.5, con los controles propios (encima de los nativos taparían sus toques).
+- ✅ **Parte c validada** (giro, saltar intro y siguiente episodio en aparatos reales). Ajustes pedidos por el usuario
+  (hechos, pendientes de validar):
+  - Móvil: toda la app en vertical (`usePortraitApp` en el layout raíz) y el reproductor siempre en horizontal; sin
+    botón de pantalla completa (`fullscreenOptions.enable: false`, giraba a vertical). La TV no se toca (app.json
+    sigue en "default": declarar vertical en el manifiesto afectaría a la TV).
+  - `PlayerHeader` en móvil y TV, como la web: flecha + nombre para salir, modo de reproducción y botón de pistas.
+    Aparece con cualquier toque o tecla del mando (`useTVEventHandler`) y se oculta a los 5 s (`VideoView` no avisa
+    de cuándo muestra sus controles).
+  - TV: al elegir una pista se oculta la cabecera y el foco vuelve al vídeo (se quedaba en el botón de pistas). El
+    foco invisible en los controles de Media3 se resuelve con los controles propios de la V12.5.
 
 ### V12.5 — TV ⏳
 ### V12.6 — Revisión del diseño (móvil y TV) ⏳

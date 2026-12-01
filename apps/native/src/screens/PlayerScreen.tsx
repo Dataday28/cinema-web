@@ -15,9 +15,20 @@ import { useEvent, useEventListener } from 'expo';
 import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+    ActivityIndicator,
+    AppState,
+    BackHandler,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    useTVEventHandler,
+    View,
+} from 'react-native';
 
 import { NextEpisodeCard } from '../components/NextEpisodeCard';
+import { PlayerHeader } from '../components/PlayerHeader';
 import { TrackMenu } from '../components/TrackMenu';
 import { useLandscapeLock } from '../hooks/useLandscapeLock';
 import { classifyError } from '../jellyfin/client';
@@ -32,6 +43,9 @@ interface Props {
     /** Abrir otro episodio en lugar de este (siguiente episodio). */
     onPlayNext: (itemId: string) => void;
 }
+
+/** Segundos que la cabecera sigue visible tras el último toque o tecla. */
+const HEADER_SECONDS = 5;
 
 /** Informe de progreso a Jellyfin cada 10 s (la posición se lee cada segundo para "Saltar intro"). */
 const PROGRESS_REPORT_SECONDS = 10;
@@ -74,7 +88,9 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
     const [playback, setPlayback] = useState<NativePlayback | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [request, setRequest] = useState<PlaybackRequest>({ token: 0, forceTranscode: false, applyPreference: true });
-    const [showInfo, setShowInfo] = useState(true);
+    // Cabecera (salir, título, pistas): visible al empezar y con cada toque o tecla del mando.
+    const [headerVisible, setHeaderVisible] = useState(true);
+    const [headerToken, setHeaderToken] = useState(0);
     const [menuOpen, setMenuOpen] = useState(false);
     // V12.4c: posición para "Saltar intro" y "Siguiente episodio".
     const [time, setTime] = useState({ current: 0, duration: 0 });
@@ -201,14 +217,40 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
         };
     }, [session, itemId, player, request]);
 
-    // Modo de reproducción y motivo de la conversión, unos segundos.
-    useEffect(() => {
-        if (!playback) return;
+    const showHeader = useCallback(() => {
+        setHeaderVisible(true);
+        setHeaderToken((token) => token + 1);
+    }, []);
 
-        const timer = setTimeout(() => setShowInfo(false), 8000);
+    // Se oculta tras unos segundos sin tocar nada (no con el menú de pistas abierto).
+    useEffect(() => {
+        if (!headerVisible || menuOpen) return;
+
+        const timer = setTimeout(() => setHeaderVisible(false), HEADER_SECONDS * 1000);
 
         return () => clearTimeout(timer);
-    }, [playback]);
+    }, [headerVisible, headerToken, menuOpen]);
+
+    /**
+     * Cerrar el menú de pistas. En la TV también se oculta la cabecera: el foco
+     * vuelve al vídeo y el mando sigue controlando la reproducción (si no, se
+     * quedaba en el botón de pistas sin poder volver a los controles).
+     */
+    const closeMenu = useCallback(() => {
+        setMenuOpen(false);
+
+        if (Platform.isTV) setHeaderVisible(false);
+    }, []);
+
+    // TV: cualquier tecla del mando la muestra (como los controles nativos).
+    useTVEventHandler(
+        useCallback(
+            (event: { eventType: string }) => {
+                if (event.eventType !== 'blur' && event.eventType !== 'focus') showHeader();
+            },
+            [showHeader]
+        )
+    );
 
     const readPosition = useCallback(() => {
         try {
@@ -298,7 +340,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
 
                 stop();
                 setPlayback(null);
-                setShowInfo(true);
+                showHeader();
                 setRequest((previous) => ({
                     ...previous,
                     token: previous.token + 1,
@@ -461,7 +503,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
     const handleSelectAudio = (track: AudioTrack) => {
         const current = playbackRef.current;
 
-        setMenuOpen(false);
+        closeMenu();
 
         if (!current || track.index === current.selectedAudioIndex) return;
 
@@ -479,7 +521,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
     const handleSelectSubtitle = (track: SubtitleTrack | null) => {
         const current = playbackRef.current;
 
-        setMenuOpen(false);
+        closeMenu();
 
         if (!current || (track?.index ?? undefined) === current.selectedSubtitleIndex) return;
 
@@ -505,7 +547,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
 
         setError(null);
         setPlayback(null);
-        setShowInfo(true);
+        showHeader();
         setRequest((previous) => ({
             ...previous,
             token: previous.token + 1,
@@ -516,8 +558,19 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
 
     const hasTracks = !!playback && (playback.audioTracks.length > 1 || playback.subtitleTracks.length > 0);
 
+    const playbackDetails = playback
+        ? [
+              (METHOD_LABEL[playback.method] ?? playback.method) +
+                  (playback.forcedTranscode ? ' (la reproducción directa falló)' : ''),
+              playback.transcodeReasons.length > 0 ? `Motivo: ${playback.transcodeReasons.join(', ')}` : '',
+          ]
+              .filter(Boolean)
+              .join(' · ')
+        : undefined;
+
     return (
-        <View style={styles.container}>
+        // Cualquier toque (también sobre los controles nativos) muestra la cabecera.
+        <View style={styles.container} onTouchStart={showHeader}>
             <StatusBar hidden />
 
             <VideoView
@@ -525,6 +578,8 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                 style={StyleSheet.absoluteFill}
                 contentFit="contain"
                 nativeControls
+                // Ya está a pantalla completa y en horizontal: sin el botón (giraba a vertical).
+                fullscreenOptions={{ enable: false }}
                 buttonOptions={{
                     // Audio y subtítulos van en el menú propio (todas las pistas del archivo).
                     showSettings: false,
@@ -538,30 +593,14 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                 <ActivityIndicator size="large" color="#fff" style={styles.loading} pointerEvents="none" />
             )}
 
-            {showInfo && playback && !error && (
-                <View style={styles.info} pointerEvents="none">
-                    <Text style={styles.infoTitle} numberOfLines={1}>
-                        {playback.title}
-                    </Text>
-                    <Text style={styles.infoMethod}>
-                        {METHOD_LABEL[playback.method] ?? playback.method}
-                        {playback.forcedTranscode ? ' (la reproducción directa falló)' : ''}
-                    </Text>
-                    {playback.transcodeReasons.length > 0 && (
-                        <Text style={styles.infoMethod}>Motivo: {playback.transcodeReasons.join(', ')}</Text>
-                    )}
-                </View>
-            )}
-
-            {hasTracks && !error && (
-                <Pressable
-                    onPress={() => setMenuOpen(true)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Audio y subtítulos"
-                    style={({ focused, pressed }) => [styles.tracksButton, (focused || pressed) && styles.tracksButtonFocused]}
-                >
-                    <Ionicons name="chatbox-ellipses-outline" size={22} color="#fff" />
-                </Pressable>
+            {headerVisible && !error && (
+                <PlayerHeader
+                    title={playback?.title ?? ''}
+                    details={playbackDetails}
+                    showTracks={hasTracks}
+                    onBack={close}
+                    onOpenTracks={() => setMenuOpen(true)}
+                />
             )}
 
             {activeSkipSegment && !showNextCard && (
@@ -605,7 +644,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                     selectedSubtitleIndex={playback.selectedSubtitleIndex}
                     onSelectAudio={handleSelectAudio}
                     onSelectSubtitle={handleSelectSubtitle}
-                    onClose={() => setMenuOpen(false)}
+                    onClose={closeMenu}
                 />
             )}
 
@@ -640,42 +679,6 @@ const styles = StyleSheet.create({
     },
     loading: {
         ...StyleSheet.absoluteFill,
-    },
-    info: {
-        position: 'absolute',
-        top: 24,
-        left: 24,
-        right: 80,
-        gap: 2,
-    },
-    infoTitle: {
-        color: '#fff',
-        fontSize: 18,
-        fontWeight: '700',
-        textShadowColor: '#000',
-        textShadowRadius: 6,
-    },
-    infoMethod: {
-        color: '#d4d4d8',
-        fontSize: 13,
-        textShadowColor: '#000',
-        textShadowRadius: 6,
-    },
-    tracksButton: {
-        position: 'absolute',
-        top: 20,
-        right: 20,
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: 'rgba(0,0,0,0.55)',
-        borderWidth: 2,
-        borderColor: 'transparent',
-    },
-    tracksButtonFocused: {
-        borderColor: '#fff',
     },
     skipButton: {
         position: 'absolute',

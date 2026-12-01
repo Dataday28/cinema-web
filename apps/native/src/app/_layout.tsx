@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ConnectionBanner } from '../components/ConnectionBanner';
 import { AppSessionProvider, useAppSession } from '../context/AppSession';
+import { usePortraitApp } from '../hooks/useLandscapeLock';
 
 /**
  * Layout raíz (Expo Router, V12.3). Flujo como en la web: servidor → login →
@@ -11,6 +12,9 @@ import { AppSessionProvider, useAppSession } from '../context/AppSession';
  */
 export default function RootLayout() {
     const pathname = usePathname();
+
+    // Móvil: menús y pantallas siempre en vertical (el reproductor pide horizontal).
+    usePortraitApp();
 
     return (
         // El reproductor tiene sus propios errores: ahí no se comprueba la conexión.
