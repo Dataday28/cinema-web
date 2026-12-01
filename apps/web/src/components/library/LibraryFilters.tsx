@@ -4,7 +4,7 @@ import type {
     LibraryPlayedFilter,
     LibrarySort,
 } from '@jellyfin-cinema/core/jellyfin/library';
-import { SORT_LABELS } from './libraryLabels';
+import { SORT_LABELS } from '@jellyfin-cinema/core/jellyfin/libraryLabels';
 
 interface FilterSelectProps {
     label: string;

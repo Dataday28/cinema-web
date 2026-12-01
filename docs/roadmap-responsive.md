@@ -374,7 +374,16 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   - Problema 2: `react-native-safe-area-context` supera los 260 caracteres al compilar en C++ → plugin local
     `plugins/withLongPathCmake.js` que fija en `local.properties` el CMake ≥ 3.31 del SDK (su ninja admite rutas
     largas).
-- Parte b: Películas y Series (filtros y carga infinita), Mi lista y búsqueda.
+- ✅ **Parte a validada.**
+- **Parte b (hecha, pendiente de validar): Películas, Series, Mi lista y búsqueda.**
+  - Servicios de `core` sin cambios: `getLibraryPage`, `getGenres`, `getFavorites` y `searchLibrary`. Los textos de los
+    filtros (`libraryLabels`) pasan de la web a `core` (mismos textos en las dos).
+  - App: `LibraryScreen` (Películas/Series: orden, visto, género, contador y carga infinita de 48 en 48),
+    `MyListScreen` (recarga al volver a la pestaña) y `SearchScreen` (300 ms de espera, mínimo 2 letras, cancela la
+    búsqueda anterior; filas de películas, series y episodios).
+  - Piezas comunes: `usePlayItem` (pulsar tarjeta → resolver y reproducir), `PosterRow`, `PosterGrid` (FlatList
+    virtualizada: 3 columnas en el móvil, 6 en la TV), `ScreenStatus`, `Chip`, `useLibraryPages`,
+    `useRefreshOnFocus`. Pulsar una tarjeta reproduce; en la parte c abrirá los detalles.
 - Parte c: detalles con temporadas y episodios; Hero sencillo en Inicio.
 
 ## Riesgos conocidos

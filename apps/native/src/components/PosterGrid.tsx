@@ -1,0 +1,67 @@
+import type { ReactElement } from 'react';
+import { FlatList, Platform, StyleSheet, useWindowDimensions } from 'react-native';
+
+import type { PosterItem } from '../jellyfin/library';
+import { PosterCard } from './PosterCard';
+
+interface Props {
+    items: PosterItem[];
+    onPress: (item: PosterItem) => void;
+    resolvingKey?: string | null;
+    /** Cabecera (título, filtros) que se desplaza con la cuadrícula. */
+    header?: ReactElement;
+    /** Pie: estado de carga, vacío o "Cargar más". */
+    footer?: ReactElement | null;
+    /** Cerca del final: cargar la página siguiente (carga infinita). */
+    onEndReached?: () => void;
+}
+
+const PADDING = 24;
+const GAP = 14;
+
+/**
+ * Cuadrícula de pósters (Películas, Series, Mi lista): 3 columnas en el móvil
+ * vertical (como la web en móvil, V11.1), más en horizontal y 6 en la TV.
+ * FlatList virtualiza: solo dibuja lo visible, aunque haya miles de títulos.
+ */
+export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEndReached }: Props) {
+    const { width } = useWindowDimensions();
+    const columns = Platform.isTV ? 6 : Math.max(3, Math.floor(width / 150));
+    const cardWidth = Math.floor((width - PADDING * 2 - GAP * (columns - 1)) / columns);
+
+    return (
+        <FlatList
+            // Cambiar el número de columnas exige montar la lista de nuevo.
+            key={`grid-${columns}`}
+            data={items}
+            numColumns={columns}
+            keyExtractor={(item) => item.key}
+            ListHeaderComponent={header}
+            ListFooterComponent={footer ?? undefined}
+            onEndReached={onEndReached}
+            onEndReachedThreshold={0.6}
+            contentContainerStyle={styles.content}
+            columnWrapperStyle={styles.columns}
+            renderItem={({ item, index }) => (
+                <PosterCard
+                    item={item}
+                    width={cardWidth}
+                    loading={resolvingKey === item.key}
+                    onPress={onPress}
+                    hasTVPreferredFocus={index === 0}
+                />
+            )}
+        />
+    );
+}
+
+const styles = StyleSheet.create({
+    content: {
+        paddingHorizontal: PADDING,
+        paddingVertical: 24,
+        gap: 18,
+    },
+    columns: {
+        gap: GAP,
+    },
+});

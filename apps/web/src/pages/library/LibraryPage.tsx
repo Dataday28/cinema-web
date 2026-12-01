@@ -6,7 +6,7 @@ import { ErrorState } from '../../components/feedback/ErrorState';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { HeroCarousel } from '../../components/hero/HeroCarousel';
 import { LibraryFilters } from '../../components/library/LibraryFilters';
-import { LIBRARY_TEXTS, SORT_LABELS } from '../../components/library/libraryLabels';
+import { LIBRARY_TEXTS, SORT_LABELS } from '@jellyfin-cinema/core/jellyfin/libraryLabels';
 import { MediaGrid } from '../../components/media/MediaGrid';
 import { useFeaturedLibraryItems } from '../../hooks/useFeaturedLibraryItems';
 import { useLibraryGenres } from '../../hooks/useLibraryGenres';

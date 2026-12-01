@@ -2,7 +2,7 @@ import type {
     LibraryKind,
     LibraryPlayedFilter,
     LibrarySort,
-} from '@jellyfin-cinema/core/jellyfin/library';
+} from './library';
 
 export const SORT_LABELS: Record<LibrarySort, string> = {
     added: 'Agregados recientemente',

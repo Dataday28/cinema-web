@@ -63,7 +63,8 @@ export async function getPlayableId(session: StoredSession, item: PosterItem): P
     return target?.itemId ?? null;
 }
 
-function toPosterItem(item: MediaItem): PosterItem {
+/** `MediaItem` de `core` → datos de la tarjeta (los episodios muestran serie y T:E). */
+export function toPosterItem(item: MediaItem): PosterItem {
     const isEpisode = item.type === 'episode';
 
     return {

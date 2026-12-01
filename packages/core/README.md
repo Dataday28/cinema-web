@@ -15,6 +15,7 @@ utilidades puras. El `tsconfig` no incluye `DOM` para que el compilador lo impid
 | `jellyfin/servers`, `discovery` | Dirección y lista de servidores recientes; buscar y comprobar servidores |
 | `jellyfin/auth`, `system`, `userData` | Login y sesión, información del servidor, Mi lista / visto |
 | `jellyfin/library`, `details`, `search`, `series` | Biblioteca, detalles, búsqueda, temporadas y episodios |
+| `jellyfin/libraryLabels` | Textos de los filtros y estados de Películas/Series |
 | `jellyfin/mappers`, `images` | Respuesta del SDK → `MediaItem`, URLs de imágenes |
 | `jellyfin/playTarget`, `segments` | Qué reproducir (serie → episodio), saltar intro/resumen |
 | `utils/time` | Ticks de Jellyfin ↔ segundos y formato de tiempo |

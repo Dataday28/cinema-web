@@ -1,0 +1,161 @@
+import {
+    getGenres,
+    type JellyfinGenre,
+    type LibraryKind,
+    type LibraryPlayedFilter,
+    type LibrarySort,
+} from '@jellyfin-cinema/core/jellyfin/library';
+import { LIBRARY_TEXTS, SORT_LABELS } from '@jellyfin-cinema/core/jellyfin/libraryLabels';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Chip } from '../components/Chip';
+import { FocusButton } from '../components/FocusButton';
+import { PosterGrid } from '../components/PosterGrid';
+import { ScreenStatus } from '../components/ScreenStatus';
+import { useLibraryPages } from '../hooks/useLibraryPages';
+import { usePlayItem } from '../hooks/usePlayItem';
+import type { StoredSession } from '../jellyfin/session';
+
+interface Props {
+    kind: LibraryKind;
+    session: StoredSession;
+}
+
+const SORTS: LibrarySort[] = ['added', 'name', 'released', 'rating'];
+const PLAYED: LibraryPlayedFilter[] = ['all', 'unplayed', 'played'];
+
+/**
+ * Películas o Series (V12.3b), como la página de biblioteca de la web: filtros
+ * de orden, visto y género (mismos textos, `libraryLabels` de `core`) y
+ * cuadrícula con carga infinita.
+ */
+export function LibraryScreen({ kind, session }: Props) {
+    const texts = LIBRARY_TEXTS[kind];
+    // Orden por defecto como en la web: "Agregados recientemente".
+    const [sort, setSort] = useState<LibrarySort>('added');
+    const [played, setPlayed] = useState<LibraryPlayedFilter>('all');
+    const [genreId, setGenreId] = useState<string | undefined>();
+    const [genres, setGenres] = useState<JellyfinGenre[]>([]);
+
+    const pages = useLibraryPages(session, { kind, sort, played, genreId });
+    const { resolvingKey, notice, play } = usePlayItem(session);
+
+    // Géneros de esta biblioteca (si fallan, simplemente no se muestra el filtro).
+    useEffect(() => {
+        let cancelled = false;
+
+        getGenres(session, kind)
+            .then((list) => {
+                if (!cancelled) setGenres(list);
+            })
+            .catch(() => {});
+
+        return () => {
+            cancelled = true;
+        };
+    }, [session, kind]);
+
+    const header = (
+        <View style={styles.header}>
+            <Text style={styles.title}>{texts.title}</Text>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                {SORTS.map((value) => (
+                    <Chip key={value} label={SORT_LABELS[value]} selected={sort === value} onPress={() => setSort(value)} />
+                ))}
+            </ScrollView>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                {PLAYED.map((value) => (
+                    <Chip key={value} label={texts.played[value]} selected={played === value} onPress={() => setPlayed(value)} />
+                ))}
+            </ScrollView>
+
+            {genres.length > 0 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                    <Chip label="Todos los géneros" selected={!genreId} onPress={() => setGenreId(undefined)} />
+                    {genres.map((genre) => (
+                        <Chip
+                            key={genre.id}
+                            label={genre.name}
+                            selected={genreId === genre.id}
+                            onPress={() => setGenreId(genre.id)}
+                        />
+                    ))}
+                </ScrollView>
+            )}
+
+            {pages.status === 'ready' && pages.total > 0 && (
+                <Text style={styles.count}>
+                    {pages.total} {pages.total === 1 ? 'título' : 'títulos'}
+                </Text>
+            )}
+
+            {notice && <Text style={styles.notice}>{notice}</Text>}
+        </View>
+    );
+
+    let footer = null;
+
+    if (pages.status === 'loading') {
+        footer = <ScreenStatus status="loading" />;
+    } else if (pages.status === 'error') {
+        footer = <ScreenStatus status="error" message={pages.errorText} onRetry={pages.retry} />;
+    } else if (pages.items.length === 0) {
+        footer = <ScreenStatus status="empty" title={texts.emptyTitle} description={texts.emptyDescription} />;
+    } else if (pages.loadingMore) {
+        footer = <ActivityIndicator color="#fff" style={styles.more} />;
+    } else if (pages.moreError) {
+        footer = (
+            <View style={styles.more}>
+                <Text style={styles.moreText}>No se pudieron cargar más títulos.</Text>
+                <FocusButton label="Reintentar" onPress={pages.loadMore} />
+            </View>
+        );
+    }
+
+    return (
+        <PosterGrid
+            items={pages.items}
+            onPress={play}
+            resolvingKey={resolvingKey}
+            header={header}
+            footer={footer}
+            onEndReached={pages.loadMore}
+        />
+    );
+}
+
+const styles = StyleSheet.create({
+    header: {
+        gap: 12,
+        marginTop: 12,
+        marginBottom: 4,
+    },
+    title: {
+        color: '#fff',
+        fontSize: 24,
+        fontWeight: '700',
+    },
+    chips: {
+        gap: 8,
+    },
+    count: {
+        color: '#a1a1aa',
+        fontSize: 13,
+    },
+    notice: {
+        color: '#fca5a5',
+        fontSize: 14,
+    },
+    more: {
+        alignItems: 'center',
+        gap: 10,
+        marginVertical: 16,
+    },
+    moreText: {
+        color: '#d4d4d8',
+        fontSize: 14,
+    },
+});

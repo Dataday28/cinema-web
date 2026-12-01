@@ -1,5 +1,10 @@
-import { ComingSoon } from '../../components/ComingSoon';
+import { useRequiredSession } from '../../context/AppSession';
+import { LibraryScreen } from '../../screens/LibraryScreen';
 
 export default function MoviesRoute() {
-    return <ComingSoon title="Películas" />;
+    const session = useRequiredSession();
+
+    if (!session) return null;
+
+    return <LibraryScreen kind="movie" session={session} />;
 }
