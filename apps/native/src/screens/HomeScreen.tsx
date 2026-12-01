@@ -27,6 +27,8 @@ interface Props {
     onChangeServer: () => void;
     /** Aumenta al recuperarse la conexión: si Inicio quedó en error, recarga solo. */
     reconnectCount: number;
+    /** Aumenta al volver a la pantalla (p. ej. desde el reproductor): recarga el progreso. */
+    refreshKey?: number;
 }
 
 interface HomeData {
@@ -39,7 +41,15 @@ type LoadState =
     | { status: 'error'; message: string }
     | { status: 'ready'; data: HomeData };
 
-export function HomeScreen({ session, onLogout, onSessionExpired, onPlay, onChangeServer, reconnectCount }: Props) {
+export function HomeScreen({
+    session,
+    onLogout,
+    onSessionExpired,
+    onPlay,
+    onChangeServer,
+    reconnectCount,
+    refreshKey = 0,
+}: Props) {
     const { width } = useWindowDimensions();
     const [state, setState] = useState<LoadState>({ status: 'loading' });
     /** Tarjeta cuya reproducción se está resolviendo (serie → episodio). */
@@ -70,9 +80,11 @@ export function HomeScreen({ session, onLogout, onSessionExpired, onPlay, onChan
         }
     }, [session, onSessionExpired]);
 
+    // También al volver a la pantalla (refreshKey): las filas se sustituyen sin
+    // pasar por "cargando" para no perder la posición ni el foco.
     useEffect(() => {
         void load();
-    }, [load]);
+    }, [load, refreshKey]);
 
     // Volvió la conexión: recargar solo si Inicio se quedó con error (como la web, V6.3).
     const reloadIfFailed = useEffectEvent(() => {

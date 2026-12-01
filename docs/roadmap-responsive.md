@@ -361,6 +361,21 @@ Plan original:
   - `useConnection` + `ConnectionBanner`: ping (`pingServer`) cada 60 s con conexión y 10 s sin ella, al volver a
     primer plano y tras un error de red; aviso con "Reintentar ahora" y "Cambiar servidor" (en login e Inicio, no
     en el reproductor). Inicio recarga solo al recuperar la conexión si había quedado en error.
+- ✅ **Parte b validada → V12.2 cerrada.**
+
+### V12.3 — Biblioteca (móvil) 🟡 en curso
+Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en la TV se adaptará en la V12.5).
+- **Parte a (hecha, pendiente de validar): Expo Router.** Rutas en `apps/native/src/app/`: layout raíz con
+  `Stack.Protected` (servidor → login → `(tabs)` + `watch/[id]`), pestañas Inicio, Películas, Series, Mi lista y
+  Buscar (iconos Ionicons de `@expo/vector-icons`; las cuatro nuevas son provisionales). El estado de `App.tsx` pasa
+  a `src/context/AppSession.tsx`. Inicio recarga al volver del reproductor (`useFocusEffect`).
+  - Problema 1: los *peers* opcionales de expo-router (reanimated/worklets) metían un React Native normal en
+    `apps/native/node_modules` → `.npmrc` con `legacy-peer-deps=true` (y `axios` declarado en `core`).
+  - Problema 2: `react-native-safe-area-context` supera los 260 caracteres al compilar en C++ → plugin local
+    `plugins/withLongPathCmake.js` que fija en `local.properties` el CMake ≥ 3.31 del SDK (su ninja admite rutas
+    largas).
+- Parte b: Películas y Series (filtros y carga infinita), Mi lista y búsqueda.
+- Parte c: detalles con temporadas y episodios; Hero sencillo en Inicio.
 
 ## Riesgos conocidos
 

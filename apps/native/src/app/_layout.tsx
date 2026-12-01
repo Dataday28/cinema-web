@@ -1,0 +1,74 @@
+import { Stack, usePathname } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { ConnectionBanner } from '../components/ConnectionBanner';
+import { AppSessionProvider, useAppSession } from '../context/AppSession';
+
+/**
+ * Layout raíz (Expo Router, V12.3). Flujo como en la web: servidor → login →
+ * app. `Stack.Protected` solo deja ver cada grupo de pantallas cuando toca.
+ */
+export default function RootLayout() {
+    const pathname = usePathname();
+
+    return (
+        // El reproductor tiene sus propios errores: ahí no se comprueba la conexión.
+        <AppSessionProvider connectionEnabled={!pathname.startsWith('/watch')}>
+            <RootNavigator />
+            <StatusBar style="light" />
+        </AppSessionProvider>
+    );
+}
+
+function RootNavigator() {
+    const { ready, server, session, choosingServer, connection, changeServer } = useAppSession();
+
+    if (!ready) {
+        return <ActivityIndicator size="large" color="#fff" style={styles.loading} />;
+    }
+
+    const showServer = !server || choosingServer;
+    const signedIn = !showServer && !!session;
+
+    return (
+        <View style={styles.container}>
+            {!connection.online && (
+                <ConnectionBanner
+                    checking={connection.checking}
+                    onRetry={connection.checkNow}
+                    onChangeServer={changeServer}
+                />
+            )}
+
+            <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen }}>
+                <Stack.Protected guard={showServer}>
+                    <Stack.Screen name="server" />
+                </Stack.Protected>
+
+                <Stack.Protected guard={!showServer && !session}>
+                    <Stack.Screen name="login" />
+                </Stack.Protected>
+
+                <Stack.Protected guard={signedIn}>
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="watch/[id]" options={{ animation: 'fade' }} />
+                </Stack.Protected>
+            </Stack>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#000',
+    },
+    screen: {
+        backgroundColor: '#000',
+    },
+    loading: {
+        flex: 1,
+        backgroundColor: '#000',
+    },
+});

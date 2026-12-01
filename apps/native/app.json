@@ -3,6 +3,7 @@
     "name": "Jellyfin Cinema",
     "slug": "jellyfin-cinema",
     "version": "0.1.0",
+    "scheme": "jellyfincinema",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -36,7 +37,9 @@
         }
       ],
       "expo-secure-store",
-      "expo-video"
+      "expo-video",
+      "expo-router",
+      "./plugins/withLongPathCmake"
     ]
   }
 }

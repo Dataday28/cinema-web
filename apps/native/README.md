@@ -49,12 +49,31 @@ adb -s <dispositivo> install -r android\app\build\outputs\apk\release\app-releas
   pantalla; basta con repetir `adb install`.
 - La APK de prueba se firma con la clave de depuración. La firma propia (*keystore*) llega en la V12.6.
 
+## Estructura (Expo Router, V12.3)
+
+- `src/app/`: solo rutas. `_layout.tsx` (raíz: `Stack.Protected` servidor → login → app), `server.tsx`,
+  `login.tsx`, `(tabs)/` (Inicio, Películas, Series, Mi lista, Buscar) y `watch/[id].tsx` (reproductor).
+- `src/context/AppSession.tsx`: servidor activo, sesión, sesión caducada y conexión.
+- `src/screens/`, `src/components/`, `src/hooks/`, `src/jellyfin/`: pantallas, componentes, hooks y la capa sobre
+  `@jellyfin-cinema/core`.
+- `plugins/withLongPathCmake.js`: plugin local de Expo (ver abajo).
+
 ## Problemas ya resueltos
+
+- **Rutas de más de 260 caracteres en la compilación C++** (V12.3, `react-native-safe-area-context`): el ninja de
+  CMake 3.22.1 no las admite. El plugin `plugins/withLongPathCmake.js` escribe en `android/local.properties`, en cada
+  `prebuild`, el CMake ≥ 3.31 más nuevo del SDK (instalarlo desde el SDK Manager → SDK Tools → CMake si no está).
 
 - **Dos copias de React Native** (`TypeError: property is not writable` al arrancar): una dependencia de
   `react-native-tvos` pide `react-native@0.88.1` y npm instalaba además el React Native normal. Lo evita el
   `overrides` del `package.json` **de la raíz** (npm solo lo aplica allí). Comprobar con `npm ls react-native`.
 
+- **Otra copia de React Native dentro de `apps/native/node_modules`** (V12.3, al instalar `expo-router`): sus
+  dependencias opcionales `react-native-reanimated`/`worklets` exigen `react-native` "0.87 - 0.89" y npm no da por
+  buena la versión de TV (`0.88.1-0`, *prerelease*), así que instalaba un React Native normal para ellas. Síntoma:
+  TypeScript dice que `Pressable` no tiene `focused`, o la app falla al arrancar. Solución: `.npmrc` de la raíz con
+  `legacy-peer-deps=true` (npm no instala *peers* solos; cada paquete declara lo que usa). **Tras instalar una
+  librería, comprobar que no existe `apps/native/node_modules/react-native`.**
 - **El reproductor se cerraba solo al abrirse:** mientras se pide la sesión a Jellyfin el reproductor no tiene
   fuente y ExoPlayer da la lista vacía por terminada (`playToEnd`). Solo se cierra al terminar si ya empezó.
 - **Errores `Cannot find native module 'ExpoX'`** justo después de añadir una librería nativa: Metro envía el
