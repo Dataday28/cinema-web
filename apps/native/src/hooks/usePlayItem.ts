@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { getPlayableId, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
+import { openPlayer } from '../navigation';
 
 export interface PlayItemState {
     /** Tarjeta cuya reproducción se está resolviendo (serie → episodio). */
@@ -31,7 +31,7 @@ export function usePlayItem(session: StoredSession | null): PlayItemState {
             getPlayableId(session, item)
                 .then((itemId) => {
                     if (itemId) {
-                        router.push({ pathname: '/watch/[id]', params: { id: itemId } });
+                        openPlayer(itemId);
                     } else {
                         setNotice(`"${item.title}" no tiene episodios para reproducir.`);
                     }

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FocusButton } from '../components/FocusButton';
+import { HeroBanner } from '../components/HeroBanner';
 import { PosterRow } from '../components/PosterRow';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
 import { getHomeRows, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
+import { openDetails } from '../navigation';
 
 interface Props {
     session: StoredSession;
@@ -20,6 +22,7 @@ interface Props {
 }
 
 interface HomeData {
+    hero: PosterItem | null;
     continueWatching: PosterItem[];
     recentlyAdded: PosterItem[];
 }
@@ -35,7 +38,13 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
 
     const load = useCallback(async () => {
         try {
-            setState({ status: 'ready', data: await getHomeRows(session) });
+            const data = await getHomeRows(session);
+
+            // Al recargar (volver del reproductor) se conserva el mismo destacado.
+            setState((previous) => ({
+                status: 'ready',
+                data: { ...data, hero: previous.status === 'ready' && previous.data.hero ? previous.data.hero : data.hero },
+            }));
         } catch (error) {
             // Un 401 lo gestiona el interceptor global (sesión caducada → login).
             setState({
@@ -68,13 +77,20 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
         void load();
     };
 
+    // "Continuar viendo" reproduce directamente (como la web, V3.3); el resto abre los detalles.
     const rows =
         state.status === 'ready'
             ? [
-                  { key: 'continue', title: 'Continuar viendo', items: state.data.continueWatching },
-                  { key: 'recent', title: 'Añadidas recientemente', items: state.data.recentlyAdded },
+                  { key: 'continue', title: 'Continuar viendo', items: state.data.continueWatching, onPress: play },
+                  {
+                      key: 'recent',
+                      title: 'Añadidas recientemente',
+                      items: state.data.recentlyAdded,
+                      onPress: (item: PosterItem) => openDetails(item.media.id),
+                  },
               ].filter((row) => row.items.length > 0)
             : [];
+    const hero = state.status === 'ready' ? state.data.hero : null;
 
     return (
         <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -98,14 +114,23 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                 <ScreenStatus status="empty" title="No hay contenido en la biblioteca." />
             )}
 
+            {hero && (
+                <HeroBanner
+                    item={hero.media}
+                    onPlay={() => play(hero)}
+                    onDetails={() => openDetails(hero.media.id)}
+                    loading={resolvingKey === hero.key}
+                />
+            )}
+
             {rows.map((row, rowIndex) => (
                 <PosterRow
                     key={row.key}
                     title={row.title}
                     items={row.items}
-                    onPress={play}
+                    onPress={row.onPress}
                     resolvingKey={resolvingKey}
-                    preferFirstFocus={rowIndex === 0}
+                    preferFirstFocus={!hero && rowIndex === 0}
                 />
             ))}
         </ScrollView>

@@ -4,10 +4,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { PosterGrid } from '../components/PosterGrid';
 import { ScreenStatus } from '../components/ScreenStatus';
-import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
 import { toPosterItem, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
+import { openDetails } from '../navigation';
 
 interface Props {
     session: StoredSession;
@@ -24,7 +24,6 @@ type LoadState =
 export function MyListScreen({ session, refreshKey }: Props) {
     const [state, setState] = useState<LoadState>({ status: 'loading' });
     const [attempt, setAttempt] = useState(0);
-    const { resolvingKey, notice, play } = usePlayItem(session);
 
     useEffect(() => {
         let cancelled = false;
@@ -53,7 +52,6 @@ export function MyListScreen({ session, refreshKey }: Props) {
     const header = (
         <View style={styles.header}>
             <Text style={styles.title}>Mi lista</Text>
-            {notice && <Text style={styles.notice}>{notice}</Text>}
         </View>
     );
 
@@ -85,8 +83,7 @@ export function MyListScreen({ session, refreshKey }: Props) {
     return (
         <PosterGrid
             items={state.status === 'ready' ? state.items : []}
-            onPress={play}
-            resolvingKey={resolvingKey}
+            onPress={(item) => openDetails(item.media.id)}
             header={header}
             footer={footer}
         />
@@ -103,9 +100,5 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 24,
         fontWeight: '700',
-    },
-    notice: {
-        color: '#fca5a5',
-        fontSize: 14,
     },
 });

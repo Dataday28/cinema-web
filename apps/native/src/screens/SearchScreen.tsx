@@ -8,6 +8,7 @@ import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
 import { toPosterItem, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
+import { openDetails } from '../navigation';
 
 interface Props {
     session: StoredSession;
@@ -77,11 +78,13 @@ export function SearchScreen({ session }: Props) {
     const searching = active && !current && !error;
     const empty = current && current.movies.length + current.series.length + current.episodes.length === 0;
 
+    // Películas y series abren los detalles; los episodios se reproducen (como la web, V5.4).
+    const details = (item: PosterItem) => openDetails(item.media.id);
     const rows = current
         ? [
-              { key: 'movies', title: 'Películas', items: current.movies },
-              { key: 'series', title: 'Series', items: current.series },
-              { key: 'episodes', title: 'Episodios', items: current.episodes },
+              { key: 'movies', title: 'Películas', items: current.movies, onPress: details },
+              { key: 'series', title: 'Series', items: current.series, onPress: details },
+              { key: 'episodes', title: 'Episodios', items: current.episodes, onPress: play },
           ].filter((row) => row.items.length > 0)
         : [];
 
@@ -110,7 +113,13 @@ export function SearchScreen({ session }: Props) {
             {empty && <Text style={styles.hint}>No hay resultados para "{query}".</Text>}
 
             {rows.map((row) => (
-                <PosterRow key={row.key} title={row.title} items={row.items} onPress={play} resolvingKey={resolvingKey} />
+                <PosterRow
+                    key={row.key}
+                    title={row.title}
+                    items={row.items}
+                    onPress={row.onPress}
+                    resolvingKey={resolvingKey}
+                />
             ))}
         </ScrollView>
     );

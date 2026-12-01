@@ -384,7 +384,16 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   - Piezas comunes: `usePlayItem` (pulsar tarjeta → resolver y reproducir), `PosterRow`, `PosterGrid` (FlatList
     virtualizada: 3 columnas en el móvil, 6 en la TV), `ScreenStatus`, `Chip`, `useLibraryPages`,
     `useRefreshOnFocus`. Pulsar una tarjeta reproduce; en la parte c abrirá los detalles.
-- Parte c: detalles con temporadas y episodios; Hero sencillo en Inicio.
+- ✅ **Parte b validada.**
+- **Parte c (hecha, pendiente de validar): detalles y Hero.**
+  - Ruta `details/[id]` (`DetailsScreen`): fondo, año · duración · clasificación · valoración, géneros, sinopsis,
+    dirección y reparto; botón con `getPlayLabel` ("Reproducir", "Continuar", "Reproducir T1:E5") y "Mi lista"
+    optimista (`setFavorite`); en series, temporadas (empieza en la del episodio pendiente) y episodios
+    (`EpisodeRow`: miniatura, progreso, visto, el pendiente resaltado). Recarga al volver del reproductor.
+  - Como en la web: "Continuar viendo" y los episodios de la búsqueda reproducen; el resto de tarjetas abre los
+    detalles (`navigation.ts`: `openDetails`, `openPlayer`).
+  - `HeroBanner` en Inicio: una película al azar con fondo (`getFeaturedLibraryItems`), Reproducir y Más
+    información; se conserva al volver del reproductor. Sin carrusel ni tráiler (opcionales).
 
 ## Riesgos conocidos
 

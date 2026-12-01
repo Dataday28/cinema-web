@@ -1,5 +1,9 @@
 import { endServerSession, login as coreLogin } from '@jellyfin-cinema/core/jellyfin/auth';
-import { getContinueWatching, getRecentlyAdded } from '@jellyfin-cinema/core/jellyfin/library';
+import {
+    getContinueWatching,
+    getFeaturedLibraryItems,
+    getRecentlyAdded,
+} from '@jellyfin-cinema/core/jellyfin/library';
 import { resolvePlayTarget } from '@jellyfin-cinema/core/jellyfin/playTarget';
 import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 
@@ -39,15 +43,20 @@ export async function logout(session: StoredSession): Promise<void> {
 }
 
 export async function getHomeRows(session: StoredSession): Promise<{
+    /** Destacado del Hero: una película al azar con fondo (como el Hero de la web). */
+    hero: PosterItem | null;
     continueWatching: PosterItem[];
     recentlyAdded: PosterItem[];
 }> {
-    const [continueWatching, recentlyAdded] = await Promise.all([
+    const [featured, continueWatching, recentlyAdded] = await Promise.all([
+        // El Hero es un extra: si falla, Inicio carga igual sin él.
+        getFeaturedLibraryItems('movie', session, 1).catch(() => [] as MediaItem[]),
         getContinueWatching(session),
         getRecentlyAdded(session),
     ]);
 
     return {
+        hero: featured[0] ? toPosterItem(featured[0]) : null,
         continueWatching: continueWatching.map(toPosterItem),
         recentlyAdded: recentlyAdded.map(toPosterItem),
     };

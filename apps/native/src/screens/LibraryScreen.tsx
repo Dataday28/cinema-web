@@ -14,8 +14,8 @@ import { FocusButton } from '../components/FocusButton';
 import { PosterGrid } from '../components/PosterGrid';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { useLibraryPages } from '../hooks/useLibraryPages';
-import { usePlayItem } from '../hooks/usePlayItem';
 import type { StoredSession } from '../jellyfin/session';
+import { openDetails } from '../navigation';
 
 interface Props {
     kind: LibraryKind;
@@ -39,7 +39,6 @@ export function LibraryScreen({ kind, session }: Props) {
     const [genres, setGenres] = useState<JellyfinGenre[]>([]);
 
     const pages = useLibraryPages(session, { kind, sort, played, genreId });
-    const { resolvingKey, notice, play } = usePlayItem(session);
 
     // Géneros de esta biblioteca (si fallan, simplemente no se muestra el filtro).
     useEffect(() => {
@@ -92,7 +91,6 @@ export function LibraryScreen({ kind, session }: Props) {
                 </Text>
             )}
 
-            {notice && <Text style={styles.notice}>{notice}</Text>}
         </View>
     );
 
@@ -118,8 +116,7 @@ export function LibraryScreen({ kind, session }: Props) {
     return (
         <PosterGrid
             items={pages.items}
-            onPress={play}
-            resolvingKey={resolvingKey}
+            onPress={(item) => openDetails(item.media.id)}
             header={header}
             footer={footer}
             onEndReached={pages.loadMore}
@@ -144,10 +141,6 @@ const styles = StyleSheet.create({
     count: {
         color: '#a1a1aa',
         fontSize: 13,
-    },
-    notice: {
-        color: '#fca5a5',
-        fontSize: 14,
     },
     more: {
         alignItems: 'center',

@@ -52,6 +52,7 @@ function RootNavigator() {
 
                 <Stack.Protected guard={signedIn}>
                     <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="details/[id]" />
                     <Stack.Screen name="watch/[id]" options={{ animation: 'fade' }} />
                 </Stack.Protected>
             </Stack>
