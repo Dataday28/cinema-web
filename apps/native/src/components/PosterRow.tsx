@@ -1,6 +1,7 @@
 import { FlatList, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
+import { FocusRow } from './FocusRow';
 import { PosterCard } from './PosterCard';
 
 interface Props {
@@ -26,22 +27,24 @@ export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocu
     return (
         <View style={styles.row}>
             <Text style={styles.title}>{title}</Text>
-            <FlatList
-                horizontal
-                data={items}
-                keyExtractor={(item) => item.key}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.content}
-                renderItem={({ item, index }) => (
-                    <PosterCard
-                        item={item}
-                        width={cardWidth}
-                        loading={resolvingKey === item.key}
-                        onPress={onPress}
-                        hasTVPreferredFocus={preferFirstFocus && index === 0}
-                    />
-                )}
-            />
+            <FocusRow>
+                <FlatList
+                    horizontal
+                    data={items}
+                    keyExtractor={(item) => item.key}
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.content}
+                    renderItem={({ item, index }) => (
+                        <PosterCard
+                            item={item}
+                            width={cardWidth}
+                            loading={resolvingKey === item.key}
+                            onPress={onPress}
+                            hasTVPreferredFocus={preferFirstFocus && index === 0}
+                        />
+                    )}
+                />
+            </FocusRow>
         </View>
     );
 }

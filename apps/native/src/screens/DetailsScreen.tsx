@@ -21,6 +21,7 @@ import {
 import { Chip } from '../components/Chip';
 import { EpisodeRow } from '../components/EpisodeRow';
 import { FocusButton } from '../components/FocusButton';
+import { FocusRow } from '../components/FocusRow';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { classifyError } from '../jellyfin/client';
 import type { StoredSession } from '../jellyfin/session';
@@ -250,16 +251,18 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
                     <View style={styles.episodes}>
                         <Text style={styles.sectionTitle}>Episodios</Text>
 
-                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                            {seasons.map((season) => (
-                                <Chip
-                                    key={season.id}
-                                    label={season.title}
-                                    selected={season.id === seasonId}
-                                    onPress={() => setSeasonId(season.id)}
-                                />
-                            ))}
-                        </ScrollView>
+                        <FocusRow>
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                                {seasons.map((season) => (
+                                    <Chip
+                                        key={season.id}
+                                        label={season.title}
+                                        selected={season.id === seasonId}
+                                        onPress={() => setSeasonId(season.id)}
+                                    />
+                                ))}
+                            </ScrollView>
+                        </FocusRow>
 
                         {seasonEpisodes === null ? (
                             <ActivityIndicator color="#fff" style={styles.loadingEpisodes} />

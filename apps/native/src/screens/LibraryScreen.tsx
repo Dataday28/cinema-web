@@ -11,6 +11,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { Chip } from '../components/Chip';
 import { FocusButton } from '../components/FocusButton';
+import { FocusRow } from '../components/FocusRow';
 import { PosterGrid } from '../components/PosterGrid';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { useLibraryPages } from '../hooks/useLibraryPages';
@@ -59,30 +60,36 @@ export function LibraryScreen({ kind, session }: Props) {
         <View style={styles.header}>
             <Text style={styles.title}>{texts.title}</Text>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                {SORTS.map((value) => (
-                    <Chip key={value} label={SORT_LABELS[value]} selected={sort === value} onPress={() => setSort(value)} />
-                ))}
-            </ScrollView>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                {PLAYED.map((value) => (
-                    <Chip key={value} label={texts.played[value]} selected={played === value} onPress={() => setPlayed(value)} />
-                ))}
-            </ScrollView>
-
-            {genres.length > 0 && (
+            <FocusRow>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                    <Chip label="Todos los géneros" selected={!genreId} onPress={() => setGenreId(undefined)} />
-                    {genres.map((genre) => (
-                        <Chip
-                            key={genre.id}
-                            label={genre.name}
-                            selected={genreId === genre.id}
-                            onPress={() => setGenreId(genre.id)}
-                        />
+                    {SORTS.map((value) => (
+                        <Chip key={value} label={SORT_LABELS[value]} selected={sort === value} onPress={() => setSort(value)} />
                     ))}
                 </ScrollView>
+            </FocusRow>
+
+            <FocusRow>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                    {PLAYED.map((value) => (
+                        <Chip key={value} label={texts.played[value]} selected={played === value} onPress={() => setPlayed(value)} />
+                    ))}
+                </ScrollView>
+            </FocusRow>
+
+            {genres.length > 0 && (
+                <FocusRow>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                        <Chip label="Todos los géneros" selected={!genreId} onPress={() => setGenreId(undefined)} />
+                        {genres.map((genre) => (
+                            <Chip
+                                key={genre.id}
+                                label={genre.name}
+                                selected={genreId === genre.id}
+                                onPress={() => setGenreId(genre.id)}
+                            />
+                        ))}
+                    </ScrollView>
+                </FocusRow>
             )}
 
             {pages.status === 'ready' && pages.total > 0 && (

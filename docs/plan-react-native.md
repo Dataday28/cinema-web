@@ -206,7 +206,8 @@ Hallazgos para las siguientes versiones:
 
 ### V12.5 — TV
 
-- Foco nativo en toda la app con memoria por fila.
+- Foco nativo en toda la app con memoria por fila (`TVFocusGuideView autoFocus`) y menú lateral en lugar de las
+  pestañas inferiores.
 - Interfaz 10-foot: tamaños, márgenes de seguridad y foco muy visible.
 - Atrás con confirmación de salida.
 - Reproductor con mando: OK, saltos acelerados, controles con arriba/abajo y teclas multimedia. **Controles
