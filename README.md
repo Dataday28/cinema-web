@@ -5,7 +5,7 @@ Clientes personalizados para un servidor Jellyfin dentro de la red privada.
 | Carpeta | Qué es | Estado |
 | --- | --- | --- |
 | [`apps/web`](./apps/web) | **Web** (React + Vite + Tailwind). Escritorio, móvil (PWA) y TV con `?tv=1` | 1.2.0, estable. Ver su [README](./apps/web/README.md) y [CHANGELOG](./apps/web/CHANGELOG.md) |
-| `apps/native` | **App nativa** (React Native + Expo + `react-native-tvos`) para Android móvil y Android TV | En preparación: prueba de concepto V12.0 |
+| [`apps/native`](./apps/native) | **App nativa** (React Native + Expo + `react-native-tvos`) para Android móvil y Android TV | Prueba de concepto V12.0. Ver su [README](./apps/native/README.md) |
 | `packages/core` | Lógica compartida (servicios de Jellyfin, utilidades, tipos) | Previsto para la V12.1 |
 | [`docs`](./docs) | Plan de la app nativa, roadmap, checklist de regresión y despliegue en red local | — |
 

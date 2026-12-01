@@ -1,42 +1,73 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-/**
- * V12.0 paso 2: comprobar que la app arranca en móvil y TV y que el foco
- * nativo de Android TV se mueve con el mando entre botones.
- */
+import { initJellyfin } from './src/jellyfin/client';
+import { logout } from './src/jellyfin/library';
+import { clearSession, getDeviceId, loadSession, saveSession, type StoredSession } from './src/jellyfin/session';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
+
+type AppState =
+    | { status: 'starting' }
+    | { status: 'signedOut' }
+    | { status: 'signedIn'; session: StoredSession };
+
+/** V12.0 paso 3a: servidor + login (token cifrado) + Inicio con dos filas. */
 export default function App() {
-    const [pressed, setPressed] = useState<string | null>(null);
+    const [state, setState] = useState<AppState>({ status: 'starting' });
+
+    useEffect(() => {
+        let cancelled = false;
+
+        void (async () => {
+            initJellyfin(await getDeviceId());
+
+            const session = await loadSession();
+
+            if (!cancelled) {
+                setState(session ? { status: 'signedIn', session } : { status: 'signedOut' });
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const handleLoggedIn = useCallback((session: StoredSession) => {
+        void saveSession(session);
+        setState({ status: 'signedIn', session });
+    }, []);
+
+    const handleSessionExpired = useCallback(() => {
+        void clearSession();
+        setState({ status: 'signedOut' });
+    }, []);
+
+    const handleLogout = useCallback(() => {
+        if (state.status === 'signedIn') {
+            logout(state.session).catch(() => {
+                // Servidor caído: la sesión local se borra igual.
+            });
+        }
+
+        handleSessionExpired();
+    }, [state, handleSessionExpired]);
 
     return (
         <View style={styles.container}>
-            <Text style={styles.title}>Jellyfin Cinema</Text>
-            <Text style={styles.subtitle}>
-                Prueba de concepto · {Platform.isTV ? 'Android TV' : 'Móvil'} · React Native{' '}
-                {`${Platform.constants.reactNativeVersion.major}.${Platform.constants.reactNativeVersion.minor}`}
-            </Text>
+            {state.status === 'starting' && <ActivityIndicator size="large" color="#fff" style={styles.center} />}
 
-            <View style={styles.row}>
-                {['Uno', 'Dos', 'Tres'].map((label, index) => (
-                    <Pressable
-                        key={label}
-                        hasTVPreferredFocus={index === 0}
-                        onPress={() => setPressed(label)}
-                        style={({ focused, pressed: isPressed }) => [
-                            styles.button,
-                            focused && styles.buttonFocused,
-                            isPressed && styles.buttonPressed,
-                        ]}
-                    >
-                        <Text style={styles.buttonText}>{label}</Text>
-                    </Pressable>
-                ))}
-            </View>
+            {state.status === 'signedOut' && <LoginScreen onLoggedIn={handleLoggedIn} />}
 
-            <Text style={styles.subtitle}>
-                {pressed ? `Pulsado: ${pressed}` : 'Mueve el foco con las flechas y pulsa OK'}
-            </Text>
+            {state.status === 'signedIn' && (
+                <HomeScreen
+                    session={state.session}
+                    onLogout={handleLogout}
+                    onSessionExpired={handleSessionExpired}
+                />
+            )}
 
             <StatusBar style="light" />
         </View>
@@ -47,43 +78,8 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#000',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 24,
-        padding: 24,
     },
-    title: {
-        color: '#fff',
-        fontSize: 32,
-        fontWeight: '700',
-    },
-    subtitle: {
-        color: '#a1a1aa',
-        fontSize: 16,
-        textAlign: 'center',
-    },
-    row: {
-        flexDirection: 'row',
-        gap: 16,
-    },
-    button: {
-        backgroundColor: '#27272a',
-        borderRadius: 10,
-        borderWidth: 3,
-        borderColor: 'transparent',
-        paddingHorizontal: 28,
-        paddingVertical: 14,
-    },
-    buttonFocused: {
-        borderColor: '#fff',
-        transform: [{ scale: 1.08 }],
-    },
-    buttonPressed: {
-        backgroundColor: '#3f3f46',
-    },
-    buttonText: {
-        color: '#fff',
-        fontSize: 18,
-        fontWeight: '600',
+    center: {
+        flex: 1,
     },
 });

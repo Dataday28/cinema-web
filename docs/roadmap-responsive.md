@@ -292,9 +292,15 @@ Plan original:
 - **Paso 1 (hecho, pendiente de validar): monorepo.** La web se movió sin cambios de código a `apps/web`; la app
   irá en `apps/native`. Raíz con `package.json` de atajos y README general. Sin workspaces todavía: cada app
   con sus dependencias (React 19.2 en la web, React 19.3 en Expo SDK 58).
-- Paso 2: entorno Android (JDK 17, `ANDROID_HOME`) y proyecto Expo SDK 58 + `react-native-tvos@0.88` en
-  `apps/native`, arrancando en los emuladores de móvil y TV.
-- Paso 3: login, filas, foco con mando, reproducción con progreso y Atrás (criterios del plan).
+- ✅ **Paso 2 (validado):** entorno Android (JDK 17, `ANDROID_HOME`) y proyecto Expo SDK 58 +
+  `react-native-tvos@0.88` en `apps/native`. Arranca en los emuladores de móvil y TV y el foco se mueve con el
+  mando. Repositorio movido a `C:\dev\web-mov` (rutas largas). Instrucciones y problemas resueltos en
+  `apps/native/README.md`.
+- **Paso 3a (hecho, pendiente de validar):** login con el token en `expo-secure-store`, Inicio con "Continuar
+  viendo" y películas recientes (pósters 2:3 de 480 px, foco nativo con el mando), cerrar sesión y sesión
+  caducada (401 → login). Dependencias nuevas: `@jellyfin/sdk`, `axios` (la del SDK) y `expo-secure-store`.
+- Paso 3b: reproductor (comparar `expo-video` y `react-native-video`), progreso en Jellyfin, pistas de
+  audio/subtítulos y Atrás.
 
 ## Riesgos conocidos
 

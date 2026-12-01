@@ -1,0 +1,108 @@
+import { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import type { PosterItem } from '../jellyfin/library';
+
+interface Props {
+    item: PosterItem;
+    width: number;
+    onPress: (item: PosterItem) => void;
+    hasTVPreferredFocus?: boolean;
+}
+
+/** Tarjeta 2:3 con póster, título y barra de progreso. Enfocable con el mando. */
+export function PosterCard({ item, width, onPress, hasTVPreferredFocus }: Props) {
+    const [focused, setFocused] = useState(false);
+    const [imageFailed, setImageFailed] = useState(false);
+
+    return (
+        <Pressable
+            onPress={() => onPress(item)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            hasTVPreferredFocus={hasTVPreferredFocus}
+            style={[styles.card, { width }, focused && styles.cardFocused]}
+            accessibilityRole="button"
+            accessibilityLabel={item.subtitle ? `${item.title}, ${item.subtitle}` : item.title}
+        >
+            <View style={[styles.poster, focused && styles.posterFocused]}>
+                {item.posterUrl && !imageFailed ? (
+                    <Image
+                        source={{ uri: item.posterUrl }}
+                        style={StyleSheet.absoluteFill}
+                        resizeMode="cover"
+                        onError={() => setImageFailed(true)}
+                    />
+                ) : (
+                    <Text style={styles.placeholder} numberOfLines={3}>
+                        {item.title}
+                    </Text>
+                )}
+
+                {item.progress !== undefined && (
+                    <View style={styles.progressTrack}>
+                        <View style={[styles.progressFill, { width: `${item.progress * 100}%` }]} />
+                    </View>
+                )}
+            </View>
+
+            <Text style={styles.title} numberOfLines={1}>
+                {item.title}
+            </Text>
+            {item.subtitle && (
+                <Text style={styles.subtitle} numberOfLines={1}>
+                    {item.subtitle}
+                </Text>
+            )}
+        </Pressable>
+    );
+}
+
+const styles = StyleSheet.create({
+    card: {
+        gap: 4,
+    },
+    cardFocused: {
+        transform: [{ scale: 1.06 }],
+    },
+    poster: {
+        aspectRatio: 2 / 3,
+        backgroundColor: '#27272a',
+        borderRadius: 10,
+        borderWidth: 3,
+        borderColor: 'transparent',
+        overflow: 'hidden',
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    posterFocused: {
+        borderColor: '#fff',
+    },
+    placeholder: {
+        color: '#a1a1aa',
+        fontSize: 13,
+        textAlign: 'center',
+        padding: 8,
+    },
+    progressTrack: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: 4,
+        backgroundColor: 'rgba(255,255,255,0.25)',
+    },
+    progressFill: {
+        height: 4,
+        backgroundColor: '#ef4444',
+    },
+    title: {
+        color: '#fff',
+        fontSize: 13,
+        fontWeight: '600',
+    },
+    subtitle: {
+        color: '#a1a1aa',
+        fontSize: 12,
+    },
+});
