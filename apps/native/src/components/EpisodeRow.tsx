@@ -3,6 +3,8 @@ import type { Episode } from '@jellyfin-cinema/core/types/media';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { tvFont } from '../theme/tv';
+
 interface Props {
     episode: Episode;
     /** Episodio que toca ver (resaltado, como en la web V3.3). */
@@ -119,10 +121,10 @@ const styles = StyleSheet.create({
     },
     meta: {
         color: '#a1a1aa',
-        fontSize: 12,
+        fontSize: tvFont(12),
     },
     description: {
         color: '#d4d4d8',
-        fontSize: 13,
+        fontSize: tvFont(13),
     },
 });

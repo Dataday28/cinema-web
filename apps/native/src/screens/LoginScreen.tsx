@@ -7,6 +7,7 @@ import { FocusButton } from '../components/FocusButton';
 import { classifyError } from '../jellyfin/client';
 import { login } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
+import { tvFont } from '../theme/tv';
 
 interface Props {
     server: FoundServer;
@@ -120,18 +121,18 @@ const styles = StyleSheet.create({
     },
     notice: {
         color: '#fde68a',
-        fontSize: 14,
+        fontSize: tvFont(14),
         textAlign: 'center',
         marginBottom: 8,
     },
     label: {
         color: '#d4d4d8',
-        fontSize: 14,
+        fontSize: tvFont(14),
         marginTop: 8,
     },
     error: {
         color: '#f87171',
-        fontSize: 14,
+        fontSize: tvFont(14),
         marginTop: 8,
     },
     submit: {

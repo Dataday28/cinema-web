@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { FocusButton } from './FocusButton';
+import { tvFont } from '../theme/tv';
 
 interface Props {
     episode: Episode;
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     },
     label: {
         color: '#a1a1aa',
-        fontSize: 12,
+        fontSize: tvFont(12),
         fontWeight: '600',
         textTransform: 'uppercase',
     },

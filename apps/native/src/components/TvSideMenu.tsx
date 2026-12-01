@@ -3,6 +3,8 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, TVFocusGuideView } from 'react-native';
 
+import { tvFont } from '../theme/tv';
+
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export interface TvMenuIcons {
@@ -69,9 +71,11 @@ export function TvSideMenu({ state, descriptors, emitter, navigateToTab, icons }
 
 const styles = StyleSheet.create({
     menu: {
-        width: 120,
+        // Margen extra a la izquierda por si la tele recorta los bordes (V12.5c).
+        width: 140,
         paddingVertical: 32,
-        paddingHorizontal: 10,
+        paddingLeft: 24,
+        paddingRight: 12,
         gap: 8,
         backgroundColor: '#09090b',
         borderRightWidth: 1,
@@ -94,7 +98,7 @@ const styles = StyleSheet.create({
     },
     label: {
         color: '#a1a1aa',
-        fontSize: 13,
+        fontSize: tvFont(13),
         fontWeight: '600',
     },
     labelActive: {

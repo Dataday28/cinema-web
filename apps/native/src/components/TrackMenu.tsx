@@ -2,6 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { AudioTrack, SubtitleTrack } from '@jellyfin-cinema/core/types/playback';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { tvFont } from '../theme/tv';
+
 interface Props {
     visible: boolean;
     audioTracks: AudioTrack[];
@@ -127,7 +129,7 @@ const styles = StyleSheet.create({
     },
     section: {
         color: '#a1a1aa',
-        fontSize: 13,
+        fontSize: tvFont(13),
         fontWeight: '700',
         textTransform: 'uppercase',
         marginBottom: 4,
@@ -137,7 +139,7 @@ const styles = StyleSheet.create({
     },
     empty: {
         color: '#71717a',
-        fontSize: 14,
+        fontSize: tvFont(14),
     },
     option: {
         flexDirection: 'row',

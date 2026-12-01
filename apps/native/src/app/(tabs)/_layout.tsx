@@ -5,6 +5,7 @@ import { BackHandler, Platform, type ColorValue } from 'react-native';
 
 import { ExitDialog } from '../../components/ExitDialog';
 import { TvSideMenu, type TvMenuIcons } from '../../components/TvSideMenu';
+import { TV_SAFE_RIGHT } from '../../theme/tv';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -58,7 +59,8 @@ export default function TabsLayout() {
                     tabBarActiveTintColor: '#fff',
                     tabBarInactiveTintColor: '#71717a',
                     tabBarStyle: { backgroundColor: '#09090b', borderTopColor: '#27272a' },
-                    sceneStyle: { backgroundColor: '#000' },
+                    // TV: margen derecho de seguridad (overscan), V12.5c.
+                    sceneStyle: { backgroundColor: '#000', paddingRight: TV_SAFE_RIGHT },
                 }}
             >
                 <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: tabIcon('index') }} />

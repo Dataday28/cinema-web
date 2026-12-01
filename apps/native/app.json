@@ -25,7 +25,8 @@
       [
         "@react-native-tvos/config-tv",
         {
-          "isTV": true
+          "isTV": true,
+          "androidTVBanner": "./assets/tv-banner.png"
         }
       ],
       [

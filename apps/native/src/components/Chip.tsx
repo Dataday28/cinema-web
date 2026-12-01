@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { tvFont } from '../theme/tv';
+
 interface Props {
     label: string;
     selected: boolean;
@@ -41,7 +43,7 @@ const styles = StyleSheet.create({
     },
     text: {
         color: '#e4e4e7',
-        fontSize: 13,
+        fontSize: tvFont(13),
         fontWeight: '600',
     },
     selectedText: {

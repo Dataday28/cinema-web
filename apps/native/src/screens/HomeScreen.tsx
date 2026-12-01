@@ -10,6 +10,7 @@ import { classifyError } from '../jellyfin/client';
 import { getHomeRows, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
+import { tvFont } from '../theme/tv';
 
 interface Props {
     session: StoredSession;
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
     },
     user: {
         color: '#a1a1aa',
-        fontSize: 14,
+        fontSize: tvFont(14),
     },
     headerActions: {
         flexDirection: 'row',
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
     },
     notice: {
         color: '#fca5a5',
-        fontSize: 14,
+        fontSize: tvFont(14),
         paddingHorizontal: 24,
     },
 });

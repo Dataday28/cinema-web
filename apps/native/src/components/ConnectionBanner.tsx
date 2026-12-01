@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { FocusButton } from './FocusButton';
+import { tvFont } from '../theme/tv';
 
 interface Props {
     checking: boolean;
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
     },
     text: {
         color: '#fff',
-        fontSize: 14,
+        fontSize: tvFont(14),
         fontWeight: '600',
         flexShrink: 1,
     },

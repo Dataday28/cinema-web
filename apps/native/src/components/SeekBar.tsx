@@ -11,6 +11,8 @@ import {
     type HostInstance,
 } from 'react-native';
 
+import { tvFont } from '../theme/tv';
+
 interface Props {
     position: number;
     duration: number;
@@ -177,7 +179,7 @@ const styles = StyleSheet.create({
     },
     time: {
         color: '#fff',
-        fontSize: 14,
+        fontSize: tvFont(14),
         fontWeight: '600',
         fontVariant: ['tabular-nums'],
     },

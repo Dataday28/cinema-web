@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
+import { tvFont } from '../theme/tv';
 
 interface Props {
     item: PosterItem;
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
     },
     placeholder: {
         color: '#a1a1aa',
-        fontSize: 13,
+        fontSize: tvFont(13),
         textAlign: 'center',
         padding: 8,
     },
@@ -112,11 +113,11 @@ const styles = StyleSheet.create({
     },
     title: {
         color: '#fff',
-        fontSize: 13,
+        fontSize: tvFont(13),
         fontWeight: '600',
     },
     subtitle: {
         color: '#a1a1aa',
-        fontSize: 12,
+        fontSize: tvFont(12),
     },
 });

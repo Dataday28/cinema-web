@@ -455,14 +455,19 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     y el salto se hace al soltar).
   - Móvil: un toque muestra/oculta; doble toque a un lado salta ±10 s (con indicador). Gestos táctiles movidos
     desde la V12.4.
-- **Parte b (hecha, pendiente de validar): navegación en la TV.**
+- ✅ **Parte b validada: navegación en la TV.**
   - Menú lateral (`TvSideMenu`, `tabBar` + `tabBarPosition: 'left'` de las pestañas de Expo Router) en lugar de
     las pestañas inferiores; se entra con izquierda y Aceptar cambia de sección. El móvil no cambia.
   - Memoria del foco por fila (`FocusRow` = `TVFocusGuideView autoFocus`, que en Android guarda el último hijo
     enfocado): filas de Inicio/búsqueda, chips de las bibliotecas y temporadas.
   - Atrás en Inicio: "¿Salir de la app?" (`ExitDialog`, como la web V10.1); Atrás otra vez o "Salir" cierra.
     Desde otra sección, Atrás vuelve a Inicio.
-- Siguen (parte c): banner del lanzador de Android TV e interfaz 10-foot (tamaños y márgenes).
+- **Parte c (hecha, pendiente de validar): banner e interfaz 10-foot.**
+  - Banner del lanzador de Android TV (`assets/tv-banner.png`, 320×180, estilo del icono de la web: fondo
+    oscuro y triángulo rojo) con la opción `androidTVBanner` de `@react-native-tvos/config-tv` (necesita prebuild).
+  - `theme/tv.ts`: textos de 14 o menos +2 en la TV (`tvFont`) y margen derecho de seguridad por overscan
+    (`TV_SAFE_RIGHT`, pestañas y detalles); el menú lateral tiene más margen a la izquierda.
+  - El resto del diseño (tamaños de tarjetas, jerarquía, icono propio de la app) se revisa en la V12.6.
 ### V12.6 — Revisión del diseño (móvil y TV) ⏳
 - Añadida a petición del usuario: analizar el diseño de cada pantalla en los dos aparatos, proponer mejoras con
   capturas, que el usuario elija y luego implementarlas por partes. Detalle en `docs/plan-react-native.md`.

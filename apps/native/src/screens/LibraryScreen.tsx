@@ -17,6 +17,7 @@ import { ScreenStatus } from '../components/ScreenStatus';
 import { useLibraryPages } from '../hooks/useLibraryPages';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
+import { tvFont } from '../theme/tv';
 
 interface Props {
     kind: LibraryKind;
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
     },
     count: {
         color: '#a1a1aa',
-        fontSize: 13,
+        fontSize: tvFont(13),
     },
     more: {
         alignItems: 'center',
@@ -156,6 +157,6 @@ const styles = StyleSheet.create({
     },
     moreText: {
         color: '#d4d4d8',
-        fontSize: 14,
+        fontSize: tvFont(14),
     },
 });

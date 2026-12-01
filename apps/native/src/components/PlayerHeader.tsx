@@ -1,6 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { tvFont } from '../theme/tv';
+
 interface Props {
     title: string;
     /** Modo de reproducción y motivo de la conversión (línea pequeña bajo el título). */
@@ -86,7 +88,7 @@ const styles = StyleSheet.create({
     },
     details: {
         color: '#d4d4d8',
-        fontSize: 12,
+        fontSize: tvFont(12),
     },
     tracks: {
         width: 48,

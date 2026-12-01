@@ -3,6 +3,7 @@ import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { Image, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { FocusButton } from './FocusButton';
+import { tvFont } from '../theme/tv';
 
 interface Props {
     item: MediaItem;
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
     },
     description: {
         color: '#e4e4e7',
-        fontSize: 14,
+        fontSize: tvFont(14),
     },
     actions: {
         flexDirection: 'row',

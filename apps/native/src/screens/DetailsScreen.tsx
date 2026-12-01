@@ -26,6 +26,7 @@ import { ScreenStatus } from '../components/ScreenStatus';
 import { classifyError } from '../jellyfin/client';
 import type { StoredSession } from '../jellyfin/session';
 import { openPlayer } from '../navigation';
+import { tvFont, TV_SAFE_RIGHT } from '../theme/tv';
 
 interface Props {
     mediaId: string;
@@ -332,7 +333,9 @@ const styles = StyleSheet.create({
         borderColor: '#fff',
     },
     body: {
-        paddingHorizontal: 24,
+        paddingLeft: 24,
+        // TV: margen derecho de seguridad (overscan), V12.5c.
+        paddingRight: 24 + TV_SAFE_RIGHT,
         gap: 12,
         marginTop: 16,
     },
@@ -343,11 +346,11 @@ const styles = StyleSheet.create({
     },
     meta: {
         color: '#d4d4d8',
-        fontSize: 14,
+        fontSize: tvFont(14),
     },
     genres: {
         color: '#a1a1aa',
-        fontSize: 13,
+        fontSize: tvFont(13),
     },
     actions: {
         flexDirection: 'row',
@@ -375,7 +378,7 @@ const styles = StyleSheet.create({
     },
     notice: {
         color: '#fca5a5',
-        fontSize: 14,
+        fontSize: tvFont(14),
     },
     description: {
         color: '#e4e4e7',
@@ -384,7 +387,7 @@ const styles = StyleSheet.create({
     },
     people: {
         color: '#d4d4d8',
-        fontSize: 13,
+        fontSize: tvFont(13),
     },
     label: {
         color: '#a1a1aa',

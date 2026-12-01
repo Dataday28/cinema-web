@@ -7,6 +7,7 @@ import { Field } from '../components/Field';
 import { FocusButton } from '../components/FocusButton';
 import { getJellyfinSdk } from '../jellyfin/client';
 import { forgetSavedServer, getSavedServers, updateSavedServerInfo } from '../jellyfin/session';
+import { tvFont } from '../theme/tv';
 
 interface Props {
     onSelect: (server: FoundServer) => void;
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
     },
     hint: {
         color: '#a1a1aa',
-        fontSize: 13,
+        fontSize: tvFont(13),
     },
     serverRow: {
         flexDirection: 'row',
@@ -236,11 +237,11 @@ const styles = StyleSheet.create({
     },
     serverMeta: {
         color: '#a1a1aa',
-        fontSize: 12,
+        fontSize: tvFont(12),
     },
     badge: {
         color: '#a1a1aa',
-        fontSize: 12,
+        fontSize: tvFont(12),
     },
     badgeOnline: {
         color: '#4ade80',
@@ -250,6 +251,6 @@ const styles = StyleSheet.create({
     },
     error: {
         color: '#f87171',
-        fontSize: 14,
+        fontSize: tvFont(14),
     },
 });
