@@ -1,13 +1,17 @@
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FocusButton } from '../components/FocusButton';
 import { HeroBanner } from '../components/HeroBanner';
+import { HeroCarousel } from '../components/HeroCarousel';
 import { PosterRow } from '../components/PosterRow';
+import { ProfileMenu } from '../components/ProfileMenu';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
-import { getHomeRows, type PosterItem } from '../jellyfin/library';
+import { getHomeRows, toPosterItem, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
 import { tvFont } from '../theme/tv';
@@ -23,7 +27,7 @@ interface Props {
 }
 
 interface HomeData {
-    hero: PosterItem | null;
+    featured: MediaItem[];
     continueWatching: PosterItem[];
     recentlyAdded: PosterItem[];
 }
@@ -36,15 +40,22 @@ type LoadState =
 export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, refreshKey }: Props) {
     const [state, setState] = useState<LoadState>({ status: 'loading' });
     const { resolvingKey, notice, play } = usePlayItem(session);
+    const insets = useSafeAreaInsets();
 
     const load = useCallback(async () => {
         try {
             const data = await getHomeRows(session);
 
-            // Al recargar (volver del reproductor) se conserva el mismo destacado.
+            // Al recargar (volver del reproductor) se conservan los mismos destacados.
             setState((previous) => ({
                 status: 'ready',
-                data: { ...data, hero: previous.status === 'ready' && previous.data.hero ? previous.data.hero : data.hero },
+                data: {
+                    ...data,
+                    featured:
+                        previous.status === 'ready' && previous.data.featured.length > 0
+                            ? previous.data.featured
+                            : data.featured,
+                },
             }));
         } catch (error) {
             // Un 401 lo gestiona el interceptor global (sesión caducada → login).
@@ -91,21 +102,41 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                   },
               ].filter((row) => row.items.length > 0)
             : [];
-    const hero = state.status === 'ready' ? state.data.hero : null;
+    const featured = state.status === 'ready' ? state.data.featured : [];
+    // TV: por ahora el hero de siempre con el primer destacado (su diseño se revisa en la V12.7).
+    const tvHero = Platform.isTV && featured[0] ? toPosterItem(featured[0]) : null;
+    const mobileHero = !Platform.isTV && featured.length > 0;
+
+    const header = Platform.isTV ? (
+        <View style={styles.header}>
+            <View>
+                <Text style={styles.title}>Jellyfin Cinema</Text>
+                <Text style={styles.user}>{session.username}</Text>
+            </View>
+
+            <View style={styles.headerActions}>
+                <FocusButton label="Cambiar servidor" onPress={onChangeServer} />
+                <FocusButton label="Cerrar sesión" onPress={onLogout} />
+            </View>
+        </View>
+    ) : (
+        // Móvil (V12.6b): nombre de la app y menú de perfil, encima del hero.
+        <View style={styles.mobileHeader}>
+            <Text style={styles.brand}>Jellyfin Cinema</Text>
+            <ProfileMenu username={session.username} onChangeServer={onChangeServer} onLogout={onLogout} />
+        </View>
+    );
 
     return (
-        <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-            <View style={styles.header}>
-                <View>
-                    <Text style={styles.title}>Jellyfin Cinema</Text>
-                    <Text style={styles.user}>{session.username}</Text>
-                </View>
-
-                <View style={styles.headerActions}>
-                    <FocusButton label="Cambiar servidor" onPress={onChangeServer} />
-                    <FocusButton label="Cerrar sesión" onPress={onLogout} />
-                </View>
-            </View>
+        <ScrollView
+            style={styles.container}
+            contentContainerStyle={[styles.content, mobileHero && styles.contentWithHero]}
+        >
+            {mobileHero ? (
+                <HeroCarousel items={featured} onOpen={(item) => openDetails(item.id)} header={header} />
+            ) : (
+                <View style={!Platform.isTV && { paddingTop: insets.top }}>{header}</View>
+            )}
 
             {notice && <Text style={styles.notice}>{notice}</Text>}
 
@@ -115,12 +146,12 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                 <ScreenStatus status="empty" title="No hay contenido en la biblioteca." />
             )}
 
-            {hero && (
+            {tvHero && (
                 <HeroBanner
-                    item={hero.media}
-                    onPlay={() => play(hero)}
-                    onDetails={() => openDetails(hero.media.id)}
-                    loading={resolvingKey === hero.key}
+                    item={tvHero.media}
+                    onPlay={() => play(tvHero)}
+                    onDetails={() => openDetails(tvHero.media.id)}
+                    loading={resolvingKey === tvHero.key}
                 />
             )}
 
@@ -131,7 +162,7 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                     items={row.items}
                     onPress={row.onPress}
                     resolvingKey={resolvingKey}
-                    preferFirstFocus={!hero && rowIndex === 0}
+                    preferFirstFocus={!tvHero && rowIndex === 0}
                 />
             ))}
         </ScrollView>
@@ -146,6 +177,24 @@ const styles = StyleSheet.create({
     content: {
         paddingVertical: 24,
         gap: 24,
+    },
+    // El hero del móvil empieza arriba del todo, por detrás de la barra de estado.
+    contentWithHero: {
+        paddingTop: 0,
+    },
+    mobileHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 20,
+        paddingVertical: 8,
+    },
+    brand: {
+        color: '#fff',
+        fontSize: 20,
+        fontWeight: '800',
+        textShadowColor: 'rgba(0,0,0,0.6)',
+        textShadowRadius: 6,
     },
     header: {
         flexDirection: 'row',

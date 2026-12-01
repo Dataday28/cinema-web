@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
 import { SHOW_FOCUS, tvFont } from '../theme/tv';
@@ -23,7 +23,8 @@ export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading 
             onPress={() => onPress(item)}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            hasTVPreferredFocus={hasTVPreferredFocus}
+            // Solo en la TV: en el móvil enfocar el primer elemento desplazaba la lista (V12.6b).
+            hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus}
             style={[styles.card, { width }, SHOW_FOCUS && focused && styles.cardFocused]}
             accessibilityRole="button"
             accessibilityLabel={item.subtitle ? `${item.title}, ${item.subtitle}` : item.title}

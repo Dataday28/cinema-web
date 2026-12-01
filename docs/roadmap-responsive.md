@@ -477,7 +477,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   título en lugar del texto, como la web. Dependencias nuevas: `expo-linear-gradient` (degradados) y
   `react-native-webview` (tráileres de YouTube, como el iframe de la web).
 - Partes:
-  - **a (hecha, pendiente de validar).** Correcciones e icono:
+  - ✅ **a validada.** Correcciones e icono:
     - Bordes de foco solo en la TV (`SHOW_FOCUS`): en el móvil salían al abrir la pantalla por el foco inicial
       del mando. Al pulsar sigue habiendo respuesta visual.
     - Detalles: franja negra bajo la barra de estado que aparece al desplazarse (el texto pasaba por debajo).
@@ -485,8 +485,19 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - Títulos de los pósters en 2 líneas con altura fija.
     - Icono propio (estilo del `icon.svg` de la web: fondo `#111318` y triángulo rojo), también adaptativo y
       monocromo. Se instaló `expo-linear-gradient` (~58.0.4) para las partes siguientes.
-  - **b.** Hero nuevo (Inicio, Películas, Series): imagen bajo la barra de estado con degradado, logo, carrusel y
-    tocar para ver detalles; cabecera de Inicio con menú de perfil.
+  - **b (hecha, pendiente de validar).** Hero nuevo en el móvil (`HeroCarousel`), como la web en táctil:
+    - Logo del título (o su nombre si no tiene) sobre el fondo, sin botones ni sinopsis; tocar abre los detalles.
+    - Carrusel de hasta 8 destacados que pasa solo cada 8 s y se desliza con el dedo, con puntos de posición.
+    - La imagen sube por detrás de la barra de estado, con degradados arriba (barra de estado) y abajo (fundido
+      con el negro).
+    - Inicio: 4 películas + 4 series al azar mezcladas (como `useFeaturedItems` de la web); cabecera encima del
+      hero con el nombre de la app y botón de perfil (`ProfileMenu`, panel inferior con "Cambiar servidor" y
+      "Cerrar sesión").
+    - Películas y Series: hero con destacados de la biblioteca (`getFeaturedLibraryItems`), independientes de los
+      filtros, y el título de la sección encima.
+    - `hasTVPreferredFocus` solo en la TV en `FocusButton`/`PosterCard`: en el móvil enfocar el primer póster
+      desplazaba la lista.
+    - TV sin cambios de diseño (su hero se revisa en la V12.7); su destacado ahora también puede ser una serie.
   - **c.** Tráiler en los hero y en detalles.
   - **d.** Inicio: "Continuar viendo" horizontal, más filas (Películas, Series, géneros) y esqueletos de carga.
   - **e.** Películas/Series: filtros compactos en un panel inferior.

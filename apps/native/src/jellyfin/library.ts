@@ -43,23 +43,42 @@ export async function logout(session: StoredSession): Promise<void> {
 }
 
 export async function getHomeRows(session: StoredSession): Promise<{
-    /** Destacado del Hero: una película al azar con fondo (como el Hero de la web). */
-    hero: PosterItem | null;
+    /**
+     * Destacados del Hero: películas y series al azar con fondo, mezcladas
+     * (como `useFeaturedItems` de la web). El móvil los muestra en carrusel y
+     * la TV, por ahora, solo el primero.
+     */
+    featured: MediaItem[];
     continueWatching: PosterItem[];
     recentlyAdded: PosterItem[];
 }> {
-    const [featured, continueWatching, recentlyAdded] = await Promise.all([
+    const [movies, series, continueWatching, recentlyAdded] = await Promise.all([
         // El Hero es un extra: si falla, Inicio carga igual sin él.
-        getFeaturedLibraryItems('movie', session, 1).catch(() => [] as MediaItem[]),
+        getFeaturedLibraryItems('movie', session, FEATURED_PER_KIND).catch(() => [] as MediaItem[]),
+        getFeaturedLibraryItems('series', session, FEATURED_PER_KIND).catch(() => [] as MediaItem[]),
         getContinueWatching(session),
         getRecentlyAdded(session),
     ]);
 
     return {
-        hero: featured[0] ? toPosterItem(featured[0]) : null,
+        featured: shuffle([...movies, ...series]),
         continueWatching: continueWatching.map(toPosterItem),
         recentlyAdded: recentlyAdded.map(toPosterItem),
     };
+}
+
+/** 4 + 4 = hasta 8 destacados, como el carrusel de la web. */
+const FEATURED_PER_KIND = 4;
+
+function shuffle<T>(items: T[]): T[] {
+    const result = [...items];
+
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j] as T, result[i] as T];
+    }
+
+    return result;
 }
 
 /**

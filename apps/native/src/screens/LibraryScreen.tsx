@@ -1,4 +1,5 @@
 import {
+    getFeaturedLibraryItems,
     getGenres,
     type JellyfinGenre,
     type LibraryKind,
@@ -6,12 +7,14 @@ import {
     type LibrarySort,
 } from '@jellyfin-cinema/core/jellyfin/library';
 import { LIBRARY_TEXTS, SORT_LABELS } from '@jellyfin-cinema/core/jellyfin/libraryLabels';
+import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '../components/Chip';
 import { FocusButton } from '../components/FocusButton';
 import { FocusRow } from '../components/FocusRow';
+import { HeroCarousel } from '../components/HeroCarousel';
 import { PosterGrid } from '../components/PosterGrid';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { useLibraryPages } from '../hooks/useLibraryPages';
@@ -57,9 +60,42 @@ export function LibraryScreen({ kind, session }: Props) {
         };
     }, [session, kind]);
 
+    // Móvil (V12.6b): hero con destacados al azar de esta biblioteca, como la
+    // web. No dependen de los filtros; si fallan, la pantalla sigue sin hero.
+    const [featured, setFeatured] = useState<{ kind: LibraryKind; items: MediaItem[] } | null>(null);
+
+    useEffect(() => {
+        if (Platform.isTV) return;
+
+        let cancelled = false;
+
+        getFeaturedLibraryItems(kind, session)
+            .then((items) => {
+                if (!cancelled) setFeatured({ kind, items });
+            })
+            .catch(() => {});
+
+        return () => {
+            cancelled = true;
+        };
+    }, [session, kind]);
+
+    const heroItems = featured?.kind === kind ? featured.items : [];
+    const title = <Text style={[styles.title, heroItems.length > 0 && styles.titleOnHero]}>{texts.title}</Text>;
+
     const header = (
         <View style={styles.header}>
-            <Text style={styles.title}>{texts.title}</Text>
+            {heroItems.length > 0 ? (
+                <View style={styles.hero}>
+                    <HeroCarousel
+                        items={heroItems}
+                        onOpen={(item) => openDetails(item.id)}
+                        header={<View style={styles.heroHeader}>{title}</View>}
+                    />
+                </View>
+            ) : (
+                title
+            )}
 
             <FocusRow>
                 <ScrollView
@@ -157,6 +193,20 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 24,
         fontWeight: '700',
+    },
+    titleOnHero: {
+        textShadowColor: 'rgba(0,0,0,0.6)',
+        textShadowRadius: 6,
+    },
+    // El hero ocupa todo el ancho y sube hasta arriba (la cuadrícula tiene
+    // 24 de margen alrededor y la cabecera 12 más arriba).
+    hero: {
+        marginHorizontal: -24,
+        marginTop: -36,
+    },
+    heroHeader: {
+        paddingHorizontal: 24,
+        paddingVertical: 8,
     },
     // Las filas de chips llegan hasta los bordes de la pantalla (antes se cortaban
     // en el margen, V12.6a); el margen va dentro del contenido.
