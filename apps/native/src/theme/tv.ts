@@ -2,23 +2,26 @@ import { Platform, useWindowDimensions } from 'react-native';
 
 /**
  * Ajustes 10-foot de la TV (V12.5c). Android TV recomienda unos 48 dp de margen
- * a los lados por si la tele recorta los bordes (overscan): a la izquierda lo
- * cubre el menú lateral y a la derecha se suma al margen de cada pantalla.
+ * a los lados por si la tele recorta los bordes (overscan): se suma al margen
+ * de cada pantalla.
  */
 export const TV_SAFE_RIGHT = Platform.isTV ? 24 : 0;
 
-/** Ancho del menú lateral de la TV (`TvSideMenu`). */
-export const TV_MENU_WIDTH = Platform.isTV ? 140 : 0;
+/** Margen de seguridad a cada lado del contenido de las pestañas (V12.7b, menú superior). */
+export const TV_SAFE_X = TV_SAFE_RIGHT;
+
+/** Alto del menú superior de la TV (`TvTopMenu`, V12.7b): las pestañas dejan este hueco arriba. */
+export const TV_TOP_MENU_HEIGHT = Platform.isTV ? 64 : 0;
 
 /**
- * Ancho disponible para el contenido de las pestañas: en la TV se restan el
- * menú lateral y el margen derecho de seguridad (V12.7a; antes las cuadrículas
- * usaban toda la pantalla y la última columna salía cortada).
+ * Ancho disponible para el contenido de las pestañas: en la TV se restan los
+ * márgenes de seguridad (V12.7a; antes las cuadrículas usaban toda la pantalla
+ * y la última columna salía cortada).
  */
 export function useContentWidth(): number {
     const { width } = useWindowDimensions();
 
-    return width - TV_MENU_WIDTH - TV_SAFE_RIGHT;
+    return width - TV_SAFE_X * 2;
 }
 
 /** Los textos pequeños (≤ 14) crecen 2 puntos en la TV, que se ve de lejos. */

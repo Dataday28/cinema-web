@@ -4,13 +4,14 @@ import { useCallback, useState, type ComponentProps } from 'react';
 import { BackHandler, Platform, type ColorValue } from 'react-native';
 
 import { ExitDialog } from '../../components/ExitDialog';
-import { TvSideMenu, type TvMenuIcons } from '../../components/TvSideMenu';
-import { TV_SAFE_RIGHT } from '../../theme/tv';
+import { TvTopMenu } from '../../components/TvTopMenu';
+import { TvMenuProvider } from '../../context/TvMenu';
+import { TV_SAFE_X } from '../../theme/tv';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
-/** Iconos de cada sección: relleno en la activa y de contorno en las demás. */
-const ICONS: Record<string, TvMenuIcons> = {
+/** Iconos de cada sección (móvil): relleno en la activa y de contorno en las demás. */
+const ICONS: Record<string, { active: IconName; inactive: IconName }> = {
     index: { active: 'home', inactive: 'home-outline' },
     movies: { active: 'film', inactive: 'film-outline' },
     series: { active: 'tv', inactive: 'tv-outline' },
@@ -29,7 +30,7 @@ function tabIcon(name: string) {
 
 /**
  * Pestañas inferiores en el móvil (decisión del usuario, V12.3) y menú
- * lateral en la TV (V12.5b). En la TV, Atrás en Inicio pide confirmación
+ * superior en la TV (V12.7b; antes, lateral). En la TV, Atrás en Inicio pide confirmación
  * antes de salir (como la web, V10.1); desde otra sección vuelve a Inicio.
  */
 export default function TabsLayout() {
@@ -51,24 +52,28 @@ export default function TabsLayout() {
 
     return (
         <>
-            <Tabs
-                tabBar={Platform.isTV ? (props) => <TvSideMenu {...props} icons={ICONS} /> : undefined}
-                screenOptions={{
-                    headerShown: false,
-                    tabBarPosition: Platform.isTV ? 'left' : 'bottom',
-                    tabBarActiveTintColor: '#fff',
-                    tabBarInactiveTintColor: '#71717a',
-                    tabBarStyle: { backgroundColor: '#09090b', borderTopColor: '#27272a' },
-                    // TV: margen derecho de seguridad (overscan), V12.5c.
-                    sceneStyle: { backgroundColor: '#000', paddingRight: TV_SAFE_RIGHT },
-                }}
-            >
-                <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: tabIcon('index') }} />
-                <Tabs.Screen name="movies" options={{ title: 'Películas', tabBarIcon: tabIcon('movies') }} />
-                <Tabs.Screen name="series" options={{ title: 'Series', tabBarIcon: tabIcon('series') }} />
-                <Tabs.Screen name="my-list" options={{ title: 'Mi lista', tabBarIcon: tabIcon('my-list') }} />
-                <Tabs.Screen name="search" options={{ title: 'Buscar', tabBarIcon: tabIcon('search') }} />
-            </Tabs>
+            <TvMenuProvider>
+                <Tabs
+                    tabBar={Platform.isTV ? (props) => <TvTopMenu {...props} /> : undefined}
+                    screenOptions={{
+                        headerShown: false,
+                        tabBarPosition: Platform.isTV ? 'top' : 'bottom',
+                        tabBarActiveTintColor: '#fff',
+                        tabBarInactiveTintColor: '#71717a',
+                        tabBarStyle: { backgroundColor: '#09090b', borderTopColor: '#27272a' },
+                        // TV: márgenes de seguridad (overscan), V12.5c/V12.7b.
+                        sceneStyle: { backgroundColor: '#000', paddingHorizontal: TV_SAFE_X },
+                        // TV: fundido al cambiar de sección desde el menú, para que no sea brusco (V12.7b2).
+                        animation: Platform.isTV ? 'fade' : 'none',
+                    }}
+                >
+                    <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: tabIcon('index') }} />
+                    <Tabs.Screen name="movies" options={{ title: 'Películas', tabBarIcon: tabIcon('movies') }} />
+                    <Tabs.Screen name="series" options={{ title: 'Series', tabBarIcon: tabIcon('series') }} />
+                    <Tabs.Screen name="my-list" options={{ title: 'Mi lista', tabBarIcon: tabIcon('my-list') }} />
+                    <Tabs.Screen name="search" options={{ title: 'Buscar', tabBarIcon: tabIcon('search') }} />
+                </Tabs>
+            </TvMenuProvider>
 
             {Platform.isTV && (
                 <ExitDialog

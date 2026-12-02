@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
+import { useAllowPreferredFocus } from '../context/TvMenu';
 import { SHOW_FOCUS, tvFont } from '../theme/tv';
 
 interface Props {
@@ -46,6 +47,7 @@ function remainingLabel(item: PosterItem): string | undefined {
  * agranda con borde blanco, como los pósters.
  */
 export function LandscapeCard({ item, width, onPress, loading = false, hasTVPreferredFocus }: Props) {
+    const allowPreferredFocus = useAllowPreferredFocus();
     const [focused, setFocused] = useState(false);
     const sources = landscapeSources(item);
     const [sourceIndex, setSourceIndex] = useState(0);
@@ -58,7 +60,7 @@ export function LandscapeCard({ item, width, onPress, loading = false, hasTVPref
             onPress={() => onPress(item)}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus}
+            hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus && allowPreferredFocus}
             style={({ pressed }) => [
                 styles.card,
                 { width },

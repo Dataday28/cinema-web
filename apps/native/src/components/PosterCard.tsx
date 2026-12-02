@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
+import { useAllowPreferredFocus } from '../context/TvMenu';
 import { SHOW_FOCUS, tvFont } from '../theme/tv';
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
 
 /** Tarjeta 2:3 con póster, título y barra de progreso. Enfocable con el mando. */
 export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading = false, showTitle = true }: Props) {
+    const allowPreferredFocus = useAllowPreferredFocus();
     const [focused, setFocused] = useState(false);
     const [imageFailed, setImageFailed] = useState(false);
 
@@ -26,7 +28,7 @@ export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading 
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             // Solo en la TV: en el móvil enfocar el primer elemento desplazaba la lista (V12.6b).
-            hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus}
+            hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus && allowPreferredFocus}
             style={[styles.card, { width }, SHOW_FOCUS && focused && styles.cardFocused]}
             accessibilityRole="button"
             accessibilityLabel={item.subtitle ? `${item.title}, ${item.subtitle}` : item.title}

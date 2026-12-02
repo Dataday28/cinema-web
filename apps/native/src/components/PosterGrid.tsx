@@ -8,7 +8,8 @@ import {
 } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
-import { useContentWidth } from '../theme/tv';
+import { useTvMenuScroll } from '../context/TvMenu';
+import { TV_TOP_MENU_HEIGHT, useContentWidth } from '../theme/tv';
 import { PosterCard } from './PosterCard';
 
 interface Props {
@@ -48,6 +49,15 @@ export function useGridLayout(): { columns: number; cardWidth: number } {
  */
 export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEndReached, onScroll, showTitles = true }: Props) {
     const { columns, cardWidth } = useGridLayout();
+    // TV: avisa al menú superior de si la cuadrícula está arriba del todo (V12.7b).
+    const tvMenuScroll = useTvMenuScroll();
+    const handleScroll =
+        onScroll || tvMenuScroll
+            ? (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+                  onScroll?.(event);
+                  tvMenuScroll?.(event);
+              }
+            : undefined;
 
     return (
         <FlatList
@@ -60,8 +70,8 @@ export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEnd
             ListFooterComponent={footer ?? undefined}
             onEndReached={onEndReached}
             onEndReachedThreshold={0.6}
-            onScroll={onScroll}
-            scrollEventThrottle={onScroll ? 100 : undefined}
+            onScroll={handleScroll}
+            scrollEventThrottle={handleScroll ? 100 : undefined}
             contentContainerStyle={styles.content}
             columnWrapperStyle={styles.columns}
             renderItem={({ item, index }) => (
@@ -82,6 +92,8 @@ const styles = StyleSheet.create({
     content: {
         paddingHorizontal: PADDING,
         paddingVertical: 24,
+        // TV: hueco para el menú superior, que va encima (V12.7b).
+        paddingTop: 24 + TV_TOP_MENU_HEIGHT,
         gap: 18,
     },
     columns: {

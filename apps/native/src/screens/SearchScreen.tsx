@@ -3,7 +3,7 @@ import { getGenres, getMediaByGenre, type JellyfinGenre } from '@jellyfin-cinema
 import { searchLibrary } from '@jellyfin-cinema/core/jellyfin/search';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Field } from '../components/Field';
 import { PosterCard } from '../components/PosterCard';
@@ -11,12 +11,13 @@ import { useGridLayout } from '../components/PosterGrid';
 import { PosterRow, useRowCardWidth } from '../components/PosterRow';
 import { SearchBar } from '../components/SearchBar';
 import { GridSkeleton, RowSkeleton, SkeletonPulse } from '../components/Skeleton';
+import { useTvMenuScroll } from '../context/TvMenu';
 import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
 import { toPosterItem, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
-import { tvFont } from '../theme/tv';
+import { TV_TOP_MENU_HEIGHT, tvFont } from '../theme/tv';
 
 interface Props {
     session: StoredSession;
@@ -165,6 +166,8 @@ export function SearchScreen({ session }: Props) {
         return () => subscription.remove();
     }, [exploringGenre]);
 
+    const tvMenuScroll = useTvMenuScroll();
+
     const changeTerm = (text: string) => {
         setTerm(text);
         // Al buscar se deja de explorar el género.
@@ -173,7 +176,9 @@ export function SearchScreen({ session }: Props) {
 
     return (
         <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, Platform.isTV && styles.contentTv]}
+            onScroll={tvMenuScroll}
+            scrollEventThrottle={100}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode={isPhone ? 'on-drag' : undefined}
         >
@@ -275,7 +280,8 @@ export function SearchScreen({ session }: Props) {
                         </View>
                     </SkeletonPulse>
                 ) : (
-                    <ActivityIndicator color="#fff" style={styles.status} />
+                    // TV: esqueleto de la cuadrícula de resultados (V12.7b2).
+                    <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} titles={false} rows={2} />
                 ))}
             {error && <Text style={styles.hint}>{error}</Text>}
             {empty &&
@@ -307,6 +313,10 @@ const styles = StyleSheet.create({
         paddingVertical: 24,
         gap: 20,
     },
+    // TV: hueco para el menú superior, que va encima (V12.7b).
+    contentTv: {
+        paddingTop: 24 + TV_TOP_MENU_HEIGHT,
+    },
     header: {
         gap: 12,
         marginTop: 12,
@@ -325,9 +335,6 @@ const styles = StyleSheet.create({
         color: '#a1a1aa',
         fontSize: tvFont(14),
         paddingHorizontal: 24,
-    },
-    status: {
-        marginTop: 24,
     },
     inset: {
         paddingHorizontal: 24,

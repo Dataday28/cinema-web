@@ -74,12 +74,8 @@ export function MyListScreen({ session, refreshKey }: Props) {
     let footer = null;
 
     if (state.status === 'loading') {
-        // Móvil: esqueleto de la cuadrícula (V12.6d); la TV, como antes.
-        footer = Platform.isTV ? (
-            <ScreenStatus status="loading" />
-        ) : (
-            <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} titles={false} />
-        );
+        // Esqueleto de la cuadrícula (móvil V12.6d, TV V12.7b2).
+        footer = <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} titles={false} />;
     } else if (state.status === 'error') {
         footer = (
             <ScreenStatus

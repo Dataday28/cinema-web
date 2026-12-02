@@ -1,0 +1,219 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { BottomTabBarProps } from 'expo-router/tabs';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, TVFocusGuideView, View } from 'react-native';
+
+import { useAppSession } from '../context/AppSession';
+import { useTvMenu } from '../context/TvMenu';
+import { TV_SAFE_X, TV_TOP_MENU_HEIGHT, tvFont } from '../theme/tv';
+import { ProfilePopover } from './ProfileMenu';
+
+/** Secciones que se muestran solo con un icono. */
+const ICON_ONLY: Record<string, 'search'> = { search: 'search' };
+
+/**
+ * Menú superior de la TV (V12.7b), como la cabecera de la web: transparente,
+ * solo texto (Buscar, solo la lupa), centrado, y el perfil (solo la inicial) a
+ * la derecha. El foco se marca con un fondo oscuro redondeado (V12.7b2). Al
+ * mover el foco por él se cambia de sección sin pulsar Aceptar, como en Netflix
+ * o Prime Video. Se oculta al bajar al contenido y vuelve al subir (`TvMenu`).
+ * Recuerda el último elemento enfocado (`autoFocus`): al subir, el foco cae en
+ * la sección actual.
+ */
+export function TvTopMenu({ state, descriptors, navigateToTab }: BottomTabBarProps) {
+    const menu = useTvMenu();
+    const { session, changeServer, logout } = useAppSession();
+    const [profileOpen, setProfileOpen] = useState(false);
+    const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const visible = !menu || menu.menuFocused || menu.contentAtTop;
+    const opacity = useRef(new Animated.Value(1)).current;
+
+    useEffect(() => {
+        Animated.timing(opacity, { toValue: visible ? 1 : 0, duration: 200, useNativeDriver: true }).start();
+    }, [opacity, visible]);
+
+    useEffect(
+        () => () => {
+            if (blurTimer.current) clearTimeout(blurTimer.current);
+        },
+        []
+    );
+
+    // Al pasar de un elemento a otro llega el blur antes que el focus: se
+    // espera un momento para no ocultar el menú entre los dos.
+    const onItemFocus = () => {
+        if (blurTimer.current) clearTimeout(blurTimer.current);
+        menu?.setMenuFocused(true);
+    };
+    const onItemBlur = () => {
+        if (blurTimer.current) clearTimeout(blurTimer.current);
+        blurTimer.current = setTimeout(() => menu?.setMenuFocused(false), 80);
+    };
+
+    const chooseProfile = (action: () => void) => {
+        setProfileOpen(false);
+        action();
+    };
+
+    return (
+        <Animated.View style={[styles.menu, { opacity }]} pointerEvents="box-none">
+            {/* Degradado suave para que el texto se lea sobre imágenes claras. */}
+            <LinearGradient
+                colors={['rgba(0,0,0,0.75)', 'rgba(0,0,0,0)']}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+            />
+
+            <TVFocusGuideView autoFocus style={styles.bar}>
+                {/* Mismo ancho a los dos lados para que las secciones queden centradas. */}
+                <View style={styles.side} />
+
+                <View style={styles.items}>
+                    {state.routes.map((route, index) => {
+                        const active = index === state.index;
+                        const title = descriptors[route.key]?.options.title ?? route.name;
+                        const icon = ICON_ONLY[route.name];
+
+                        return (
+                            <Pressable
+                                // Por nombre, no por `route.key`: la clave de la ruta cambia la
+                                // primera vez que se abre la sección y el botón se volvía a
+                                // crear, perdiendo el foco (Android lo mandaba a "Inicio").
+                                key={route.name}
+                                onFocus={() => {
+                                    onItemFocus();
+                                    if (!active) navigateToTab(route.key);
+                                }}
+                                onBlur={onItemBlur}
+                                onPress={() => {
+                                    if (!active) navigateToTab(route.key);
+                                }}
+                                accessibilityRole="tab"
+                                accessibilityState={{ selected: active }}
+                                accessibilityLabel={title}
+                                style={({ focused }) => [styles.item, focused && styles.itemFocused]}
+                            >
+                                {({ focused }) =>
+                                    icon ? (
+                                        <Ionicons name={icon} size={22} color={focused || active ? '#fff' : '#a1a1aa'} />
+                                    ) : (
+                                        <Text
+                                            style={[styles.label, active && styles.labelActive, focused && styles.labelFocused]}
+                                            numberOfLines={1}
+                                        >
+                                            {title}
+                                        </Text>
+                                    )
+                                }
+                            </Pressable>
+                        );
+                    })}
+                </View>
+
+                <View style={[styles.side, styles.sideRight]}>
+                    {session && (
+                        <Pressable
+                            onFocus={onItemFocus}
+                            onBlur={onItemBlur}
+                            onPress={() => setProfileOpen(true)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Perfil de ${session.username}`}
+                            style={styles.avatarButton}
+                        >
+                            {({ focused }) => (
+                                <View style={[styles.avatar, focused && styles.avatarFocused]}>
+                                    <Text style={styles.avatarText}>{session.username.slice(0, 1).toUpperCase()}</Text>
+                                </View>
+                            )}
+                        </Pressable>
+                    )}
+                </View>
+            </TVFocusGuideView>
+
+            {session && (
+                <ProfilePopover
+                    visible={profileOpen}
+                    onClose={() => setProfileOpen(false)}
+                    username={session.username}
+                    onChangeServer={() => chooseProfile(changeServer)}
+                    onLogout={() => chooseProfile(logout)}
+                />
+            )}
+        </Animated.View>
+    );
+}
+
+const styles = StyleSheet.create({
+    // Encima del contenido (no le quita espacio): cada pantalla deja su hueco arriba.
+    menu: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: TV_TOP_MENU_HEIGHT,
+        zIndex: 10,
+    },
+    bar: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        // Margen de seguridad (overscan) más el de las filas.
+        paddingHorizontal: TV_SAFE_X + 12,
+    },
+    side: {
+        flex: 1,
+    },
+    sideRight: {
+        alignItems: 'flex-end',
+    },
+    items: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    // Sin bordes ni línea: el foco se marca con un fondo oscuro redondeado.
+    item: {
+        height: 36,
+        justifyContent: 'center',
+        paddingHorizontal: 16,
+        borderRadius: 18,
+    },
+    itemFocused: {
+        backgroundColor: 'rgba(63,63,70,0.8)',
+    },
+    label: {
+        color: '#a1a1aa',
+        fontSize: tvFont(17),
+        fontWeight: '600',
+    },
+    labelActive: {
+        color: '#fff',
+        fontWeight: '700',
+    },
+    labelFocused: {
+        color: '#fff',
+    },
+    avatarButton: {
+        borderRadius: 20,
+    },
+    avatar: {
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#dc2626',
+        borderWidth: 2,
+        borderColor: 'transparent',
+    },
+    avatarFocused: {
+        borderColor: '#fff',
+        transform: [{ scale: 1.1 }],
+    },
+    avatarText: {
+        color: '#fff',
+        fontSize: 15,
+        fontWeight: '700',
+    },
+});

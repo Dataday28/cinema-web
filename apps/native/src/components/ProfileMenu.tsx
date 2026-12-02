@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { SHOW_FOCUS, TV_SAFE_X, TV_TOP_MENU_HEIGHT, tvFont } from '../theme/tv';
 import { BottomSheet } from './BottomSheet';
 
 interface Props {
@@ -35,11 +36,80 @@ export function ProfileMenu({ username, onChangeServer, onLogout }: Props) {
                 <Text style={styles.avatarText}>{username.slice(0, 1).toUpperCase()}</Text>
             </Pressable>
 
-            <BottomSheet visible={open} onClose={() => setOpen(false)} title={username}>
-                <MenuOption icon="server-outline" label="Cambiar servidor" onPress={() => choose(onChangeServer)} />
-                <MenuOption icon="log-out-outline" label="Cerrar sesión" onPress={() => choose(onLogout)} />
-            </BottomSheet>
+            <ProfileSheet
+                visible={open}
+                onClose={() => setOpen(false)}
+                username={username}
+                onChangeServer={() => choose(onChangeServer)}
+                onLogout={() => choose(onLogout)}
+            />
         </>
+    );
+}
+
+/**
+ * Panel con las opciones del perfil. Lo usan el botón de perfil del móvil y el
+ * menú superior de la TV (V12.7b); en la TV el foco empieza en la primera opción.
+ */
+export function ProfileSheet({
+    visible,
+    onClose,
+    username,
+    onChangeServer,
+    onLogout,
+}: {
+    visible: boolean;
+    onClose: () => void;
+    username: string;
+    onChangeServer: () => void;
+    onLogout: () => void;
+}) {
+    return (
+        <BottomSheet visible={visible} onClose={onClose} title={username}>
+            <MenuOption icon="server-outline" label="Cambiar servidor" onPress={onChangeServer} preferFocus />
+            <MenuOption icon="log-out-outline" label="Cerrar sesión" onPress={onLogout} />
+        </BottomSheet>
+    );
+}
+
+/**
+ * Menú pequeño del perfil en la TV (V12.7b2), como el de Netflix: aparece bajo
+ * la inicial del menú superior con el nombre y las opciones. Atrás o pulsar
+ * fuera lo cierra; el foco empieza en la primera opción y no sale del menú.
+ */
+export function ProfilePopover({
+    visible,
+    onClose,
+    username,
+    onChangeServer,
+    onLogout,
+}: {
+    visible: boolean;
+    onClose: () => void;
+    username: string;
+    onChangeServer: () => void;
+    onLogout: () => void;
+}) {
+    return (
+        <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+            <Pressable style={styles.popoverBackdrop} onPress={onClose} focusable={false} accessible={false}>
+                <View style={styles.popover}>
+                    {/* Piquito que señala a la inicial del menú. */}
+                    <View style={styles.popoverArrow} />
+                    <View style={styles.popoverHeader}>
+                        <View style={styles.popoverAvatar}>
+                            <Text style={styles.avatarText}>{username.slice(0, 1).toUpperCase()}</Text>
+                        </View>
+                        <Text style={styles.popoverName} numberOfLines={1}>
+                            {username}
+                        </Text>
+                    </View>
+                    <View style={styles.popoverDivider} />
+                    <MenuOption icon="server-outline" label="Cambiar servidor" onPress={onChangeServer} preferFocus compact />
+                    <MenuOption icon="log-out-outline" label="Cerrar sesión" onPress={onLogout} compact />
+                </View>
+            </Pressable>
+        </Modal>
     );
 }
 
@@ -47,19 +117,29 @@ function MenuOption({
     icon,
     label,
     onPress,
+    preferFocus = false,
+    compact = false,
 }: {
     icon: 'server-outline' | 'log-out-outline';
     label: string;
     onPress: () => void;
+    preferFocus?: boolean;
+    /** Más pequeña, para el menú del perfil de la TV. */
+    compact?: boolean;
 }) {
     return (
         <Pressable
             onPress={onPress}
+            hasTVPreferredFocus={Platform.isTV && preferFocus}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
+            style={({ focused, pressed }) => [
+                styles.option,
+                compact && styles.optionCompact,
+                (pressed || (SHOW_FOCUS && focused)) && styles.optionPressed,
+            ]}
         >
-            <Ionicons name={icon} size={22} color="#fff" />
-            <Text style={styles.optionText}>{label}</Text>
+            <Ionicons name={icon} size={compact ? 18 : 22} color="#fff" />
+            <Text style={[styles.optionText, compact && styles.optionTextCompact]}>{label}</Text>
         </Pressable>
     );
 }
@@ -96,5 +176,69 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 16,
         fontWeight: '600',
+    },
+    optionCompact: {
+        gap: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderRadius: 8,
+    },
+    optionTextCompact: {
+        fontSize: tvFont(14),
+    },
+    popoverBackdrop: {
+        flex: 1,
+        backgroundColor: 'rgba(0,0,0,0.35)',
+    },
+    // Bajo la inicial del menú superior (TvTopMenu), alineado a su derecha.
+    popover: {
+        position: 'absolute',
+        top: TV_TOP_MENU_HEIGHT - 2,
+        right: TV_SAFE_X + 6,
+        width: 240,
+        padding: 6,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.12)',
+        backgroundColor: 'rgba(24,24,27,0.97)',
+    },
+    popoverArrow: {
+        position: 'absolute',
+        top: -6,
+        right: 18,
+        width: 12,
+        height: 12,
+        borderTopWidth: 1,
+        borderLeftWidth: 1,
+        borderColor: 'rgba(255,255,255,0.12)',
+        backgroundColor: 'rgb(24,24,27)',
+        transform: [{ rotate: '45deg' }],
+    },
+    popoverHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+    },
+    popoverAvatar: {
+        width: 28,
+        height: 28,
+        borderRadius: 14,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#dc2626',
+    },
+    popoverName: {
+        flex: 1,
+        color: '#fff',
+        fontSize: tvFont(14),
+        fontWeight: '600',
+    },
+    popoverDivider: {
+        height: 1,
+        marginHorizontal: 6,
+        marginBottom: 4,
+        backgroundColor: 'rgba(255,255,255,0.1)',
     },
 });

@@ -583,17 +583,34 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   tráiler o la imagen del título enfocado; detalles a pantalla completa (tráiler o imagen) con la información a la
   izquierda; teclado propio en la pantalla de búsqueda.
 - Partes (cada una con pruebas y validación del usuario; el móvil no cambia):
-  - **a — Tamaños y tarjetas** (hecha, pendiente de validar).
+  - **a — Tamaños y tarjetas** ✅ validada.
     - `useContentWidth` (`theme/tv.ts`): ancho de la pantalla menos el menú lateral y el margen derecho; filas y
       cuadrícula lo usan (antes la sexta columna salía cortada).
     - Filas: 7 pósters y medio por pantalla; cuadrícula de 7 columnas completas.
     - "Continuar viendo" en tarjetas horizontales 16:9 también en la TV (3 y media por pantalla); `LandscapeCard`
       con foco (borde blanco y escala, como los pósters) y foco inicial.
-  - **b — Menú superior.** Sustituye al menú lateral: transparente, sin bordes ni iconos (solo "Inicio",
+  - **b — Menú superior** ✅ validada. Sustituye al menú lateral: transparente, sin bordes ni iconos (solo "Inicio",
     "Películas", "Series", "Mi lista"), Buscar solo con la lupa y Perfil a la derecha (nombre, "Cambiar
     servidor", "Cerrar sesión"; la cabecera de Inicio pierde sus dos botones). Al mover el foco por el menú se
     cambia de pantalla sin pulsar Aceptar (como Netflix o Prime Video); el menú se oculta al bajar al contenido y
     vuelve al subir. Atrás sigue igual ("¿Salir de la app?" en Inicio).
+    - `components/TvTopMenu.tsx` (barra de pestañas de la TV, arriba y encima del
+      contenido, con degradado) y `context/TvMenu.tsx` (si el foco está en el menú y si la pantalla está arriba).
+      Se borra `TvSideMenu.tsx`; el perfil usa `ProfileSheet` (compartido con el móvil, en `ProfileMenu.tsx`).
+    - Las pantallas dejan arriba el alto del menú (`TV_TOP_MENU_HEIGHT`) y márgenes de seguridad a los dos lados
+      (`TV_SAFE_X`); Inicio pierde su cabecera en la TV.
+    - El foco inicial de una pantalla (`hasTVPreferredFocus`) no se aplica si se monta mientras se recorre el
+      menú (`useAllowPreferredFocus`), para no quitarle el foco.
+    - Fallo corregido: los botones del menú usan `route.name` como clave; `route.key` cambia la primera vez que
+      se abre una sección, el botón se volvía a crear y Android mandaba el foco a "Inicio".
+  - **b2 — Ajustes del menú y esqueletos** (pedidos al validar la b; se hacen ya, antes de la c, porque tocan lo
+    recién hecho; hecha, pendiente de validar).
+    - Menú centrado; sin línea bajo el foco: fondo gris oscuro redondeado en el elemento enfocado.
+    - Perfil: solo la inicial. Al pulsarla aparece un menú pequeño bajo ella, como el de Netflix
+      (`ProfilePopover` en `ProfileMenu.tsx`): nombre, "Cambiar servidor" y "Cerrar sesión"; Atrás lo cierra.
+    - Efecto al cambiar de sección: fundido entre pantallas (`animation: 'fade'` de las pestañas, solo en la TV).
+    - Esqueletos de carga en la TV como en el móvil: Inicio (hero y filas), Películas/Series/Mi lista
+      (cuadrícula) y resultados de Buscar.
   - **c — Vista previa superior** (Inicio, Películas, Series). El contenido no llega arriba: la mitad superior
     muestra la imagen de fondo del título enfocado con su logo (o título), datos y sinopsis corta, con
     degradados; las filas/cuadrícula se desplazan debajo. Sustituye al hero de la TV. Películas/Series: filtros

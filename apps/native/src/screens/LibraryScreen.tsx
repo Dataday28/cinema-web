@@ -232,12 +232,8 @@ export function LibraryScreen({ kind, session }: Props) {
     let footer = null;
 
     if (pages.status === 'loading') {
-        // Móvil: esqueleto de la cuadrícula (V12.6d); la TV, como antes.
-        footer = Platform.isTV ? (
-            <ScreenStatus status="loading" />
-        ) : (
-            <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} titles={false} />
-        );
+        // Esqueleto de la cuadrícula (móvil V12.6d, TV V12.7b2).
+        footer = <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} titles={false} />;
     } else if (pages.status === 'error') {
         footer = <ScreenStatus status="error" message={pages.errorText} onRetry={pages.retry} />;
     } else if (pages.items.length === 0) {

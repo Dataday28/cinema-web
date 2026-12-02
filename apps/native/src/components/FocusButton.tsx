@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useAllowPreferredFocus } from '../context/TvMenu';
 import { SHOW_FOCUS } from '../theme/tv';
 
 interface Props {
@@ -29,13 +30,14 @@ export function FocusButton({
     children,
 }: Props) {
     const primary = variant === 'primary';
+    const allowPreferredFocus = useAllowPreferredFocus();
 
     return (
         <Pressable
             onPress={onPress}
             disabled={disabled || loading}
             // Solo en la TV: en el móvil enfocar el primer elemento desplazaba la lista (V12.6b).
-            hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus}
+            hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus && allowPreferredFocus}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel ?? label}
             style={({ focused, pressed }) => [

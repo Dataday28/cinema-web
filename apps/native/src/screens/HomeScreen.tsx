@@ -1,21 +1,21 @@
 import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FocusButton } from '../components/FocusButton';
 import { HeroBanner } from '../components/HeroBanner';
 import { HeroCarousel, useHeroHeight, useHeroVisibility } from '../components/HeroCarousel';
 import { PosterRow, useLandscapeCardWidth, useRowCardWidth } from '../components/PosterRow';
 import { ProfileMenu } from '../components/ProfileMenu';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { RowSkeleton, SkeletonBlock, SkeletonPulse } from '../components/Skeleton';
+import { useTvMenuScroll } from '../context/TvMenu';
 import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
 import { getGenreRows, getHomeRows, toPosterItem, type GenreRow, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
-import { tvFont } from '../theme/tv';
+import { TV_TOP_MENU_HEIGHT, tvFont } from '../theme/tv';
 
 interface Props {
     session: StoredSession;
@@ -45,6 +45,8 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     const { resolvingKey, notice, play } = usePlayItem(session);
     const insets = useSafeAreaInsets();
     const hero = useHeroVisibility();
+    const tvMenuScroll = useTvMenuScroll();
+    const { width: windowWidth } = useWindowDimensions();
     const heroHeight = useHeroHeight();
     const posterWidth = useRowCardWidth();
     const landscapeWidth = useLandscapeCardWidth();
@@ -148,25 +150,29 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     const tvHero = Platform.isTV && featured[0] ? toPosterItem(featured[0]) : null;
     const mobileHero = !Platform.isTV && featured.length > 0;
 
-    const header = Platform.isTV ? (
-        <View style={styles.header}>
-            <View>
-                <Text style={styles.title}>Jellyfin Cinema</Text>
-                <Text style={styles.user}>{session.username}</Text>
-            </View>
-
-            <View style={styles.headerActions}>
-                <FocusButton label="Cambiar servidor" onPress={onChangeServer} />
-                <FocusButton label="Cerrar sesión" onPress={onLogout} />
-            </View>
-        </View>
-    ) : (
+    // TV: sin cabecera; el perfil está en el menú superior (V12.7b).
+    const header = Platform.isTV ? null : (
         // Móvil (V12.6b): nombre de la app y menú de perfil, encima del hero.
         <View style={styles.mobileHeader}>
             <Text style={styles.brand}>Jellyfin Cinema</Text>
             <ProfileMenu username={session.username} onChangeServer={onChangeServer} onLogout={onLogout} />
         </View>
     );
+
+    // TV: esqueleto con la forma de Inicio (hero, "Continuar viendo" y una fila), V12.7b2.
+    if (Platform.isTV && state.status === 'loading') {
+        return (
+            <ScrollView style={styles.container} contentContainerStyle={[styles.content, styles.contentTv]}>
+                <SkeletonPulse>
+                    <View style={styles.skeletonRows}>
+                        <SkeletonBlock width="100%" height={Math.round(windowWidth * 0.38)} radius={0} />
+                        <RowSkeleton cardWidth={landscapeWidth} landscape titles={false} />
+                        <RowSkeleton cardWidth={posterWidth} titles={false} />
+                    </View>
+                </SkeletonPulse>
+            </ScrollView>
+        );
+    }
 
     // Móvil: esqueleto con la forma de Inicio mientras carga (V12.6d).
     if (!Platform.isTV && state.status === 'loading') {
@@ -189,8 +195,8 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     return (
         <ScrollView
             style={styles.container}
-            contentContainerStyle={[styles.content, mobileHero && styles.contentWithHero]}
-            onScroll={mobileHero ? hero.onScroll : undefined}
+            contentContainerStyle={[styles.content, mobileHero && styles.contentWithHero, Platform.isTV && styles.contentTv]}
+            onScroll={mobileHero ? hero.onScroll : tvMenuScroll}
             scrollEventThrottle={100}
         >
             {mobileHero ? (
@@ -202,7 +208,7 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                     visible={hero.visible}
                 />
             ) : (
-                <View style={!Platform.isTV && { paddingTop: insets.top }}>{header}</View>
+                header && <View style={{ paddingTop: insets.top }}>{header}</View>
             )}
 
             {notice && <Text style={styles.notice}>{notice}</Text>}
@@ -261,6 +267,10 @@ const styles = StyleSheet.create({
     contentWithHero: {
         paddingTop: 0,
     },
+    // TV: hueco para el menú superior, que va encima del contenido (V12.7b).
+    contentTv: {
+        paddingTop: TV_TOP_MENU_HEIGHT,
+    },
     skeletonHeader: {
         position: 'absolute',
         left: 0,
@@ -282,29 +292,6 @@ const styles = StyleSheet.create({
         fontWeight: '800',
         textShadowColor: 'rgba(0,0,0,0.6)',
         textShadowRadius: 6,
-    },
-    header: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 24,
-        marginTop: 12,
-    },
-    title: {
-        color: '#fff',
-        fontSize: 24,
-        fontWeight: '700',
-    },
-    user: {
-        color: '#a1a1aa',
-        fontSize: tvFont(14),
-    },
-    headerActions: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'flex-end',
-        gap: 8,
-        flexShrink: 1,
     },
     notice: {
         color: '#fca5a5',
