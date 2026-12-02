@@ -16,8 +16,9 @@ import { Chip } from '../components/Chip';
 import { FocusButton } from '../components/FocusButton';
 import { FocusRow } from '../components/FocusRow';
 import { HeroCarousel, useHeroVisibility } from '../components/HeroCarousel';
-import { PosterGrid } from '../components/PosterGrid';
+import { PosterGrid, useGridLayout } from '../components/PosterGrid';
 import { ScreenStatus } from '../components/ScreenStatus';
+import { GridSkeleton } from '../components/Skeleton';
 import { useLibraryPages } from '../hooks/useLibraryPages';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
@@ -40,6 +41,7 @@ export function LibraryScreen({ kind, session }: Props) {
     const texts = LIBRARY_TEXTS[kind];
     const insets = useSafeAreaInsets();
     const hero = useHeroVisibility();
+    const grid = useGridLayout();
     // Orden por defecto como en la web: "Agregados recientemente".
     const [sort, setSort] = useState<LibrarySort>('added');
     const [played, setPlayed] = useState<LibraryPlayedFilter>('all');
@@ -163,7 +165,12 @@ export function LibraryScreen({ kind, session }: Props) {
     let footer = null;
 
     if (pages.status === 'loading') {
-        footer = <ScreenStatus status="loading" />;
+        // Móvil: esqueleto de la cuadrícula (V12.6d); la TV, como antes.
+        footer = Platform.isTV ? (
+            <ScreenStatus status="loading" />
+        ) : (
+            <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} />
+        );
     } else if (pages.status === 'error') {
         footer = <ScreenStatus status="error" message={pages.errorText} onRetry={pages.retry} />;
     } else if (pages.items.length === 0) {

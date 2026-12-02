@@ -2,10 +2,16 @@ import { endServerSession, login as coreLogin } from '@jellyfin-cinema/core/jell
 import {
     getContinueWatching,
     getFeaturedLibraryItems,
+    getGenres,
+    getMediaByGenre,
+    getMovies,
     getRecentlyAdded,
+    getSeries,
 } from '@jellyfin-cinema/core/jellyfin/library';
 import { resolvePlayTarget } from '@jellyfin-cinema/core/jellyfin/playTarget';
 import type { MediaItem } from '@jellyfin-cinema/core/types/media';
+import { selectGenres } from '@jellyfin-cinema/core/utils/genreSelection';
+import { Platform } from 'react-native';
 
 import { setActiveServer } from './client';
 import type { StoredSession } from './session';
@@ -51,20 +57,66 @@ export async function getHomeRows(session: StoredSession): Promise<{
     featured: MediaItem[];
     continueWatching: PosterItem[];
     recentlyAdded: PosterItem[];
+    /** Filas "Películas" y "Series" (móvil, V12.6d), como Inicio de la web. */
+    movies: PosterItem[];
+    series: PosterItem[];
 }> {
-    const [movies, series, continueWatching, recentlyAdded] = await Promise.all([
+    // Películas y Series solo en el móvil por ahora: la TV se revisa en la V12.7.
+    const withLibraryRows = !Platform.isTV;
+    const [featuredMovies, featuredSeries, continueWatching, recentlyAdded, movies, series] = await Promise.all([
         // El Hero es un extra: si falla, Inicio carga igual sin él.
         getFeaturedLibraryItems('movie', session, FEATURED_PER_KIND).catch(() => [] as MediaItem[]),
         getFeaturedLibraryItems('series', session, FEATURED_PER_KIND).catch(() => [] as MediaItem[]),
         getContinueWatching(session),
         getRecentlyAdded(session),
+        // Filas extra: si fallan, Inicio carga igual sin ellas.
+        withLibraryRows ? getMovies(session).catch(() => [] as MediaItem[]) : [],
+        withLibraryRows ? getSeries(session).catch(() => [] as MediaItem[]) : [],
     ]);
 
     return {
-        featured: shuffle([...movies, ...series]),
+        featured: shuffle([...featuredMovies, ...featuredSeries]),
         continueWatching: continueWatching.map(toPosterItem),
         recentlyAdded: recentlyAdded.map(toPosterItem),
+        movies: movies.map(toPosterItem),
+        series: series.map(toPosterItem),
     };
+}
+
+export interface GenreRow {
+    id: string;
+    title: string;
+    items: PosterItem[];
+}
+
+/** Como la web (`useGenreCarousels`): hasta 8 géneros, 20 títulos, mínimo 4. */
+const GENRE_ROWS = 8;
+const GENRE_ROW_ITEMS = 20;
+const GENRE_ROW_MIN_ITEMS = 4;
+
+/**
+ * Filas por género de Inicio (V12.6d): géneros elegidos con `selectGenres`
+ * de `core` (los preferidos primero, al azar). Un género que falla o tiene
+ * pocos títulos simplemente no aparece.
+ */
+export async function getGenreRows(session: StoredSession): Promise<GenreRow[]> {
+    const genres = selectGenres(await getGenres(session), GENRE_ROWS);
+
+    const rows = await Promise.all(
+        genres.map(async (genre): Promise<GenreRow | null> => {
+            try {
+                const page = await getMediaByGenre({ ...session, genreId: genre.id, limit: GENRE_ROW_ITEMS });
+
+                return page.items.length >= GENRE_ROW_MIN_ITEMS
+                    ? { id: genre.id, title: genre.name, items: page.items.map(toPosterItem) }
+                    : null;
+            } catch {
+                return null;
+            }
+        })
+    );
+
+    return rows.filter((row): row is GenreRow => row !== null);
 }
 
 /** 4 + 4 = hasta 8 destacados, como el carrusel de la web. */

@@ -2,6 +2,7 @@ import { FlatList, Platform, StyleSheet, Text, useWindowDimensions, View } from 
 
 import type { PosterItem } from '../jellyfin/library';
 import { FocusRow } from './FocusRow';
+import { LandscapeCard } from './LandscapeCard';
 import { PosterCard } from './PosterCard';
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
     resolvingKey?: string | null;
     /** Primera tarjeta con el foco inicial del mando (solo en la primera fila). */
     preferFirstFocus?: boolean;
+    /** Tarjetas horizontales 16:9 ("Continuar viendo" en el móvil, V12.6d). */
+    landscape?: boolean;
 }
 
 /** Ancho de tarjeta en filas: unas 3 por pantalla en el móvil vertical y unas 7 en la TV. */
@@ -20,9 +23,17 @@ export function useRowCardWidth(): number {
     return Platform.isTV ? Math.round(width / 7.5) : Math.round(Math.min(width, 600) / 3.4);
 }
 
+/** Tarjeta horizontal: algo más de una y media por pantalla en el móvil vertical. */
+export function useLandscapeCardWidth(): number {
+    const { width } = useWindowDimensions();
+
+    return Math.round(Math.min(width, 600) * 0.62);
+}
+
 /** Fila con título y pósters en horizontal (Inicio, búsqueda). */
-export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocus = false }: Props) {
-    const cardWidth = useRowCardWidth();
+export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocus = false, landscape = false }: Props) {
+    const posterWidth = useRowCardWidth();
+    const landscapeWidth = useLandscapeCardWidth();
 
     return (
         <View style={styles.row}>
@@ -34,15 +45,24 @@ export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocu
                     keyExtractor={(item) => item.key}
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.content}
-                    renderItem={({ item, index }) => (
-                        <PosterCard
-                            item={item}
-                            width={cardWidth}
-                            loading={resolvingKey === item.key}
-                            onPress={onPress}
-                            hasTVPreferredFocus={preferFirstFocus && index === 0}
-                        />
-                    )}
+                    renderItem={({ item, index }) =>
+                        landscape ? (
+                            <LandscapeCard
+                                item={item}
+                                width={landscapeWidth}
+                                loading={resolvingKey === item.key}
+                                onPress={onPress}
+                            />
+                        ) : (
+                            <PosterCard
+                                item={item}
+                                width={posterWidth}
+                                loading={resolvingKey === item.key}
+                                onPress={onPress}
+                                hasTVPreferredFocus={preferFirstFocus && index === 0}
+                            />
+                        )
+                    }
                 />
             </FocusRow>
         </View>

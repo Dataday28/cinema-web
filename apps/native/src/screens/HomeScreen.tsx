@@ -5,13 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FocusButton } from '../components/FocusButton';
 import { HeroBanner } from '../components/HeroBanner';
-import { HeroCarousel, useHeroVisibility } from '../components/HeroCarousel';
-import { PosterRow } from '../components/PosterRow';
+import { HeroCarousel, useHeroHeight, useHeroVisibility } from '../components/HeroCarousel';
+import { PosterRow, useLandscapeCardWidth, useRowCardWidth } from '../components/PosterRow';
 import { ProfileMenu } from '../components/ProfileMenu';
 import { ScreenStatus } from '../components/ScreenStatus';
+import { RowSkeleton, SkeletonBlock, SkeletonPulse } from '../components/Skeleton';
 import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
-import { getHomeRows, toPosterItem, type PosterItem } from '../jellyfin/library';
+import { getGenreRows, getHomeRows, toPosterItem, type GenreRow, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
 import { tvFont } from '../theme/tv';
@@ -30,6 +31,8 @@ interface HomeData {
     featured: MediaItem[];
     continueWatching: PosterItem[];
     recentlyAdded: PosterItem[];
+    movies: PosterItem[];
+    series: PosterItem[];
 }
 
 type LoadState =
@@ -42,6 +45,31 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     const { resolvingKey, notice, play } = usePlayItem(session);
     const insets = useSafeAreaInsets();
     const hero = useHeroVisibility();
+    const heroHeight = useHeroHeight();
+    const posterWidth = useRowCardWidth();
+    const landscapeWidth = useLandscapeCardWidth();
+    // Filas por género (móvil, V12.6d): llegan después del resto, sin bloquear
+    // Inicio; mientras tanto, esqueletos. `null` = cargando.
+    const [genreRows, setGenreRows] = useState<GenreRow[] | null>(Platform.isTV ? [] : null);
+
+    useEffect(() => {
+        if (Platform.isTV) return;
+
+        let cancelled = false;
+
+        getGenreRows(session)
+            .then((rows) => {
+                if (!cancelled) setGenreRows(rows);
+            })
+            .catch(() => {
+                // Son un extra: si fallan, Inicio sigue sin ellas.
+                if (!cancelled) setGenreRows([]);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [session]);
 
     const load = useCallback(async () => {
         try {
@@ -91,16 +119,28 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     };
 
     // "Continuar viendo" reproduce directamente (como la web, V3.3); el resto abre los detalles.
+    // Móvil (V12.6d): "Continuar viendo" en tarjetas horizontales y, como la
+    // web, filas de Películas, Series y géneros.
+    const details = (item: PosterItem) => openDetails(item.media.id);
     const rows =
         state.status === 'ready'
             ? [
-                  { key: 'continue', title: 'Continuar viendo', items: state.data.continueWatching, onPress: play },
                   {
-                      key: 'recent',
-                      title: 'Añadidas recientemente',
-                      items: state.data.recentlyAdded,
-                      onPress: (item: PosterItem) => openDetails(item.media.id),
+                      key: 'continue',
+                      title: 'Continuar viendo',
+                      items: state.data.continueWatching,
+                      onPress: play,
+                      landscape: !Platform.isTV,
                   },
+                  { key: 'recent', title: 'Añadidas recientemente', items: state.data.recentlyAdded, onPress: details },
+                  { key: 'movies', title: 'Películas', items: state.data.movies, onPress: details },
+                  { key: 'series', title: 'Series', items: state.data.series, onPress: details },
+                  ...(genreRows ?? []).map((row) => ({
+                      key: `genre-${row.id}`,
+                      title: row.title,
+                      items: row.items,
+                      onPress: details,
+                  })),
               ].filter((row) => row.items.length > 0)
             : [];
     const featured = state.status === 'ready' ? state.data.featured : [];
@@ -127,6 +167,24 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
             <ProfileMenu username={session.username} onChangeServer={onChangeServer} onLogout={onLogout} />
         </View>
     );
+
+    // Móvil: esqueleto con la forma de Inicio mientras carga (V12.6d).
+    if (!Platform.isTV && state.status === 'loading') {
+        return (
+            <ScrollView style={styles.container} contentContainerStyle={[styles.content, styles.contentWithHero]}>
+                <SkeletonPulse>
+                    <View style={{ height: heroHeight }}>
+                        <SkeletonBlock width="100%" height={heroHeight} radius={0} />
+                        <View style={[styles.skeletonHeader, { top: insets.top }]}>{header}</View>
+                    </View>
+                    <View style={styles.skeletonRows}>
+                        <RowSkeleton cardWidth={landscapeWidth} landscape />
+                        <RowSkeleton cardWidth={posterWidth} />
+                    </View>
+                </SkeletonPulse>
+            </ScrollView>
+        );
+    }
 
     return (
         <ScrollView
@@ -172,8 +230,18 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                     onPress={row.onPress}
                     resolvingKey={resolvingKey}
                     preferFirstFocus={!tvHero && rowIndex === 0}
+                    landscape={row.landscape}
                 />
             ))}
+
+            {state.status === 'ready' && genreRows === null && (
+                <SkeletonPulse>
+                    <View style={styles.skeletonRows}>
+                        <RowSkeleton cardWidth={posterWidth} />
+                        <RowSkeleton cardWidth={posterWidth} />
+                    </View>
+                </SkeletonPulse>
+            )}
         </ScrollView>
     );
 }
@@ -190,6 +258,14 @@ const styles = StyleSheet.create({
     // El hero del móvil empieza arriba del todo, por detrás de la barra de estado.
     contentWithHero: {
         paddingTop: 0,
+    },
+    skeletonHeader: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+    },
+    skeletonRows: {
+        gap: 24,
     },
     mobileHeader: {
         flexDirection: 'row',

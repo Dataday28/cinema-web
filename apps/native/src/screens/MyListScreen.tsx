@@ -1,9 +1,10 @@
 import { getFavorites } from '@jellyfin-cinema/core/jellyfin/library';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
-import { PosterGrid } from '../components/PosterGrid';
+import { PosterGrid, useGridLayout } from '../components/PosterGrid';
 import { ScreenStatus } from '../components/ScreenStatus';
+import { GridSkeleton } from '../components/Skeleton';
 import { classifyError } from '../jellyfin/client';
 import { toPosterItem, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
@@ -24,6 +25,7 @@ type LoadState =
 export function MyListScreen({ session, refreshKey }: Props) {
     const [state, setState] = useState<LoadState>({ status: 'loading' });
     const [attempt, setAttempt] = useState(0);
+    const grid = useGridLayout();
 
     useEffect(() => {
         let cancelled = false;
@@ -58,7 +60,12 @@ export function MyListScreen({ session, refreshKey }: Props) {
     let footer = null;
 
     if (state.status === 'loading') {
-        footer = <ScreenStatus status="loading" />;
+        // Móvil: esqueleto de la cuadrícula (V12.6d); la TV, como antes.
+        footer = Platform.isTV ? (
+            <ScreenStatus status="loading" />
+        ) : (
+            <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} />
+        );
     } else if (state.status === 'error') {
         footer = (
             <ScreenStatus

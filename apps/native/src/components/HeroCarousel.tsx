@@ -46,10 +46,17 @@ interface Props {
  * al siguiente, y al terminar se avanza. Se detiene al deslizar, al cambiar
  * de pantalla, al desplazarse hacia abajo o al salir de la app.
  */
+/** Alto del hero del móvil (también para su esqueleto de carga). */
+export function useHeroHeight(): number {
+    const { width, height } = useWindowDimensions();
+
+    return Math.round(Math.min(width * 1.15, height * 0.62));
+}
+
 export function HeroCarousel({ items, onOpen, header, session, visible = true }: Props) {
-    const { width, height: screenHeight } = useWindowDimensions();
+    const { width } = useWindowDimensions();
     const insets = useSafeAreaInsets();
-    const height = Math.round(Math.min(width * 1.15, screenHeight * 0.62));
+    const height = useHeroHeight();
     const listRef = useRef<FlatList<MediaItem>>(null);
     const [index, setIndex] = useState(0);
     const [dragging, setDragging] = useState(false);

@@ -28,15 +28,21 @@ interface Props {
 const PADDING = 24;
 const GAP = 14;
 
+/** Columnas y ancho de tarjeta de la cuadrícula (también para su esqueleto, V12.6d). */
+export function useGridLayout(): { columns: number; cardWidth: number } {
+    const { width } = useWindowDimensions();
+    const columns = Platform.isTV ? 6 : Math.max(3, Math.floor(width / 150));
+
+    return { columns, cardWidth: Math.floor((width - PADDING * 2 - GAP * (columns - 1)) / columns) };
+}
+
 /**
  * Cuadrícula de pósters (Películas, Series, Mi lista): 3 columnas en el móvil
  * vertical (como la web en móvil, V11.1), más en horizontal y 6 en la TV.
  * FlatList virtualiza: solo dibuja lo visible, aunque haya miles de títulos.
  */
 export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEndReached, onScroll }: Props) {
-    const { width } = useWindowDimensions();
-    const columns = Platform.isTV ? 6 : Math.max(3, Math.floor(width / 150));
-    const cardWidth = Math.floor((width - PADDING * 2 - GAP * (columns - 1)) / columns);
+    const { columns, cardWidth } = useGridLayout();
 
     return (
         <FlatList

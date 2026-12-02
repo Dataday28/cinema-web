@@ -498,13 +498,13 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - `hasTVPreferredFocus` solo en la TV en `FocusButton`/`PosterCard`: en el móvil enfocar el primer póster
       desplazaba la lista.
     - TV sin cambios de diseño (su hero se revisa en la V12.7); su destacado ahora también puede ser una serie.
-  - Ajustes pedidos al validar la b (hechos, pendientes de validar):
+  - ✅ Ajustes pedidos al validar la b (validados):
     - Sin el título de la sección en Películas y Series (en el móvil).
     - El carrusel vuelve al primero tras el último sin retroceder: copia del primero al final y salto sin
       animación al llegar a ella (también deslizando con el dedo).
     - Detalles (móvil): cabecera más alta con el logo del título (o su nombre) y degradados, como el hero; el
       título de texto de debajo se quita.
-  - **c (hecha, pendiente de validar).** Tráileres de YouTube en los hero y en detalles (móvil), como la web:
+  - ✅ **c validada.** Tráileres de YouTube en los hero y en detalles (móvil), como la web:
     - `getMediaTrailers` y `sortTrailers` pasan de la web a `core` (`jellyfin/trailers.ts`,
       `utils/trailerSelector.ts`); la web los reexporta sin cambios de comportamiento. El análisis de la URL de
       YouTube ya no usa `URL` (funciona igual en React Native) y tiene pruebas.
@@ -520,7 +520,19 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - Se detiene al deslizar, al bajar más de un tercio de pantalla (`useHeroVisibility`), al cambiar de pantalla
       (`useIsFocused`) o al salir de la app (`useAppActive`).
     - La TV no lo tiene aún (V12.7).
-  - **d.** Inicio: "Continuar viendo" horizontal, más filas (Películas, Series, géneros) y esqueletos de carga.
+  - **d (hecha, pendiente de validar).** Inicio con más contenido y esqueletos (móvil):
+    - "Continuar viendo" en tarjetas horizontales 16:9 (`LandscapeCard`): escena del episodio o miniatura de la
+      película (si falta, el fondo), icono de reproducir, barra de progreso y "Quedan X min". Sigue reproduciendo
+      directamente.
+    - Filas nuevas como Inicio de la web: Películas y Series (`getMovies`/`getSeries` de `core`) y hasta 8 por
+      género (`getGenreRows`: `selectGenres`, 20 títulos, mínimo 4). Los géneros llegan después sin bloquear
+      Inicio; si fallan, no aparecen.
+    - `selectGenres` pasa de la web a `core` (`utils/genreSelection.ts`, con sus pruebas); la web lo reexporta.
+    - Esqueletos (`Skeleton.tsx`) que laten con la forma del contenido: Inicio (hero y filas), filas de géneros
+      pendientes y cuadrícula de Películas, Series y Mi lista.
+    - Orden: Continuar viendo, Añadidas recientemente, Películas, Series, géneros (la web pone "Agregadas" antes
+      que "Continuar"; en la app se mantiene "Continuar" primero).
+    - La TV no cambia (V12.7).
   - **e.** Películas/Series: filtros compactos en un panel inferior.
   - **f.** Detalles: cabecera con degradado y logo, sinopsis plegada, episodios con progreso y siguiente marcado.
   - **g.** Buscar (lupa, borrar, géneros sugeridos) y Mi lista (contador, estado vacío).
