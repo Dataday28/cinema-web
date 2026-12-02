@@ -562,9 +562,16 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   - **Ajustes del reproductor** (a petición del usuario) ✅ validados: la flecha de salir es solo
     el icono (antes el título y la información también salían); nuevo botón "i" que abre/cierra un panel con el
     modo de reproducción y el motivo de la conversión (antes una línea bajo el título). Móvil y TV.
-  - **Pósters sin título** (a petición del usuario, hecho, pendiente de validar): en Inicio, Películas, Series y
+  - **Pósters sin título** (a petición del usuario) ✅ validado: en Inicio, Películas, Series y
     Mi lista ya no se muestra el título y el año bajo cada póster (solo el póster); en Inicio se mantienen en
     "Continuar viendo". Búsqueda los conserva. Los esqueletos de carga siguen la misma forma.
+  - **i — Servidor e Inicio de sesión** (hecha, pendiente de validar). `BrandHeader` (logo: triángulo rojo del icono).
+    - Servidor: "Volver" (y botón atrás) si ya había un servidor abierto (`cancelChangeServer`); tarjeta con icono,
+      dirección, punto de estado y versión en su línea; "Olvidar" es una papelera con confirmación
+      (`forgetServer`: si es el servidor abierto, se sale de él); encabezados como la web.
+    - Login: "Iniciar sesión / Accede a tu biblioteca"; tarjeta "Servidor · Cambiar"; aviso de sesión caducada en
+      caja ámbar; ojo para ver la contraseña; "Siguiente" pasa a la contraseña e "Ir" envía (`Field` acepta `ref`).
+    - Las dos con `KeyboardAvoidingView` (con edge-to-edge Android no encoge la ventana y el teclado tapaba el botón).
 
 ### V12.7 — Diseño de la TV ⏳
 - Igual que la V12.6 pero para la TV (10-foot, foco, menú lateral). Incluye **trickplay en la TV** (miniaturas al

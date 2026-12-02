@@ -16,6 +16,7 @@ import { initJellyfin, setActiveServer, setJellyfinErrorHandlers } from '../jell
 import { logout as endSession } from '../jellyfin/library';
 import {
     clearServerSession,
+    forgetSavedServer,
     getActiveServer,
     getDeviceId,
     getServerSession,
@@ -45,6 +46,10 @@ interface AppSessionValue {
     logout: () => void;
     expireSession: () => void;
     changeServer: () => void;
+    /** Salir de "Cambiar servidor" sin elegir otro (vuelve a Inicio o al login). */
+    cancelChangeServer: () => void;
+    /** Olvidar un servidor guardado y su sesión; si es el activo, se sale de él. */
+    forgetServer: (address: string) => void;
 }
 
 const AppSessionContext = createContext<AppSessionValue | null>(null);
@@ -129,6 +134,21 @@ export function AppSessionProvider({ connectionEnabled, children }: ProviderProp
 
     const changeServer = useCallback(() => setChoosingServer(true), []);
 
+    const cancelChangeServer = useCallback(() => setChoosingServer(false), []);
+
+    const forgetServer = useCallback(
+        (address: string) => {
+            forgetSavedServer(address);
+
+            if (server?.address === address) {
+                setServer(null);
+                setSession(null);
+                setLoginNotice(undefined);
+            }
+        },
+        [server]
+    );
+
     const connection = useConnection(ready && !!server && !choosingServer && connectionEnabled);
 
     // 401 y errores de red de cualquier petición (interceptor de `core`).
@@ -165,8 +185,10 @@ export function AppSessionProvider({ connectionEnabled, children }: ProviderProp
             logout,
             expireSession,
             changeServer,
+            cancelChangeServer,
+            forgetServer,
         }),
-        [ready, server, session, choosingServer, loginNotice, connection, selectServer, completeLogin, logout, expireSession, changeServer]
+        [ready, server, session, choosingServer, loginNotice, connection, selectServer, completeLogin, logout, expireSession, changeServer, cancelChangeServer, forgetServer]
     );
 
     return <AppSessionContext.Provider value={value}>{children}</AppSessionContext.Provider>;

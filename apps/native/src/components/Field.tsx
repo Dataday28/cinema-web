@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 
 /** Campo de texto con borde visible al enfocarlo (con el mando no hay otra pista de dónde está el foco). */
-export function Field(props: TextInputProps) {
+export function Field({ ref, ...props }: TextInputProps & { ref?: Ref<ComponentRef<typeof TextInput>> }) {
     const [focused, setFocused] = useState(false);
 
     return (
         <TextInput
+            ref={ref}
             placeholderTextColor="#71717a"
             {...props}
             onFocus={(event) => {
