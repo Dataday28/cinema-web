@@ -1,6 +1,7 @@
 import type { MediaItem } from '@jellyfin-cinema/core/types/media';
+import { useIsFocused } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
     FlatList,
     Image,
@@ -14,14 +15,23 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAppActive } from '../hooks/useAppActive';
+import type { StoredSession } from '../jellyfin/session';
+import { TrailerBackdrop, TrailerSoundButton } from './TrailerBackdrop';
+
 /** Cada cuánto pasa solo al siguiente destacado (como la web). */
 const INTERVAL_MS = 8000;
+/** Margen para que termine la animación antes de volver al primero. */
+const LOOP_JUMP_MS = 600;
 
 interface Props {
     items: MediaItem[];
     onOpen: (item: MediaItem) => void;
     /** Encima de la imagen, bajo la barra de estado (p. ej. cabecera de Inicio). */
     header?: ReactNode;
+    session: StoredSession;
+    /** `false` si el hero ya no se ve (la pantalla se desplazó): sin tráiler. */
+    visible?: boolean;
 }
 
 /**
@@ -30,8 +40,13 @@ interface Props {
  * sinopsis; tocarlo abre los detalles. Carrusel de destacados que pasa solo
  * cada 8 s y se cambia deslizando. La imagen sube por detrás de la barra de
  * estado y se funde con el negro de la pantalla.
+ *
+ * V12.6c: el destacado visible reproduce su tráiler, como la web (silenciado
+ * por defecto, con botón de sonido); mientras se prepara o se ve no se pasa
+ * al siguiente, y al terminar se avanza. Se detiene al deslizar, al cambiar
+ * de pantalla, al desplazarse hacia abajo o al salir de la app.
  */
-export function HeroCarousel({ items, onOpen, header }: Props) {
+export function HeroCarousel({ items, onOpen, header, session, visible = true }: Props) {
     const { width, height: screenHeight } = useWindowDimensions();
     const insets = useSafeAreaInsets();
     const height = Math.round(Math.min(width * 1.15, screenHeight * 0.62));
@@ -39,6 +54,17 @@ export function HeroCarousel({ items, onOpen, header }: Props) {
     const [index, setIndex] = useState(0);
     const [dragging, setDragging] = useState(false);
     const total = items.length;
+    const isFocused = useIsFocused();
+    const appActive = useAppActive();
+    const trailerEnabled = visible && isFocused && appActive && !dragging;
+    const [trailerActive, setTrailerActive] = useState(false);
+    const [trailerPlaying, setTrailerPlaying] = useState(false);
+    // Silenciado al empezar; la elección se conserva entre destacados.
+    const [muted, setMuted] = useState(true);
+    // Copia del primero al final: al pasar del último se llega a ella y se
+    // salta sin animación al primero real, así el carrusel siempre avanza y
+    // vuelve al inicio (también deslizando con el dedo).
+    const slides = total > 1 ? [...items, items[0]] : items;
 
     // Lista nueva → volver al primero (ajuste durante el render, como la web).
     const [currentItems, setCurrentItems] = useState(items);
@@ -48,19 +74,41 @@ export function HeroCarousel({ items, onOpen, header }: Props) {
         setIndex(0);
     }
 
-    // Pasa solo al siguiente; se detiene mientras se desliza con el dedo.
+    // En la copia del primero: saltar al primero real cuando acabe la animación.
     useEffect(() => {
-        if (dragging || total <= 1) return;
+        if (total <= 1 || index < total) return;
 
         const timer = setTimeout(() => {
-            const next = (index + 1) % total;
+            listRef.current?.scrollToOffset({ offset: 0, animated: false });
+            setIndex(0);
+        }, LOOP_JUMP_MS);
+
+        return () => clearTimeout(timer);
+    }, [index, total]);
+
+    const goNext = () => {
+        if (total <= 1 || index >= total) return;
+
+        const next = index + 1;
+
+        listRef.current?.scrollToOffset({ offset: next * width, animated: true });
+        setIndex(next);
+    };
+
+    // Pasa solo al siguiente; se detiene mientras se desliza con el dedo o
+    // mientras el tráiler se prepara o se ve.
+    useEffect(() => {
+        if (dragging || trailerActive || total <= 1 || index >= total) return;
+
+        const timer = setTimeout(() => {
+            const next = index + 1;
 
             listRef.current?.scrollToOffset({ offset: next * width, animated: true });
             setIndex(next);
         }, INTERVAL_MS);
 
         return () => clearTimeout(timer);
-    }, [index, dragging, total, width]);
+    }, [index, dragging, trailerActive, total, width]);
 
     const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
         setDragging(false);
@@ -73,16 +121,33 @@ export function HeroCarousel({ items, onOpen, header }: Props) {
         <View style={{ height }}>
             <FlatList
                 ref={listRef}
-                data={items}
+                data={slides}
                 horizontal
                 pagingEnabled
                 showsHorizontalScrollIndicator={false}
-                keyExtractor={(item) => item.id}
+                keyExtractor={(item, itemIndex) => (itemIndex === total ? `${item.id}-loop` : item.id)}
                 getItemLayout={(_, itemIndex) => ({ length: width, offset: width * itemIndex, index: itemIndex })}
                 onScrollBeginDrag={() => setDragging(true)}
                 onMomentumScrollEnd={handleScrollEnd}
-                renderItem={({ item }) => (
-                    <HeroSlide item={item} width={width} height={height} topInset={insets.top} onOpen={onOpen} />
+                extraData={`${index}-${trailerEnabled}-${muted}`}
+                renderItem={({ item, index: slideIndex }) => (
+                    <HeroSlide item={item} width={width} height={height} topInset={insets.top} onOpen={onOpen}>
+                        {/* Solo el destacado visible (nunca la copia del final). */}
+                        {slideIndex === index && slideIndex < total && (
+                            <TrailerBackdrop
+                                key={item.id}
+                                itemId={item.id}
+                                session={session}
+                                width={width}
+                                height={height}
+                                enabled={trailerEnabled}
+                                muted={muted}
+                                onActiveChange={setTrailerActive}
+                                onPlayingChange={setTrailerPlaying}
+                                onEnded={goNext}
+                            />
+                        )}
+                    </HeroSlide>
                 )}
             />
 
@@ -95,12 +160,33 @@ export function HeroCarousel({ items, onOpen, header }: Props) {
             {total > 1 && (
                 <View style={styles.dots} pointerEvents="none">
                     {items.map((item, dotIndex) => (
-                        <View key={item.id} style={[styles.dot, dotIndex === index && styles.dotActive]} />
+                        <View key={item.id} style={[styles.dot, dotIndex === index % total && styles.dotActive]} />
                     ))}
                 </View>
             )}
+
+            {trailerPlaying && (
+                <TrailerSoundButton muted={muted} onPress={() => setMuted((value) => !value)} style={styles.sound} />
+            )}
         </View>
     );
+}
+
+/**
+ * Para la pantalla que contiene el hero: `visible` pasa a `false` al
+ * desplazarse más de un tercio de pantalla hacia abajo (el tráiler se detiene,
+ * como en la web al dejar de verse el hero).
+ */
+export function useHeroVisibility() {
+    const { height } = useWindowDimensions();
+    const [visible, setVisible] = useState(true);
+
+    const onScroll = useCallback(
+        (event: NativeSyntheticEvent<NativeScrollEvent>) => setVisible(event.nativeEvent.contentOffset.y < height * 0.3),
+        [height]
+    );
+
+    return { visible, onScroll };
 }
 
 interface SlideProps {
@@ -109,9 +195,11 @@ interface SlideProps {
     height: number;
     topInset: number;
     onOpen: (item: MediaItem) => void;
+    /** Tráiler: entre la imagen y los degradados. */
+    children?: ReactNode;
 }
 
-function HeroSlide({ item, width, height, topInset, onOpen }: SlideProps) {
+function HeroSlide({ item, width, height, topInset, onOpen, children }: SlideProps) {
     const [logoFailed, setLogoFailed] = useState(false);
 
     return (
@@ -122,6 +210,8 @@ function HeroSlide({ item, width, height, topInset, onOpen }: SlideProps) {
             accessibilityLabel={`Ver detalles de ${item.title}`}
         >
             {item.backdrop && <Image source={{ uri: item.backdrop }} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+
+            {children}
 
             {/* Arriba, para que se lea la barra de estado; abajo, fundido con el fondo. */}
             <LinearGradient
@@ -184,6 +274,10 @@ const styles = StyleSheet.create({
         fontSize: 32,
         fontWeight: '800',
         textAlign: 'center',
+    },
+    sound: {
+        right: 16,
+        bottom: 8,
     },
     header: {
         position: 'absolute',

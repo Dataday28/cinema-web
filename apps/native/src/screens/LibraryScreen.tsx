@@ -10,11 +10,12 @@ import { LIBRARY_TEXTS, SORT_LABELS } from '@jellyfin-cinema/core/jellyfin/libra
 import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '../components/Chip';
 import { FocusButton } from '../components/FocusButton';
 import { FocusRow } from '../components/FocusRow';
-import { HeroCarousel } from '../components/HeroCarousel';
+import { HeroCarousel, useHeroVisibility } from '../components/HeroCarousel';
 import { PosterGrid } from '../components/PosterGrid';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { useLibraryPages } from '../hooks/useLibraryPages';
@@ -37,6 +38,8 @@ const PLAYED: LibraryPlayedFilter[] = ['all', 'unplayed', 'played'];
  */
 export function LibraryScreen({ kind, session }: Props) {
     const texts = LIBRARY_TEXTS[kind];
+    const insets = useSafeAreaInsets();
+    const hero = useHeroVisibility();
     // Orden por defecto como en la web: "Agregados recientemente".
     const [sort, setSort] = useState<LibrarySort>('added');
     const [played, setPlayed] = useState<LibraryPlayedFilter>('all');
@@ -81,20 +84,24 @@ export function LibraryScreen({ kind, session }: Props) {
     }, [session, kind]);
 
     const heroItems = featured?.kind === kind ? featured.items : [];
-    const title = <Text style={[styles.title, heroItems.length > 0 && styles.titleOnHero]}>{texts.title}</Text>;
 
+    // Móvil (V12.6b): sin título de sección arriba; el hero ocupa la parte
+    // superior. Mientras no hay hero, solo se deja el hueco de la barra de estado.
     const header = (
         <View style={styles.header}>
-            {heroItems.length > 0 ? (
+            {Platform.isTV ? (
+                <Text style={styles.title}>{texts.title}</Text>
+            ) : heroItems.length > 0 ? (
                 <View style={styles.hero}>
                     <HeroCarousel
                         items={heroItems}
                         onOpen={(item) => openDetails(item.id)}
-                        header={<View style={styles.heroHeader}>{title}</View>}
+                        session={session}
+                        visible={hero.visible}
                     />
                 </View>
             ) : (
-                title
+                <View style={{ height: insets.top }} />
             )}
 
             <FocusRow>
@@ -179,6 +186,7 @@ export function LibraryScreen({ kind, session }: Props) {
             header={header}
             footer={footer}
             onEndReached={pages.loadMore}
+            onScroll={heroItems.length > 0 ? hero.onScroll : undefined}
         />
     );
 }
@@ -194,19 +202,11 @@ const styles = StyleSheet.create({
         fontSize: 24,
         fontWeight: '700',
     },
-    titleOnHero: {
-        textShadowColor: 'rgba(0,0,0,0.6)',
-        textShadowRadius: 6,
-    },
     // El hero ocupa todo el ancho y sube hasta arriba (la cuadrícula tiene
     // 24 de margen alrededor y la cabecera 12 más arriba).
     hero: {
         marginHorizontal: -24,
         marginTop: -36,
-    },
-    heroHeader: {
-        paddingHorizontal: 24,
-        paddingVertical: 8,
     },
     // Las filas de chips llegan hasta los bordes de la pantalla (antes se cortaban
     // en el margen, V12.6a); el margen va dentro del contenido.

@@ -485,7 +485,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - Títulos de los pósters en 2 líneas con altura fija.
     - Icono propio (estilo del `icon.svg` de la web: fondo `#111318` y triángulo rojo), también adaptativo y
       monocromo. Se instaló `expo-linear-gradient` (~58.0.4) para las partes siguientes.
-  - **b (hecha, pendiente de validar).** Hero nuevo en el móvil (`HeroCarousel`), como la web en táctil:
+  - ✅ **b validada.** Hero nuevo en el móvil (`HeroCarousel`), como la web en táctil:
     - Logo del título (o su nombre si no tiene) sobre el fondo, sin botones ni sinopsis; tocar abre los detalles.
     - Carrusel de hasta 8 destacados que pasa solo cada 8 s y se desliza con el dedo, con puntos de posición.
     - La imagen sube por detrás de la barra de estado, con degradados arriba (barra de estado) y abajo (fundido
@@ -494,11 +494,32 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
       hero con el nombre de la app y botón de perfil (`ProfileMenu`, panel inferior con "Cambiar servidor" y
       "Cerrar sesión").
     - Películas y Series: hero con destacados de la biblioteca (`getFeaturedLibraryItems`), independientes de los
-      filtros, y el título de la sección encima.
+      filtros. Tras validar, a petición del usuario: sin el título "Películas"/"Series" arriba.
     - `hasTVPreferredFocus` solo en la TV en `FocusButton`/`PosterCard`: en el móvil enfocar el primer póster
       desplazaba la lista.
     - TV sin cambios de diseño (su hero se revisa en la V12.7); su destacado ahora también puede ser una serie.
-  - **c.** Tráiler en los hero y en detalles.
+  - Ajustes pedidos al validar la b (hechos, pendientes de validar):
+    - Sin el título de la sección en Películas y Series (en el móvil).
+    - El carrusel vuelve al primero tras el último sin retroceder: copia del primero al final y salto sin
+      animación al llegar a ella (también deslizando con el dedo).
+    - Detalles (móvil): cabecera más alta con el logo del título (o su nombre) y degradados, como el hero; el
+      título de texto de debajo se quita.
+  - **c (hecha, pendiente de validar).** Tráileres de YouTube en los hero y en detalles (móvil), como la web:
+    - `getMediaTrailers` y `sortTrailers` pasan de la web a `core` (`jellyfin/trailers.ts`,
+      `utils/trailerSelector.ts`); la web los reexporta sin cambios de comportamiento. El análisis de la URL de
+      YouTube ya no usa `URL` (funciona igual en React Native) y tiene pruebas.
+    - `YouTubeTrailer`: `react-native-webview` (14.0.1) con la IFrame API de YouTube, sin controles; avisa de
+      reproduciendo/terminado/error/cargando. Origen `https://com.jellyfincinema.app` (YouTube exige que el
+      reproductor se identifique) y sin navegar fuera de su página.
+    - `TrailerBackdrop`: mismas fases que la web (espera 1,5 s, busca, elige el mejor en español, fundido de
+      entrada y salida, si falla prueba el siguiente). El vídeo cubre el hero recortando 60 dp arriba y abajo,
+      donde YouTube pinta el título y "Más vídeos"; mientras carga se ve la imagen en vez de su rueda.
+    - Carrusel: solo el destacado visible; silenciado al empezar con botón de sonido (la elección se conserva);
+      no avanza mientras se prepara o se ve el tráiler y al terminar pasa al siguiente.
+    - Detalles: con sonido (se abrió con un toque, como la web) y botón para silenciar.
+    - Se detiene al deslizar, al bajar más de un tercio de pantalla (`useHeroVisibility`), al cambiar de pantalla
+      (`useIsFocused`) o al salir de la app (`useAppActive`).
+    - La TV no lo tiene aún (V12.7).
   - **d.** Inicio: "Continuar viendo" horizontal, más filas (Películas, Series, géneros) y esqueletos de carga.
   - **e.** Películas/Series: filtros compactos en un panel inferior.
   - **f.** Detalles: cabecera con degradado y logo, sinopsis plegada, episodios con progreso y siguiente marcado.

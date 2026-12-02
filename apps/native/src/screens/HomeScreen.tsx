@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FocusButton } from '../components/FocusButton';
 import { HeroBanner } from '../components/HeroBanner';
-import { HeroCarousel } from '../components/HeroCarousel';
+import { HeroCarousel, useHeroVisibility } from '../components/HeroCarousel';
 import { PosterRow } from '../components/PosterRow';
 import { ProfileMenu } from '../components/ProfileMenu';
 import { ScreenStatus } from '../components/ScreenStatus';
@@ -41,6 +41,7 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     const [state, setState] = useState<LoadState>({ status: 'loading' });
     const { resolvingKey, notice, play } = usePlayItem(session);
     const insets = useSafeAreaInsets();
+    const hero = useHeroVisibility();
 
     const load = useCallback(async () => {
         try {
@@ -131,9 +132,17 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
         <ScrollView
             style={styles.container}
             contentContainerStyle={[styles.content, mobileHero && styles.contentWithHero]}
+            onScroll={mobileHero ? hero.onScroll : undefined}
+            scrollEventThrottle={100}
         >
             {mobileHero ? (
-                <HeroCarousel items={featured} onOpen={(item) => openDetails(item.id)} header={header} />
+                <HeroCarousel
+                    items={featured}
+                    onOpen={(item) => openDetails(item.id)}
+                    header={header}
+                    session={session}
+                    visible={hero.visible}
+                />
             ) : (
                 <View style={!Platform.isTV && { paddingTop: insets.top }}>{header}</View>
             )}

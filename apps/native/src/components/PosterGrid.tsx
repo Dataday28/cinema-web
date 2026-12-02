@@ -1,5 +1,12 @@
 import type { ReactElement } from 'react';
-import { FlatList, Platform, StyleSheet, useWindowDimensions } from 'react-native';
+import {
+    FlatList,
+    Platform,
+    StyleSheet,
+    useWindowDimensions,
+    type NativeScrollEvent,
+    type NativeSyntheticEvent,
+} from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
 import { PosterCard } from './PosterCard';
@@ -14,6 +21,8 @@ interface Props {
     footer?: ReactElement | null;
     /** Cerca del final: cargar la página siguiente (carga infinita). */
     onEndReached?: () => void;
+    /** Desplazamiento (p. ej. para detener el tráiler del hero, V12.6c). */
+    onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }
 
 const PADDING = 24;
@@ -24,7 +33,7 @@ const GAP = 14;
  * vertical (como la web en móvil, V11.1), más en horizontal y 6 en la TV.
  * FlatList virtualiza: solo dibuja lo visible, aunque haya miles de títulos.
  */
-export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEndReached }: Props) {
+export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEndReached, onScroll }: Props) {
     const { width } = useWindowDimensions();
     const columns = Platform.isTV ? 6 : Math.max(3, Math.floor(width / 150));
     const cardWidth = Math.floor((width - PADDING * 2 - GAP * (columns - 1)) / columns);
@@ -40,6 +49,8 @@ export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEnd
             ListFooterComponent={footer ?? undefined}
             onEndReached={onEndReached}
             onEndReachedThreshold={0.6}
+            onScroll={onScroll}
+            scrollEventThrottle={onScroll ? 100 : undefined}
             contentContainerStyle={styles.content}
             columnWrapperStyle={styles.columns}
             renderItem={({ item, index }) => (

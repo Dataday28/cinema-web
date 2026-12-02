@@ -4,7 +4,8 @@ import { getPlayLabel, resolvePlayTarget, type PlayTarget } from '@jellyfin-cine
 import { getEpisodes, getSeasons } from '@jellyfin-cinema/core/jellyfin/series';
 import { setFavorite } from '@jellyfin-cinema/core/jellyfin/userData';
 import type { Episode, MediaDetailsData, Season } from '@jellyfin-cinema/core/types/media';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
@@ -17,6 +18,8 @@ import {
     Text,
     useWindowDimensions,
     View,
+    type NativeScrollEvent,
+    type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,6 +28,8 @@ import { EpisodeRow } from '../components/EpisodeRow';
 import { FocusButton } from '../components/FocusButton';
 import { FocusRow } from '../components/FocusRow';
 import { ScreenStatus } from '../components/ScreenStatus';
+import { TrailerBackdrop, TrailerSoundButton } from '../components/TrailerBackdrop';
+import { useAppActive } from '../hooks/useAppActive';
 import { classifyError } from '../jellyfin/client';
 import type { StoredSession } from '../jellyfin/session';
 import { openPlayer } from '../navigation';
@@ -69,6 +74,15 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
     const [favorite, setFavoriteState] = useState<boolean | undefined>();
     const [favoriteBusy, setFavoriteBusy] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
+    const [logoFailed, setLogoFailed] = useState(false);
+    // Tráiler en la cabecera del móvil (V12.6c), como la web: con sonido
+    // (se abrió con un toque) y se detiene al bajar, cambiar de pantalla o
+    // salir de la app.
+    const isFocused = useIsFocused();
+    const appActive = useAppActive();
+    const [headerVisible, setHeaderVisible] = useState(true);
+    const [trailerMuted, setTrailerMuted] = useState(false);
+    const [trailerPlaying, setTrailerPlaying] = useState(false);
 
     // Detalles, qué reproducir y temporadas.
     useEffect(() => {
@@ -194,26 +208,81 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
             .finally(() => setFavoriteBusy(false));
     };
 
-    const backdropHeight = Math.min(width * 0.5625, Platform.isTV ? 520 : 320);
+    // Móvil (V12.6b): cabecera más alta con el logo del título encima, como el
+    // hero; la TV mantiene la suya hasta su revisión (V12.7).
+    const backdropHeight = Platform.isTV ? Math.min(width * 0.5625, 520) : Math.round(width * 0.8);
+    const heroTitle = !Platform.isTV;
 
     return (
         <View style={styles.container}>
             <Animated.ScrollView
                 style={styles.container}
                 contentContainerStyle={styles.content}
-                onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+                onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+                    useNativeDriver: true,
+                    listener: (event: NativeSyntheticEvent<NativeScrollEvent>) =>
+                        setHeaderVisible(event.nativeEvent.contentOffset.y < backdropHeight * 0.6),
+                })}
                 scrollEventThrottle={16}
             >
                 <View style={[styles.backdrop, { height: backdropHeight }]}>
                     {details.backdrop && (
                         <Image source={{ uri: details.backdrop }} style={StyleSheet.absoluteFill} resizeMode="cover" />
                     )}
-                    <View style={styles.shade} />
+                    {heroTitle ? (
+                        <>
+                            <TrailerBackdrop
+                                key={details.id}
+                                itemId={details.id}
+                                session={session}
+                                width={width}
+                                height={backdropHeight}
+                                enabled={isFocused && appActive && headerVisible}
+                                muted={trailerMuted}
+                                onPlayingChange={setTrailerPlaying}
+                            />
+                            <LinearGradient
+                                colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']}
+                                style={[styles.topShade, { height: insets.top + 90 }]}
+                                pointerEvents="none"
+                            />
+                            <LinearGradient
+                                colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.6)', '#000']}
+                                locations={[0, 0.55, 1]}
+                                style={styles.bottomShade}
+                                pointerEvents="none"
+                            />
+                            <View style={styles.heroTitle} pointerEvents="none">
+                                {details.logo && !logoFailed ? (
+                                    <Image
+                                        source={{ uri: details.logo }}
+                                        style={[styles.logo, { width: width * 0.7 }]}
+                                        resizeMode="contain"
+                                        onError={() => setLogoFailed(true)}
+                                        accessibilityLabel={details.title}
+                                    />
+                                ) : (
+                                    <Text style={styles.heroTitleText} numberOfLines={2}>
+                                        {details.title}
+                                    </Text>
+                                )}
+                            </View>
+                        </>
+                    ) : (
+                        <View style={styles.shade} />
+                    )}
                     <BackButton />
+                    {heroTitle && trailerPlaying && (
+                        <TrailerSoundButton
+                            muted={trailerMuted}
+                            onPress={() => setTrailerMuted((value) => !value)}
+                            style={styles.sound}
+                        />
+                    )}
                 </View>
 
                 <View style={styles.body}>
-                    <Text style={styles.title}>{details.title}</Text>
+                    {!heroTitle && <Text style={styles.title}>{details.title}</Text>}
                     {meta.length > 0 && <Text style={styles.meta}>{meta.join(' · ')}</Text>}
                     {details.genres && details.genres.length > 0 && (
                         <Text style={styles.genres}>{details.genres.join(', ')}</Text>
@@ -358,6 +427,39 @@ const styles = StyleSheet.create({
     shade: {
         ...StyleSheet.absoluteFill,
         backgroundColor: 'rgba(0,0,0,0.35)',
+    },
+    topShade: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+    },
+    bottomShade: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: '55%',
+    },
+    heroTitle: {
+        position: 'absolute',
+        left: 24,
+        right: 24,
+        bottom: 8,
+        alignItems: 'center',
+    },
+    logo: {
+        height: 96,
+    },
+    sound: {
+        right: 16,
+        bottom: 12,
+    },
+    heroTitleText: {
+        color: '#fff',
+        fontSize: 30,
+        fontWeight: '800',
+        textAlign: 'center',
     },
     back: {
         position: 'absolute',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TrailerInfo } from '../services/jellyfin/traileres';
+import type { TrailerInfo } from '../jellyfin/trailers';
 import { sortTrailers } from './trailerSelector';
 
 function trailer(id: string, name: string): TrailerInfo {
