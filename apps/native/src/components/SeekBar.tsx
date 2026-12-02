@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { tvFont } from '../theme/tv';
+import { TrickplayPreview, type SeekPreview } from './TrickplayPreview';
 
 interface Props {
     position: number;
@@ -24,6 +25,8 @@ interface Props {
     onPress?: () => void;
     onFocusChange?: (focused: boolean) => void;
     hasTVPreferredFocus?: boolean;
+    /** Miniaturas de la escena al arrastrar en el móvil (V12.6h). */
+    preview?: SeekPreview;
 }
 
 /**
@@ -39,6 +42,7 @@ export function SeekBar({
     onPress,
     onFocusChange,
     hasTVPreferredFocus,
+    preview,
 }: Props) {
     const [scrub, setScrub] = useState<number | null>(null);
     const [focused, setFocused] = useState(false);
@@ -95,8 +99,18 @@ export function SeekBar({
         </View>
     );
 
+    // Móvil: miniatura sobre el dedo mientras se arrastra, sin salirse de la barra.
+    const barWidth = widthRef.current;
+    const previewWidth = Math.min(PREVIEW_WIDTH, barWidth);
+    const previewLeft = Math.min(Math.max(fraction * barWidth - previewWidth / 2, 0), barWidth - previewWidth);
+
     return (
         <View style={styles.container}>
+            {!Platform.isTV && preview && scrub !== null && barWidth > 1 && (
+                <View style={[styles.preview, { left: previewLeft }]} pointerEvents="none">
+                    <TrickplayPreview preview={preview} seconds={scrub} width={previewWidth} />
+                </View>
+            )}
             {Platform.isTV ? (
                 <Pressable
                     ref={pressableRef}
@@ -131,11 +145,18 @@ export function SeekBar({
 }
 
 const THUMB = 16;
+/** Ancho de la miniatura en el móvil. */
+const PREVIEW_WIDTH = 200;
 const TOUCH_HEIGHT = 32;
 
 const styles = StyleSheet.create({
     container: {
         gap: 4,
+    },
+    preview: {
+        position: 'absolute',
+        bottom: '100%',
+        marginBottom: 8,
     },
     touchArea: {
         height: TOUCH_HEIGHT,

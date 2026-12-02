@@ -4,7 +4,8 @@ import {
     toPlaybackCapabilities,
 } from '@jellyfin-cinema/core/jellyfin/exoPlayerProfile';
 import { mapAudioTracks, mapSubtitleTracks } from '@jellyfin-cinema/core/jellyfin/tracks';
-import type { AudioTrack, SubtitleTrack } from '@jellyfin-cinema/core/types/playback';
+import { pickTrickplayInfo } from '@jellyfin-cinema/core/jellyfin/trickplay';
+import type { AudioTrack, SubtitleTrack, TrickplayInfo } from '@jellyfin-cinema/core/types/playback';
 import { secondsToTicks, ticksToSeconds } from '@jellyfin-cinema/core/utils/time';
 import { PlayMethod, type DeviceProfile } from '@jellyfin/sdk/lib/generated-client/models';
 import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
@@ -39,6 +40,8 @@ export interface NativePlayback {
     selectedSubtitleIndex?: number;
     /** Serie del episodio (preferencias de pistas por serie). */
     seriesId?: string;
+    /** Miniaturas para la barra de progreso (V12.6h); si el servidor no las generó, nada. */
+    trickplay?: TrickplayInfo;
 }
 
 export interface PlaybackOptions {
@@ -140,6 +143,7 @@ export async function getPlayback(
                       ? source.DefaultSubtitleStreamIndex
                       : undefined)),
         seriesId: item.Type === 'Episode' ? (item.SeriesId ?? undefined) : undefined,
+        trickplay: pickTrickplayInfo(item.Trickplay, source.Id),
     };
 
     if (source.SupportsDirectPlay && !forceTranscode) {

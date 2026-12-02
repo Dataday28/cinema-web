@@ -5,69 +5,12 @@ import {
 import {
     createJellyfinApi
 } from './client';
-import type { TrickplayInfo } from '@jellyfin-cinema/core/types/playback';
 
-export interface TrickplayPosition {
-    thumbnailIndex: number;
-    tileIndex: number;
-
-    row: number;
-    column: number;
-}
-
-export function getTrickplayPosition(
-    timeSeconds: number,
-    trickplay: TrickplayInfo
-): TrickplayPosition {
-    const timeMs =
-        timeSeconds * 1000;
-
-    const rawThumbnailIndex =
-        Math.floor(
-            timeMs /
-            trickplay.interval
-        );
-
-    const thumbnailIndex =
-        Math.min(
-            Math.max(
-                rawThumbnailIndex,
-                0
-            ),
-            trickplay.thumbnailCount - 1
-        );
-
-    const imagesPerTile =
-        trickplay.tileWidth *
-        trickplay.tileHeight;
-
-    const tileIndex =
-        Math.floor(
-            thumbnailIndex /
-            imagesPerTile
-        );
-
-    const indexInTile =
-        thumbnailIndex %
-        imagesPerTile;
-
-    const column =
-        indexInTile %
-        trickplay.tileWidth;
-
-    const row =
-        Math.floor(
-            indexInTile /
-            trickplay.tileWidth
-        );
-
-    return {
-        thumbnailIndex,
-        tileIndex,
-        row,
-        column,
-    };
-}
+// Posición de la miniatura: lógica compartida en `core` (V12.6h).
+export {
+    getTrickplayPosition,
+    type TrickplayPosition,
+} from '@jellyfin-cinema/core/jellyfin/trickplay';
 
 export async function getTrickplayTile(
     itemId: string,

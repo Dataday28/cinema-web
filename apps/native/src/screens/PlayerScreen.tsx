@@ -4,6 +4,7 @@ import { pickAudioTrack, pickSubtitleTrack } from '@jellyfin-cinema/core/jellyfi
 import { getMediaSegments } from '@jellyfin-cinema/core/jellyfin/segments';
 import { getNextEpisode } from '@jellyfin-cinema/core/jellyfin/series';
 import { findPlayerTrackPosition } from '@jellyfin-cinema/core/jellyfin/tracks';
+import { getTrickplayTileUrl } from '@jellyfin-cinema/core/jellyfin/trickplay';
 import type { Episode } from '@jellyfin-cinema/core/types/media';
 import type { AudioTrack, MediaSegment, SubtitleTrack } from '@jellyfin-cinema/core/types/playback';
 import {
@@ -34,6 +35,7 @@ import {
 import { NextEpisodeCard } from '../components/NextEpisodeCard';
 import { PlayerControls, type ControlsFocus } from '../components/PlayerControls';
 import { TrackMenu } from '../components/TrackMenu';
+import type { SeekPreview } from '../components/TrickplayPreview';
 import { useLandscapeLock } from '../hooks/useLandscapeLock';
 import { classifyError } from '../jellyfin/client';
 import { getPlayback, reportProgress, reportStart, reportStopped, type NativePlayback } from '../jellyfin/playback';
@@ -766,6 +768,24 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
               .join(' · ')
         : undefined;
 
+    // Miniaturas de la barra (V12.6h): el token va en la cabecera, no en la URL.
+    const trickplay = playback?.trickplay;
+    const seekPreview: SeekPreview | undefined =
+        playback && trickplay
+            ? {
+                  info: trickplay,
+                  tileUrl: (tileIndex) =>
+                      getTrickplayTileUrl(
+                          session.serverUrl,
+                          playback.itemId,
+                          playback.mediaSourceId,
+                          trickplay.width,
+                          tileIndex
+                      ),
+                  headers: playback.headers,
+              }
+            : undefined;
+
     return (
         <View style={styles.container}>
             <StatusBar hidden />
@@ -838,6 +858,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                     onSeekBarFocusChange={(focused) => {
                         seekBarFocusedRef.current = focused;
                     }}
+                    seekPreview={seekPreview}
                 />
             )}
 

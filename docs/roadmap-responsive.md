@@ -548,12 +548,20 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - (La cabecera con degradado y logo ya se hizo en los ajustes de la b.)
   - **Pantalla de arranque negra** ✅ validada: `expo-splash-screen`
     (dependencia nueva aprobada) con fondo `#000000` y el triángulo del icono (`android-icon-foreground.png`).
-  - **g (hecha, pendiente de validar).** Buscar y Mi lista (móvil; la TV no cambia):
+  - **g ✅ validada.** Buscar y Mi lista (móvil; la TV no cambia):
     - Buscar: caja redondeada con lupa y "x" para borrar (`SearchBar.tsx`), sin título. Sin escribir, fichas de
       colores "Explorar por género" (`getGenres`); al tocar una, sus títulos en cuadrícula (`getMediaByGenre`,
       60) con "<" o "Atrás" para volver. Esqueletos mientras busca y estado "Sin resultados" con icono.
     - Mi lista: contador de títulos y estado vacío con icono, texto y botón "Explorar películas".
-  - **h.** Trickplay en el reproductor.
+  - **h ✅ validada.** Trickplay en el reproductor del móvil:
+    - Lógica en `core/jellyfin/trickplay.ts` (con pruebas): `getTrickplayPosition` (antes en la web, que ahora lo
+      reexporta), `pickTrickplayInfo` (fuente y 320 px, como la web) y `getTrickplayTileUrl` (sin token).
+    - `getPlayback` añade `trickplay` (de `item.Trickplay`). Al arrastrar la barra, `TrickplayPreview` muestra la
+      casilla del tile sobre el dedo con el tiempo; la imagen se pide con el token en la cabecera.
+    - Sin miniaturas en el servidor, la barra funciona como antes. La TV, en la V12.7.
+  - **Ajustes del reproductor** (a petición del usuario, hechos, pendientes de validar): la flecha de salir es solo
+    el icono (antes el título y la información también salían); nuevo botón "i" que abre/cierra un panel con el
+    modo de reproducción y el motivo de la conversión (antes una línea bajo el título). Móvil y TV.
 
 ### V12.7 — Diseño de la TV ⏳
 - Igual que la V12.6 pero para la TV (10-foot, foco, menú lateral). Incluye **trickplay en la TV** (miniaturas al

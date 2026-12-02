@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { PlayerHeader } from './PlayerHeader';
 import { SeekBar } from './SeekBar';
+import type { SeekPreview } from './TrickplayPreview';
 import { SHOW_FOCUS } from '../theme/tv';
 
 /** Qué control recibe el foco al aparecer en la TV. */
@@ -24,6 +25,8 @@ interface Props {
     onSeek: (seconds: number) => void;
     onInteraction: () => void;
     onSeekBarFocusChange: (focused: boolean) => void;
+    /** Miniaturas de la barra (si el servidor las tiene). */
+    seekPreview?: SeekPreview;
 }
 
 /**
@@ -47,6 +50,7 @@ export function PlayerControls({
     onSeek,
     onInteraction,
     onSeekBarFocusChange,
+    seekPreview,
 }: Props) {
     return (
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -82,6 +86,7 @@ export function PlayerControls({
                     onPress={onTogglePlay}
                     onFocusChange={onSeekBarFocusChange}
                     hasTVPreferredFocus={Platform.isTV && focusTarget === 'seek'}
+                    preview={seekPreview}
                 />
             </View>
         </View>
