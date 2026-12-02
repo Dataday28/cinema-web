@@ -119,7 +119,7 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     };
 
     // "Continuar viendo" reproduce directamente (como la web, V3.3); el resto abre los detalles.
-    // Móvil (V12.6d): "Continuar viendo" en tarjetas horizontales y, como la
+    // "Continuar viendo" en tarjetas horizontales (móvil V12.6d, TV V12.7a). Móvil: como la
     // web, filas de Películas, Series y géneros.
     const details = (item: PosterItem) => openDetails(item.media.id);
     const rows =
@@ -130,7 +130,7 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                       title: 'Continuar viendo',
                       items: state.data.continueWatching,
                       onPress: play,
-                      landscape: !Platform.isTV,
+                      landscape: true,
                   },
                   { key: 'recent', title: 'Añadidas recientemente', items: state.data.recentlyAdded, onPress: details },
                   { key: 'movies', title: 'Películas', items: state.data.movies, onPress: details },

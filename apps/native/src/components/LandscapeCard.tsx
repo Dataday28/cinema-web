@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
-import { tvFont } from '../theme/tv';
+import { SHOW_FOCUS, tvFont } from '../theme/tv';
 
 interface Props {
     item: PosterItem;
@@ -11,6 +11,7 @@ interface Props {
     onPress: (item: PosterItem) => void;
     /** Se está preparando la reproducción (p. ej. buscando el episodio de una serie). */
     loading?: boolean;
+    hasTVPreferredFocus?: boolean;
 }
 
 /**
@@ -39,11 +40,13 @@ function remainingLabel(item: PosterItem): string | undefined {
 }
 
 /**
- * Tarjeta horizontal 16:9 de "Continuar viendo" en el móvil (V12.6d): imagen
- * de la escena, icono de reproducir, barra de progreso, título y cuánto queda.
- * Tocarla reproduce directamente, como en la web.
+ * Tarjeta horizontal 16:9 de "Continuar viendo" (móvil V12.6d, TV V12.7a):
+ * imagen de la escena, icono de reproducir, barra de progreso, título y cuánto
+ * queda. Tocarla reproduce directamente, como en la web. En la TV, el foco la
+ * agranda con borde blanco, como los pósters.
  */
-export function LandscapeCard({ item, width, onPress, loading = false }: Props) {
+export function LandscapeCard({ item, width, onPress, loading = false, hasTVPreferredFocus }: Props) {
+    const [focused, setFocused] = useState(false);
     const sources = landscapeSources(item);
     const [sourceIndex, setSourceIndex] = useState(0);
     const source = sources[sourceIndex];
@@ -53,11 +56,19 @@ export function LandscapeCard({ item, width, onPress, loading = false }: Props) 
     return (
         <Pressable
             onPress={() => onPress(item)}
-            style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus}
+            style={({ pressed }) => [
+                styles.card,
+                { width },
+                pressed && !SHOW_FOCUS && styles.pressed,
+                SHOW_FOCUS && focused && styles.cardFocused,
+            ]}
             accessibilityRole="button"
             accessibilityLabel={`Reproducir ${item.title}${detail ? `, ${detail}` : ''}`}
         >
-            <View style={styles.image}>
+            <View style={[styles.image, SHOW_FOCUS && focused && styles.imageFocused]}>
                 {source ? (
                     <Image
                         key={source}
@@ -106,13 +117,22 @@ const styles = StyleSheet.create({
     pressed: {
         opacity: 0.7,
     },
+    cardFocused: {
+        transform: [{ scale: 1.06 }],
+    },
     image: {
         aspectRatio: 16 / 9,
         backgroundColor: '#27272a',
         borderRadius: 10,
+        // Borde de foco solo en la TV.
+        borderWidth: SHOW_FOCUS ? 3 : 0,
+        borderColor: 'transparent',
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',
+    },
+    imageFocused: {
+        borderColor: '#fff',
     },
     placeholder: {
         color: '#a1a1aa',

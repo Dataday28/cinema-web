@@ -3,7 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, TVFocusGuideView } from 'react-native';
 
-import { tvFont } from '../theme/tv';
+import { TV_MENU_WIDTH, tvFont } from '../theme/tv';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -72,7 +72,7 @@ export function TvSideMenu({ state, descriptors, emitter, navigateToTab, icons }
 const styles = StyleSheet.create({
     menu: {
         // Margen extra a la izquierda por si la tele recorta los bordes (V12.5c).
-        width: 140,
+        width: TV_MENU_WIDTH,
         paddingVertical: 32,
         paddingLeft: 24,
         paddingRight: 12,

@@ -469,7 +469,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     (`TV_SAFE_RIGHT`, pestañas y detalles); el menú lateral tiene más margen a la izquierda.
   - El resto del diseño (tamaños de tarjetas, jerarquía, icono propio de la app) se revisa en la V12.6/V12.7.
 
-### V12.6 — Diseño del móvil 🟡 en curso
+### V12.6 — Diseño del móvil ✅ validada
 - Revisión del diseño añadida a petición del usuario y dividida en dos fases (móvil y TV) para centrarse en cada
   aparato. Detalle en `docs/plan-react-native.md`.
 - El usuario aceptó todas las propuestas y añadió: hero en Películas y Series; tráiler en los hero (también en
@@ -565,7 +565,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   - **Pósters sin título** (a petición del usuario) ✅ validado: en Inicio, Películas, Series y
     Mi lista ya no se muestra el título y el año bajo cada póster (solo el póster); en Inicio se mantienen en
     "Continuar viendo". Búsqueda los conserva. Los esqueletos de carga siguen la misma forma.
-  - **i — Servidor e Inicio de sesión** (hecha, pendiente de validar). `BrandHeader` (logo: triángulo rojo del icono).
+  - **i ✅ validada — Servidor e Inicio de sesión.** `BrandHeader` (logo: triángulo rojo del icono).
     - Servidor: "Volver" (y botón atrás) si ya había un servidor abierto (`cancelChangeServer`); tarjeta con icono,
       dirección, punto de estado y versión en su línea; "Olvidar" es una papelera con confirmación
       (`forgetServer`: si es el servidor abierto, se sale de él); encabezados como la web.
@@ -573,9 +573,41 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
       caja ámbar; ojo para ver la contraseña; "Siguiente" pasa a la contraseña e "Ir" envía (`Field` acepta `ref`).
     - Las dos con `KeyboardAvoidingView` (con edge-to-edge Android no encoge la ventana y el teclado tapaba el botón).
 
-### V12.7 — Diseño de la TV ⏳
-- Igual que la V12.6 pero para la TV (10-foot, foco, menú lateral). Incluye **trickplay en la TV** (miniaturas al
-  saltar con el mando).
+### V12.7 — Diseño de la TV 🟡 en curso
+- Revisión en el emulador de TV (Inicio, Películas, Series, detalles). Problemas: detalles sin contenido visible
+  (el fondo ocupa la primera pantalla); sexta columna de la cuadrícula cortada (el ancho no resta el menú lateral);
+  pósters muy grandes (unos 5 por fila); cabecera de Inicio con "Cambiar servidor"/"Cerrar sesión"; hero fijo
+  sin logo ni tráiler; tres filas de filtros en Películas/Series; sin miniaturas al saltar con el mando.
+- El usuario aceptó todas las propuestas y añadió: menú superior transparente como la web (solo texto; Buscar solo
+  con icono) que cambia de pantalla al moverse por él; zona superior reservada en Inicio/Películas/Series con el
+  tráiler o la imagen del título enfocado; detalles a pantalla completa (tráiler o imagen) con la información a la
+  izquierda; teclado propio en la pantalla de búsqueda.
+- Partes (cada una con pruebas y validación del usuario; el móvil no cambia):
+  - **a — Tamaños y tarjetas** (hecha, pendiente de validar).
+    - `useContentWidth` (`theme/tv.ts`): ancho de la pantalla menos el menú lateral y el margen derecho; filas y
+      cuadrícula lo usan (antes la sexta columna salía cortada).
+    - Filas: 7 pósters y medio por pantalla; cuadrícula de 7 columnas completas.
+    - "Continuar viendo" en tarjetas horizontales 16:9 también en la TV (3 y media por pantalla); `LandscapeCard`
+      con foco (borde blanco y escala, como los pósters) y foco inicial.
+  - **b — Menú superior.** Sustituye al menú lateral: transparente, sin bordes ni iconos (solo "Inicio",
+    "Películas", "Series", "Mi lista"), Buscar solo con la lupa y Perfil a la derecha (nombre, "Cambiar
+    servidor", "Cerrar sesión"; la cabecera de Inicio pierde sus dos botones). Al mover el foco por el menú se
+    cambia de pantalla sin pulsar Aceptar (como Netflix o Prime Video); el menú se oculta al bajar al contenido y
+    vuelve al subir. Atrás sigue igual ("¿Salir de la app?" en Inicio).
+  - **c — Vista previa superior** (Inicio, Películas, Series). El contenido no llega arriba: la mitad superior
+    muestra la imagen de fondo del título enfocado con su logo (o título), datos y sinopsis corta, con
+    degradados; las filas/cuadrícula se desplazan debajo. Sustituye al hero de la TV. Películas/Series: filtros
+    en tres botones compactos ("Recientes ▾", "Estado ▾", "Género ▾") con una lista lateral para elegir.
+  - **d — Tráiler en la vista previa.** Tras unos segundos con el foco quieto en un título, su tráiler de YouTube
+    (silenciado) sustituye a la imagen; se detiene al mover el foco, al cambiar de pantalla o al salir de la app.
+  - **e — Detalles a pantalla completa.** Tráiler (si lo hay; sigue reproduciéndose, con botón de silencio) o
+    imagen a toda la pantalla; a la izquierda logo/título, datos, géneros, botones y sinopsis, visibles sin
+    bajar. Foco inicial en "Reproducir"; al bajar, temporadas y episodios, y después el reparto.
+  - **f — Búsqueda con teclado propio.** Teclado en la pantalla (letras, ñ, números, espacio, borrar) que se
+    maneja con el mando sin abrir el del sistema; los resultados aparecen igual que ahora. Géneros para explorar
+    como en el móvil. Revisión ligera de Mi lista (estado vacío), Servidor e Inicio de sesión (foco y tamaños).
+  - **g — Miniaturas al saltar con el mando (trickplay).** Al pulsar o mantener izquierda/derecha en la barra se
+    ve la miniatura con el tiempo encima de la barra (mismas imágenes que el móvil, V12.6h).
 
 ### V12.8 — Distribución ⏳
 

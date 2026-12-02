@@ -228,6 +228,9 @@ primero el móvil y después la TV, para centrarse en cada aparato. En cada una:
   (`TrickplayPreview`, imágenes de trickplay de Jellyfin), en los controles propios de la V12.5. En el móvil al
   arrastrar (V12.6) y en la TV al saltar con el mando (V12.7).
 - V12.6 incluye además el **icono propio de la app** (ahora el genérico de Expo; sirve también para la TV).
+- V12.7 (TV), elegido por el usuario: menú superior transparente que cambia de pantalla al enfocarlo, vista
+  previa superior (imagen o tráiler del título enfocado) en Inicio/Películas/Series, detalles a pantalla
+  completa, teclado propio en la búsqueda y trickplay con el mando. Partes en `docs/roadmap-responsive.md`.
 
 ### V12.8 — Distribución y cierre (1.0 de la app)
 

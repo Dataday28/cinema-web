@@ -3,12 +3,12 @@ import {
     FlatList,
     Platform,
     StyleSheet,
-    useWindowDimensions,
     type NativeScrollEvent,
     type NativeSyntheticEvent,
 } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
+import { useContentWidth } from '../theme/tv';
 import { PosterCard } from './PosterCard';
 
 interface Props {
@@ -30,10 +30,13 @@ interface Props {
 const PADDING = 24;
 const GAP = 14;
 
-/** Columnas y ancho de tarjeta de la cuadrícula (también para su esqueleto, V12.6d). */
+/**
+ * Columnas y ancho de tarjeta de la cuadrícula (también para su esqueleto,
+ * V12.6d). En la TV, 7 columnas en el ancho del contenido (V12.7a).
+ */
 export function useGridLayout(): { columns: number; cardWidth: number } {
-    const { width } = useWindowDimensions();
-    const columns = Platform.isTV ? 6 : Math.max(3, Math.floor(width / 150));
+    const width = useContentWidth();
+    const columns = Platform.isTV ? 7 : Math.max(3, Math.floor(width / 150));
 
     return { columns, cardWidth: Math.floor((width - PADDING * 2 - GAP * (columns - 1)) / columns) };
 }
