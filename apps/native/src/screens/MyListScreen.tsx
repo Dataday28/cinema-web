@@ -1,6 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { getFavorites } from '@jellyfin-cinema/core/jellyfin/library';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
+
+import { FocusButton } from '../components/FocusButton';
 
 import { PosterGrid, useGridLayout } from '../components/PosterGrid';
 import { ScreenStatus } from '../components/ScreenStatus';
@@ -9,6 +13,7 @@ import { classifyError } from '../jellyfin/client';
 import { toPosterItem, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
+import { tvFont } from '../theme/tv';
 
 interface Props {
     session: StoredSession;
@@ -21,7 +26,11 @@ type LoadState =
     | { status: 'error'; message: string }
     | { status: 'ready'; items: PosterItem[] };
 
-/** Mi lista = favoritos de Jellyfin (V12.3b), como en la web (V5.3). */
+/**
+ * Mi lista = favoritos de Jellyfin (V12.3b), como en la web (V5.3).
+ * Móvil (V12.6g): contador de títulos y estado vacío con icono y un botón
+ * para ir a Películas.
+ */
 export function MyListScreen({ session, refreshKey }: Props) {
     const [state, setState] = useState<LoadState>({ status: 'loading' });
     const [attempt, setAttempt] = useState(0);
@@ -54,6 +63,11 @@ export function MyListScreen({ session, refreshKey }: Props) {
     const header = (
         <View style={styles.header}>
             <Text style={styles.title}>Mi lista</Text>
+            {!Platform.isTV && state.status === 'ready' && state.items.length > 0 && (
+                <Text style={styles.count}>
+                    {state.items.length} {state.items.length === 1 ? 'título' : 'títulos'}
+                </Text>
+            )}
         </View>
     );
 
@@ -76,6 +90,17 @@ export function MyListScreen({ session, refreshKey }: Props) {
                     setAttempt((value) => value + 1);
                 }}
             />
+        );
+    } else if (state.items.length === 0 && !Platform.isTV) {
+        footer = (
+            <View style={styles.empty}>
+                <Ionicons name="bookmark-outline" size={48} color="#52525b" />
+                <Text style={styles.emptyTitle}>Tu lista está vacía</Text>
+                <Text style={styles.emptyText}>
+                    Toca "Mi lista" en cualquier película o serie para guardarla aquí y verla más tarde.
+                </Text>
+                <FocusButton label="Explorar películas" variant="primary" onPress={() => router.navigate('/movies')} />
+            </View>
         );
     } else if (state.items.length === 0) {
         footer = (
@@ -107,5 +132,26 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 24,
         fontWeight: '700',
+    },
+    count: {
+        color: '#a1a1aa',
+        fontSize: tvFont(13),
+    },
+    empty: {
+        alignItems: 'center',
+        gap: 12,
+        marginTop: 64,
+        paddingHorizontal: 16,
+    },
+    emptyTitle: {
+        color: '#fff',
+        fontSize: 18,
+        fontWeight: '700',
+    },
+    emptyText: {
+        color: '#a1a1aa',
+        fontSize: 15,
+        textAlign: 'center',
+        marginBottom: 8,
     },
 });

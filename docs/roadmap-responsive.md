@@ -540,15 +540,19 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - `BottomSheet.tsx` (panel inferior reutilizable, sube desde abajo, 75 % de alto como máximo) y
       `FilterSelect.tsx`. El menú de perfil (V12.6b) pasa a usar el mismo panel.
     - La TV mantiene las filas de chips (V12.7).
-  - **f (hecha, pendiente de validar).** Detalles (móvil; la TV no cambia):
+  - **f ✅ validada.** Detalles (móvil; la TV no cambia):
     - Sinopsis plegada a 3 líneas con "Más"/"Menos" (`ExpandableText.tsx`); el botón solo aparece si no cabe.
     - Episodio que toca ver con etiqueta "Continuar" (empezado) o "Siguiente" e icono de reproducir en la
       miniatura; los empezados muestran "Quedan X min" en rojo. Sinopsis del episodio a 2 líneas.
     - Miniaturas de episodios alineadas con el margen del texto; "Reproducir" ocupa el ancho junto a "Mi lista".
     - (La cabecera con degradado y logo ya se hizo en los ajustes de la b.)
-  - **Pantalla de arranque negra** (a petición del usuario, hecha, pendiente de validar): `expo-splash-screen`
+  - **Pantalla de arranque negra** ✅ validada: `expo-splash-screen`
     (dependencia nueva aprobada) con fondo `#000000` y el triángulo del icono (`android-icon-foreground.png`).
-  - **g.** Buscar (lupa, borrar, géneros sugeridos) y Mi lista (contador, estado vacío).
+  - **g (hecha, pendiente de validar).** Buscar y Mi lista (móvil; la TV no cambia):
+    - Buscar: caja redondeada con lupa y "x" para borrar (`SearchBar.tsx`), sin título. Sin escribir, fichas de
+      colores "Explorar por género" (`getGenres`); al tocar una, sus títulos en cuadrícula (`getMediaByGenre`,
+      60) con "<" o "Atrás" para volver. Esqueletos mientras busca y estado "Sin resultados" con icono.
+    - Mi lista: contador de títulos y estado vacío con icono, texto y botón "Explorar películas".
   - **h.** Trickplay en el reproductor.
 
 ### V12.7 — Diseño de la TV ⏳
