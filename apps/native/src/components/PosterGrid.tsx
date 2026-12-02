@@ -23,6 +23,8 @@ interface Props {
     onEndReached?: () => void;
     /** Desplazamiento (p. ej. para detener el tráiler del hero, V12.6c). */
     onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+    /** Título y año bajo cada póster (por defecto sí). */
+    showTitles?: boolean;
 }
 
 const PADDING = 24;
@@ -41,7 +43,7 @@ export function useGridLayout(): { columns: number; cardWidth: number } {
  * vertical (como la web en móvil, V11.1), más en horizontal y 6 en la TV.
  * FlatList virtualiza: solo dibuja lo visible, aunque haya miles de títulos.
  */
-export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEndReached, onScroll }: Props) {
+export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEndReached, onScroll, showTitles = true }: Props) {
     const { columns, cardWidth } = useGridLayout();
 
     return (
@@ -66,6 +68,7 @@ export function PosterGrid({ items, onPress, resolvingKey, header, footer, onEnd
                     loading={resolvingKey === item.key}
                     onPress={onPress}
                     hasTVPreferredFocus={index === 0}
+                    showTitle={showTitles}
                 />
             )}
         />

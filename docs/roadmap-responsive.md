@@ -559,9 +559,12 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - `getPlayback` añade `trickplay` (de `item.Trickplay`). Al arrastrar la barra, `TrickplayPreview` muestra la
       casilla del tile sobre el dedo con el tiempo; la imagen se pide con el token en la cabecera.
     - Sin miniaturas en el servidor, la barra funciona como antes. La TV, en la V12.7.
-  - **Ajustes del reproductor** (a petición del usuario, hechos, pendientes de validar): la flecha de salir es solo
+  - **Ajustes del reproductor** (a petición del usuario) ✅ validados: la flecha de salir es solo
     el icono (antes el título y la información también salían); nuevo botón "i" que abre/cierra un panel con el
     modo de reproducción y el motivo de la conversión (antes una línea bajo el título). Móvil y TV.
+  - **Pósters sin título** (a petición del usuario, hecho, pendiente de validar): en Inicio, Películas, Series y
+    Mi lista ya no se muestra el título y el año bajo cada póster (solo el póster); en Inicio se mantienen en
+    "Continuar viendo". Búsqueda los conserva. Los esqueletos de carga siguen la misma forma.
 
 ### V12.7 — Diseño de la TV ⏳
 - Igual que la V12.6 pero para la TV (10-foot, foco, menú lateral). Incluye **trickplay en la TV** (miniaturas al

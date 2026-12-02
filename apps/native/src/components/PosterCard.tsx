@@ -11,10 +11,12 @@ interface Props {
     hasTVPreferredFocus?: boolean;
     /** Se está preparando la reproducción (p. ej. buscando el episodio de una serie). */
     loading?: boolean;
+    /** Título y año bajo el póster. Inicio solo los muestra en "Continuar viendo". */
+    showTitle?: boolean;
 }
 
 /** Tarjeta 2:3 con póster, título y barra de progreso. Enfocable con el mando. */
-export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading = false }: Props) {
+export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading = false, showTitle = true }: Props) {
     const [focused, setFocused] = useState(false);
     const [imageFailed, setImageFailed] = useState(false);
 
@@ -57,10 +59,12 @@ export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading 
             </View>
 
             {/* Dos líneas con altura fija: casi todos los títulos se cortaban en una (V12.6a). */}
-            <Text style={styles.title} numberOfLines={2}>
-                {item.title}
-            </Text>
-            {item.subtitle && (
+            {showTitle && (
+                <Text style={styles.title} numberOfLines={2}>
+                    {item.title}
+                </Text>
+            )}
+            {showTitle && item.subtitle && (
                 <Text style={styles.subtitle} numberOfLines={1}>
                     {item.subtitle}
                 </Text>

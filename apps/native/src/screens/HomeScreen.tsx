@@ -179,7 +179,7 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                     </View>
                     <View style={styles.skeletonRows}>
                         <RowSkeleton cardWidth={landscapeWidth} landscape />
-                        <RowSkeleton cardWidth={posterWidth} />
+                        <RowSkeleton cardWidth={posterWidth} titles={false} />
                     </View>
                 </SkeletonPulse>
             </ScrollView>
@@ -231,14 +231,16 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                     resolvingKey={resolvingKey}
                     preferFirstFocus={!tvHero && rowIndex === 0}
                     landscape={row.landscape}
+                    // Título y año solo en "Continuar viendo".
+                    showTitles={row.key === 'continue'}
                 />
             ))}
 
             {state.status === 'ready' && genreRows === null && (
                 <SkeletonPulse>
                     <View style={styles.skeletonRows}>
-                        <RowSkeleton cardWidth={posterWidth} />
-                        <RowSkeleton cardWidth={posterWidth} />
+                        <RowSkeleton cardWidth={posterWidth} titles={false} />
+                        <RowSkeleton cardWidth={posterWidth} titles={false} />
                     </View>
                 </SkeletonPulse>
             )}

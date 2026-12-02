@@ -14,6 +14,8 @@ interface Props {
     preferFirstFocus?: boolean;
     /** Tarjetas horizontales 16:9 ("Continuar viendo" en el móvil, V12.6d). */
     landscape?: boolean;
+    /** Título y año bajo cada póster (por defecto sí). */
+    showTitles?: boolean;
 }
 
 /** Ancho de tarjeta en filas: unas 3 por pantalla en el móvil vertical y unas 7 en la TV. */
@@ -31,7 +33,7 @@ export function useLandscapeCardWidth(): number {
 }
 
 /** Fila con título y pósters en horizontal (Inicio, búsqueda). */
-export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocus = false, landscape = false }: Props) {
+export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocus = false, landscape = false, showTitles = true }: Props) {
     const posterWidth = useRowCardWidth();
     const landscapeWidth = useLandscapeCardWidth();
 
@@ -60,6 +62,7 @@ export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocu
                                 loading={resolvingKey === item.key}
                                 onPress={onPress}
                                 hasTVPreferredFocus={preferFirstFocus && index === 0}
+                                showTitle={showTitles}
                             />
                         )
                     }

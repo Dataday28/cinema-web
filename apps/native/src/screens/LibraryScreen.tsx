@@ -236,7 +236,7 @@ export function LibraryScreen({ kind, session }: Props) {
         footer = Platform.isTV ? (
             <ScreenStatus status="loading" />
         ) : (
-            <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} />
+            <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} titles={false} />
         );
     } else if (pages.status === 'error') {
         footer = <ScreenStatus status="error" message={pages.errorText} onRetry={pages.retry} />;
@@ -259,6 +259,7 @@ export function LibraryScreen({ kind, session }: Props) {
             onPress={(item) => openDetails(item.media.id)}
             header={header}
             footer={footer}
+            showTitles={false}
             onEndReached={pages.loadMore}
             onScroll={heroItems.length > 0 ? hero.onScroll : undefined}
         />

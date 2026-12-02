@@ -53,7 +53,15 @@ export function SkeletonBlock({
 }
 
 /** Fila con título y tarjetas (pósters 2:3 u horizontales 16:9). */
-export function RowSkeleton({ cardWidth, landscape = false }: { cardWidth: number; landscape?: boolean }) {
+export function RowSkeleton({
+    cardWidth,
+    landscape = false,
+    titles = true,
+}: {
+    cardWidth: number;
+    landscape?: boolean;
+    titles?: boolean;
+}) {
     return (
         <View style={styles.row}>
             <SkeletonBlock width={160} height={18} radius={4} style={styles.inset} />
@@ -61,7 +69,7 @@ export function RowSkeleton({ cardWidth, landscape = false }: { cardWidth: numbe
                 {Array.from({ length: landscape ? 2 : 4 }, (_, index) => (
                     <View key={index} style={{ width: cardWidth, gap: 6 }}>
                         <SkeletonBlock width={cardWidth} aspectRatio={landscape ? 16 / 9 : 2 / 3} radius={10} />
-                        <SkeletonBlock width="80%" height={12} radius={4} />
+                        {titles && <SkeletonBlock width="80%" height={12} radius={4} />}
                     </View>
                 ))}
             </View>
@@ -70,7 +78,17 @@ export function RowSkeleton({ cardWidth, landscape = false }: { cardWidth: numbe
 }
 
 /** Cuadrícula de pósters (Películas, Series, Mi lista). */
-export function GridSkeleton({ columns, cardWidth, rows = 3 }: { columns: number; cardWidth: number; rows?: number }) {
+export function GridSkeleton({
+    columns,
+    cardWidth,
+    rows = 3,
+    titles = true,
+}: {
+    columns: number;
+    cardWidth: number;
+    rows?: number;
+    titles?: boolean;
+}) {
     return (
         <SkeletonPulse>
             <View style={styles.grid}>
@@ -79,7 +97,7 @@ export function GridSkeleton({ columns, cardWidth, rows = 3 }: { columns: number
                         {Array.from({ length: columns }, (_, column) => (
                             <View key={column} style={{ width: cardWidth, gap: 6 }}>
                                 <SkeletonBlock width={cardWidth} aspectRatio={2 / 3} radius={10} />
-                                <SkeletonBlock width="80%" height={12} radius={4} />
+                                {titles && <SkeletonBlock width="80%" height={12} radius={4} />}
                             </View>
                         ))}
                     </View>

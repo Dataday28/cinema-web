@@ -78,7 +78,7 @@ export function MyListScreen({ session, refreshKey }: Props) {
         footer = Platform.isTV ? (
             <ScreenStatus status="loading" />
         ) : (
-            <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} />
+            <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} titles={false} />
         );
     } else if (state.status === 'error') {
         footer = (
@@ -118,6 +118,7 @@ export function MyListScreen({ session, refreshKey }: Props) {
             onPress={(item) => openDetails(item.media.id)}
             header={header}
             footer={footer}
+            showTitles={false}
         />
     );
 }
