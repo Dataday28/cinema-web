@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '../components/Chip';
 import { EpisodeRow } from '../components/EpisodeRow';
+import { ExpandableText } from '../components/ExpandableText';
 import { FocusButton } from '../components/FocusButton';
 import { FocusRow } from '../components/FocusRow';
 import { ScreenStatus } from '../components/ScreenStatus';
@@ -288,13 +289,13 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
                         <Text style={styles.genres}>{details.genres.join(', ')}</Text>
                     )}
 
-                    <View style={styles.actions}>
+                    <View style={[styles.actions, heroTitle && styles.actionsPhone]}>
                         <FocusButton
                             label={getPlayLabel(target)}
                             variant="primary"
                             onPress={handlePlay}
                             hasTVPreferredFocus
-                            style={styles.play}
+                            style={heroTitle ? styles.playPhone : styles.play}
                         >
                             <View style={styles.buttonContent}>
                                 <Ionicons name="play" size={18} color="#000" />
@@ -315,7 +316,13 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
 
                     {notice && <Text style={styles.notice}>{notice}</Text>}
 
-                    {details.description && <Text style={styles.description}>{details.description}</Text>}
+                    {/* Móvil (V12.6f): sinopsis plegada a 3 líneas con "Más". */}
+                    {details.description &&
+                        (heroTitle ? (
+                            <ExpandableText text={details.description} style={styles.description} />
+                        ) : (
+                            <Text style={styles.description}>{details.description}</Text>
+                        ))}
 
                     {details.directors && details.directors.length > 0 && (
                         <Text style={styles.people}>
@@ -357,14 +364,18 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
                             ) : seasonEpisodes.length === 0 ? (
                                 <Text style={styles.people}>No hay episodios en esta temporada.</Text>
                             ) : (
-                                seasonEpisodes.map((episode) => (
-                                    <EpisodeRow
-                                        key={episode.id}
-                                        episode={episode}
-                                        highlighted={episode.id === target?.itemId}
-                                        onPress={(pressed) => openPlayer(pressed.id)}
-                                    />
-                                ))
+                                // Móvil (V12.6f): las miniaturas alineadas con el texto
+                                // (la fila tiene 8 de relleno para el resaltado).
+                                <View style={heroTitle && styles.episodeListPhone}>
+                                    {seasonEpisodes.map((episode) => (
+                                        <EpisodeRow
+                                            key={episode.id}
+                                            episode={episode}
+                                            highlighted={episode.id === target?.itemId}
+                                            onPress={(pressed) => openPlayer(pressed.id)}
+                                        />
+                                    ))}
+                                </View>
                             )}
                         </View>
                     )}
@@ -506,6 +517,13 @@ const styles = StyleSheet.create({
     play: {
         minWidth: 160,
     },
+    // Móvil: "Reproducir" ocupa el ancho que deja "Mi lista".
+    actionsPhone: {
+        flexWrap: 'nowrap',
+    },
+    playPhone: {
+        flex: 1,
+    },
     buttonContent: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -555,6 +573,10 @@ const styles = StyleSheet.create({
         gap: 8,
         paddingLeft: 24,
         paddingRight: 24 + TV_SAFE_RIGHT,
+    },
+    episodeListPhone: {
+        marginHorizontal: -8,
+        gap: 4,
     },
     loadingEpisodes: {
         marginTop: 16,

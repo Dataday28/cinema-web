@@ -533,14 +533,21 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - Orden: Continuar viendo, Añadidas recientemente, Películas, Series, géneros (la web pone "Agregadas" antes
       que "Continuar"; en la app se mantiene "Continuar" primero).
     - La TV no cambia (V12.7).
-  - **e (hecha, pendiente de validar).** Películas/Series: filtros compactos en un panel inferior.
+  - **e ✅ validada.** Películas/Series: filtros compactos en un panel inferior.
     - Móvil: una fila con tres botones (orden con icono, "Estado", "Género") que abren un panel inferior con las
       opciones y una marca en la elegida. El botón se resalta en blanco si el filtro no es el de por defecto;
       aparece "Limpiar" para quitar estado y género. Textos cortos en el botón ("Recientes", "A-Z"…).
     - `BottomSheet.tsx` (panel inferior reutilizable, sube desde abajo, 75 % de alto como máximo) y
       `FilterSelect.tsx`. El menú de perfil (V12.6b) pasa a usar el mismo panel.
     - La TV mantiene las filas de chips (V12.7).
-  - **f.** Detalles: cabecera con degradado y logo, sinopsis plegada, episodios con progreso y siguiente marcado.
+  - **f (hecha, pendiente de validar).** Detalles (móvil; la TV no cambia):
+    - Sinopsis plegada a 3 líneas con "Más"/"Menos" (`ExpandableText.tsx`); el botón solo aparece si no cabe.
+    - Episodio que toca ver con etiqueta "Continuar" (empezado) o "Siguiente" e icono de reproducir en la
+      miniatura; los empezados muestran "Quedan X min" en rojo. Sinopsis del episodio a 2 líneas.
+    - Miniaturas de episodios alineadas con el margen del texto; "Reproducir" ocupa el ancho junto a "Mi lista".
+    - (La cabecera con degradado y logo ya se hizo en los ajustes de la b.)
+  - **Pantalla de arranque negra** (a petición del usuario, hecha, pendiente de validar): `expo-splash-screen`
+    (dependencia nueva aprobada) con fondo `#000000` y el triángulo del icono (`android-icon-foreground.png`).
   - **g.** Buscar (lupa, borrar, géneros sugeridos) y Mi lista (contador, estado vacío).
   - **h.** Trickplay en el reproductor.
 

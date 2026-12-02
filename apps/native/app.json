@@ -40,7 +40,16 @@
       "expo-secure-store",
       "expo-video",
       "expo-router",
-      "./plugins/withLongPathCmake"
+      "./plugins/withLongPathCmake",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 240,
+          "resizeMode": "contain"
+        }
+      ]
     ]
   }
 }
