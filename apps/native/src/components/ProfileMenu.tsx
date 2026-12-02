@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text } from 'react-native';
+
+import { BottomSheet } from './BottomSheet';
 
 interface Props {
     username: string;
@@ -16,7 +17,6 @@ interface Props {
  */
 export function ProfileMenu({ username, onChangeServer, onLogout }: Props) {
     const [open, setOpen] = useState(false);
-    const insets = useSafeAreaInsets();
 
     const choose = (action: () => void) => {
         setOpen(false);
@@ -35,17 +35,10 @@ export function ProfileMenu({ username, onChangeServer, onLogout }: Props) {
                 <Text style={styles.avatarText}>{username.slice(0, 1).toUpperCase()}</Text>
             </Pressable>
 
-            <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-                <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Cerrar menú">
-                    <Pressable style={[styles.sheet, { paddingBottom: 16 + insets.bottom }]} onPress={() => {}}>
-                        <View style={styles.handle} />
-                        <Text style={styles.user}>{username}</Text>
-
-                        <MenuOption icon="server-outline" label="Cambiar servidor" onPress={() => choose(onChangeServer)} />
-                        <MenuOption icon="log-out-outline" label="Cerrar sesión" onPress={() => choose(onLogout)} />
-                    </Pressable>
-                </Pressable>
-            </Modal>
+            <BottomSheet visible={open} onClose={() => setOpen(false)} title={username}>
+                <MenuOption icon="server-outline" label="Cambiar servidor" onPress={() => choose(onChangeServer)} />
+                <MenuOption icon="log-out-outline" label="Cerrar sesión" onPress={() => choose(onLogout)} />
+            </BottomSheet>
         </>
     );
 }
@@ -87,33 +80,6 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 16,
         fontWeight: '700',
-    },
-    backdrop: {
-        flex: 1,
-        justifyContent: 'flex-end',
-        backgroundColor: 'rgba(0,0,0,0.6)',
-    },
-    sheet: {
-        paddingTop: 10,
-        paddingHorizontal: 16,
-        borderTopLeftRadius: 16,
-        borderTopRightRadius: 16,
-        backgroundColor: '#18181b',
-    },
-    handle: {
-        alignSelf: 'center',
-        width: 40,
-        height: 4,
-        borderRadius: 2,
-        marginBottom: 12,
-        backgroundColor: '#52525b',
-    },
-    user: {
-        color: '#a1a1aa',
-        fontSize: 14,
-        fontWeight: '600',
-        paddingHorizontal: 8,
-        marginBottom: 4,
     },
     option: {
         flexDirection: 'row',

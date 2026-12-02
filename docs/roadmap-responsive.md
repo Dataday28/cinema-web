@@ -520,7 +520,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - Se detiene al deslizar, al bajar más de un tercio de pantalla (`useHeroVisibility`), al cambiar de pantalla
       (`useIsFocused`) o al salir de la app (`useAppActive`).
     - La TV no lo tiene aún (V12.7).
-  - **d (hecha, pendiente de validar).** Inicio con más contenido y esqueletos (móvil):
+  - **d ✅ validada.** Inicio con más contenido y esqueletos (móvil):
     - "Continuar viendo" en tarjetas horizontales 16:9 (`LandscapeCard`): escena del episodio o miniatura de la
       película (si falta, el fondo), icono de reproducir, barra de progreso y "Quedan X min". Sigue reproduciendo
       directamente.
@@ -533,7 +533,13 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - Orden: Continuar viendo, Añadidas recientemente, Películas, Series, géneros (la web pone "Agregadas" antes
       que "Continuar"; en la app se mantiene "Continuar" primero).
     - La TV no cambia (V12.7).
-  - **e.** Películas/Series: filtros compactos en un panel inferior.
+  - **e (hecha, pendiente de validar).** Películas/Series: filtros compactos en un panel inferior.
+    - Móvil: una fila con tres botones (orden con icono, "Estado", "Género") que abren un panel inferior con las
+      opciones y una marca en la elegida. El botón se resalta en blanco si el filtro no es el de por defecto;
+      aparece "Limpiar" para quitar estado y género. Textos cortos en el botón ("Recientes", "A-Z"…).
+    - `BottomSheet.tsx` (panel inferior reutilizable, sube desde abajo, 75 % de alto como máximo) y
+      `FilterSelect.tsx`. El menú de perfil (V12.6b) pasa a usar el mismo panel.
+    - La TV mantiene las filas de chips (V12.7).
   - **f.** Detalles: cabecera con degradado y logo, sinopsis plegada, episodios con progreso y siguiente marcado.
   - **g.** Buscar (lupa, borrar, géneros sugeridos) y Mi lista (contador, estado vacío).
   - **h.** Trickplay en el reproductor.
