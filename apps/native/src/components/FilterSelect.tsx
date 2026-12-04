@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { SHOW_FOCUS, tvFont } from '../theme/tv';
 import { BottomSheet } from './BottomSheet';
 
 export interface FilterOption<T extends string> {
@@ -23,12 +24,15 @@ interface Props<T extends string> {
     placeholder?: string;
     /** Icono delante del texto (p. ej. el de ordenar). */
     icon?: keyof typeof Ionicons.glyphMap;
+    /** El botón recibió el foco (TV). */
+    onFocus?: () => void;
 }
 
 /**
- * Filtro compacto del móvil (V12.6e): un botón con la opción elegida y una
- * flecha que abre un panel inferior con todas las opciones. Sustituye a las
- * filas de chips, que ocupaban media pantalla en Películas/Series.
+ * Filtro compacto (móvil V12.6e, TV V12.7c): un botón con la opción elegida y
+ * una flecha que abre un panel con todas las opciones (en el móvil, abajo; en
+ * la TV, una lista lateral a la derecha). Sustituye a las filas de chips, que
+ * ocupaban media pantalla en Películas/Series.
  */
 export function FilterSelect<T extends string>({
     title,
@@ -38,6 +42,7 @@ export function FilterSelect<T extends string>({
     active = false,
     placeholder,
     icon,
+    onFocus,
 }: Props<T>) {
     const [open, setOpen] = useState(false);
     const selected = options.find((option) => option.value === value);
@@ -52,17 +57,71 @@ export function FilterSelect<T extends string>({
         <>
             <Pressable
                 onPress={() => setOpen(true)}
+                onFocus={onFocus}
                 accessibilityRole="button"
                 accessibilityLabel={`${title}: ${selected?.label ?? ''}`}
-                style={({ pressed }) => [styles.button, active && styles.buttonActive, pressed && styles.pressed]}
+                // TV (V12.7c): el foco rellena el botón de blanco (antes, un borde que la
+                // fila recortaba arriba y abajo al agrandarlo); activo, solo borde blanco.
+                style={({ pressed, focused }) => [
+                    styles.button,
+                    active && (Platform.isTV ? styles.buttonActiveTv : styles.buttonActive),
+                    pressed && styles.pressed,
+                    SHOW_FOCUS && focused && styles.buttonFocused,
+                ]}
             >
-                {icon && <Ionicons name={icon} size={15} color={active ? '#000' : '#e4e4e7'} />}
-                <Text style={[styles.buttonText, active && styles.buttonTextActive]} numberOfLines={1}>
-                    {buttonLabel}
-                </Text>
-                <Ionicons name="chevron-down" size={14} color={active ? '#000' : '#e4e4e7'} />
+                {({ focused }) => {
+                    const dark = (SHOW_FOCUS && focused) || (active && !Platform.isTV);
+                    const color = dark ? '#000' : '#e4e4e7';
+
+                    return (
+                        <>
+                            {icon && <Ionicons name={icon} size={15} color={color} />}
+                            <Text style={[styles.buttonText, dark && styles.buttonTextActive]} numberOfLines={1}>
+                                {buttonLabel}
+                            </Text>
+                            <Ionicons name="chevron-down" size={14} color={color} />
+                        </>
+                    );
+                }}
             </Pressable>
 
+            {Platform.isTV ? (
+                <SidePanel title={title} open={open} onClose={() => setOpen(false)}>
+                    {options.map((option) => {
+                        const isSelected = option.value === value;
+
+                        return (
+                            <Pressable
+                                key={option.value}
+                                onPress={() => choose(option.value)}
+                                // El foco empieza en la opción elegida.
+                                hasTVPreferredFocus={isSelected}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: isSelected }}
+                                style={({ focused }) => [styles.sideOption, focused && styles.sideOptionFocused]}
+                            >
+                                {({ focused }) => (
+                                    <>
+                                        <Text
+                                            style={[
+                                                styles.sideOptionText,
+                                                isSelected && styles.optionTextSelected,
+                                                focused && styles.sideOptionTextFocused,
+                                            ]}
+                                            numberOfLines={1}
+                                        >
+                                            {option.label}
+                                        </Text>
+                                        {isSelected && (
+                                            <Ionicons name="checkmark" size={20} color={focused ? '#000' : '#fff'} />
+                                        )}
+                                    </>
+                                )}
+                            </Pressable>
+                        );
+                    })}
+                </SidePanel>
+            ) : (
             <BottomSheet visible={open} onClose={() => setOpen(false)} title={title}>
                 <ScrollView bounces={false} style={styles.list}>
                     {options.map((option) => {
@@ -85,7 +144,35 @@ export function FilterSelect<T extends string>({
                     })}
                 </ScrollView>
             </BottomSheet>
+            )}
         </>
+    );
+}
+
+/** Lista lateral de la TV (V12.7c): ocupa el lado derecho; Atrás la cierra. */
+function SidePanel({
+    title,
+    open,
+    onClose,
+    children,
+}: {
+    title: string;
+    open: boolean;
+    onClose: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
+            <View style={styles.sideBackdrop}>
+                <Pressable style={styles.sideDismiss} onPress={onClose} focusable={false} accessible={false} />
+                <View style={styles.side}>
+                    <Text style={styles.sideTitle}>{title}</Text>
+                    <ScrollView style={styles.list} contentContainerStyle={styles.sideList}>
+                        {children}
+                    </ScrollView>
+                </View>
+            </View>
+        </Modal>
     );
 }
 
@@ -102,9 +189,16 @@ const styles = StyleSheet.create({
         borderColor: '#3f3f46',
         backgroundColor: '#18181b',
     },
+    buttonFocused: {
+        borderColor: '#fff',
+        backgroundColor: '#fff',
+    },
     buttonActive: {
         borderColor: '#fff',
         backgroundColor: '#fff',
+    },
+    buttonActiveTv: {
+        borderColor: '#fff',
     },
     pressed: {
         opacity: 0.7,
@@ -112,7 +206,7 @@ const styles = StyleSheet.create({
     buttonText: {
         flexShrink: 1,
         color: '#e4e4e7',
-        fontSize: 13,
+        fontSize: tvFont(13),
         fontWeight: '600',
     },
     buttonTextActive: {
@@ -142,5 +236,52 @@ const styles = StyleSheet.create({
     optionTextSelected: {
         color: '#fff',
         fontWeight: '700',
+    },
+    sideBackdrop: {
+        flex: 1,
+        flexDirection: 'row',
+        backgroundColor: 'rgba(0,0,0,0.55)',
+    },
+    sideDismiss: {
+        flex: 1,
+    },
+    side: {
+        width: 340,
+        paddingTop: 32,
+        paddingHorizontal: 16,
+        backgroundColor: '#18181b',
+        borderLeftWidth: 1,
+        borderLeftColor: 'rgba(255,255,255,0.08)',
+    },
+    sideTitle: {
+        color: '#fff',
+        fontSize: tvFont(18),
+        fontWeight: '700',
+        marginBottom: 12,
+        paddingHorizontal: 12,
+    },
+    sideList: {
+        gap: 4,
+        paddingBottom: 32,
+    },
+    sideOption: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        borderRadius: 8,
+    },
+    sideOptionFocused: {
+        backgroundColor: '#fff',
+    },
+    sideOptionText: {
+        flex: 1,
+        color: '#d4d4d8',
+        fontSize: tvFont(15),
+    },
+    sideOptionTextFocused: {
+        color: '#000',
     },
 });

@@ -603,8 +603,8 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
       menú (`useAllowPreferredFocus`), para no quitarle el foco.
     - Fallo corregido: los botones del menú usan `route.name` como clave; `route.key` cambia la primera vez que
       se abre una sección, el botón se volvía a crear y Android mandaba el foco a "Inicio".
-  - **b2 — Ajustes del menú y esqueletos** (pedidos al validar la b; se hacen ya, antes de la c, porque tocan lo
-    recién hecho; hecha, pendiente de validar).
+  - **b2 — Ajustes del menú y esqueletos** ✅ validada (pedidos al validar la b; se hicieron antes de la c, porque
+    tocaban lo recién hecho).
     - Menú centrado; sin línea bajo el foco: fondo gris oscuro redondeado en el elemento enfocado.
     - Perfil: solo la inicial. Al pulsarla aparece un menú pequeño bajo ella, como el de Netflix
       (`ProfilePopover` en `ProfileMenu.tsx`): nombre, "Cambiar servidor" y "Cerrar sesión"; Atrás lo cierra.
@@ -615,6 +615,57 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     muestra la imagen de fondo del título enfocado con su logo (o título), datos y sinopsis corta, con
     degradados; las filas/cuadrícula se desplazan debajo. Sustituye al hero de la TV. Películas/Series: filtros
     en tres botones compactos ("Recientes ▾", "Estado ▾", "Género ▾") con una lista lateral para elegir.
+    - ✅ Validada. `components/TvPreview.tsx`: mitad superior con el fondo del título enfocado
+      a la derecha (fundido a negro por la izquierda y por abajo, sin corte), logo (o título; en episodios, la
+      serie y el nombre del episodio), datos (año, duración, valoración, géneros) y sinopsis de 3 líneas. Cambia
+      250 ms después de mover el foco (al pasar rápido no parpadea) y con un fundido corto; si un fondo falla se
+      prueba el siguiente (los episodios a veces no tienen fondo propio).
+    - Inicio: vista previa y filas debajo; sin hero en la TV (se borra `HeroBanner.tsx`). Se añaden las filas de
+      Películas, Series y géneros, como en el móvil. La fila enfocada sube arriba del área de filas.
+    - Películas/Series: vista previa, filtros compactos (los del móvil, `FilterSelect`) con lista lateral a la
+      derecha en la TV, número de títulos en la misma fila y cuadrícula; la fila enfocada sube arriba. Las filas
+      de la cuadrícula ya no se despegan fuera de pantalla en la TV (`removeClippedSubviews`): el primer "arriba"
+      solo desplazaba.
+    - `formatRuntime` pasa a `theme/format.ts` (detalles y vista previa).
+    - **c2 — Ajustes al validar la c** ✅ validada:
+      - Vuelve el hero en la TV (Inicio, Películas y Series), como carrusel de destacados casi a pantalla
+        completa (deja ver el principio de las tarjetas o los filtros), parecido a HBO Max: Reproducir y Más
+        información; izquierda/derecha en los botones cambian de destacado (destinos invisibles a los lados);
+        pasa solo cada 8 s; puntos de posición. Al bajar a las tarjetas o a los filtros se encoge (animado)
+        hasta la vista previa del título enfocado; al subir desde la primera fila vuelve el hero, con el foco
+        en Reproducir (también al entrar desde el menú). `TvHero` en `components/TvPreview.tsx`.
+      - Los botones del hero siguen montados e invisibles en la vista previa, para que "arriba" vuelva al
+        hero. Lección: con opacidad 0 Fabric aplana su contenedor al volver a 1 y el botón enfocado se
+        recreaba, perdiendo el foco (lo recogía una tarjeta): `collapsable={false}`.
+      - Filtros en la TV: el foco rellena el botón de blanco con texto negro (antes, un borde que la fila
+        recortaba arriba y abajo al agrandarlo); un filtro activo, solo borde blanco.
+    - **c3 — Ajustes al validar la c2** ✅ validada:
+      - Hero más alto (deja ver menos de las tarjetas): `TV_HERO_PEEK` 80 en Inicio y 110 en Películas/Series.
+      - Botones del hero uno encima del otro y del mismo ancho (Reproducir arriba, Más información abajo). Los
+        lados invisibles van del centro de un botón al del otro: así izquierda/derecha llegan desde los dos,
+        pero "arriba" desde Reproducir sigue yendo al menú.
+      - Bajar del menú al hero ya no cambia de destacado: el foco caía en un lado invisible. Ahora los lados
+        solo son enfocables con el foco en un botón del hero.
+      - Fondo de la vista previa con su proporción y anclado arriba: se tapa la parte de abajo en lugar de
+        cortarse la de arriba.
+      - Películas/Series: no se veía la última fila. La cuadrícula medía toda la pantalla bajo la vista previa
+        y la parte de abajo quedaba fuera; ahora va en un contenedor con el alto que queda (`height: '100%'`;
+        con `flex: 1` en la FlatList medía 1 dp).
+      - Rendimiento de la cuadrícula: celdas memorizadas (`GridCell`) con callbacks estables, para no volver a
+        dibujar todas las tarjetas cada vez que cambia la vista previa; `windowSize` 7 en la TV.
+    - **c4 — Ajustes al validar la c3** (hechos, pendientes de validar):
+      - Botones del hero más estrechos (170) y menos redondos (radio 8); "Más información" → "Más detalles".
+      - Hero: la imagen ocupa todo el ancho y el degradado es más suave (izquierda y abajo), como si la
+        imagen abarcara toda la pantalla. La vista previa al bajar sigue igual.
+      - Filas (Inicio, Buscar): como en las plataformas, la tarjeta enfocada se queda a la izquierda y se
+        desplaza la fila (hasta su final). `PosterRow`.
+      - Películas lenta al bajar: el título de la vista previa sale del estado de la pantalla (`TvPreviewStore`
+        con `useSyncExternalStore`): al mover el foco solo se vuelve a dibujar la vista previa, no la pantalla
+        con su cabecera y cuadrícula. Además, en la TV los pósters se decodifican al tamaño de la tarjeta
+        (`resizeMethod="resize"`), la cuadrícula monta menos filas fuera de la vista (`windowSize` 5, de dos
+        en dos filas) y el hero no avanza solo en las secciones que no se ven.
+      - Si en la TV sigue lenta: `getItemLayout` en la cuadrícula (filas de alto fijo) o pósters más
+        pequeños en la TV.
   - **d — Tráiler en la vista previa.** Tras unos segundos con el foco quieto en un título, su tráiler de YouTube
     (silenciado) sustituye a la imagen; se detiene al mover el foco, al cambiar de pantalla o al salir de la app.
   - **e — Detalles a pantalla completa.** Tráiler (si lo hay; sigue reproduciéndose, con botón de silencio) o

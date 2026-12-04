@@ -11,7 +11,6 @@ import {
 import { resolvePlayTarget } from '@jellyfin-cinema/core/jellyfin/playTarget';
 import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { selectGenres } from '@jellyfin-cinema/core/utils/genreSelection';
-import { Platform } from 'react-native';
 
 import { setActiveServer } from './client';
 import type { StoredSession } from './session';
@@ -51,8 +50,8 @@ export async function logout(session: StoredSession): Promise<void> {
 export async function getHomeRows(session: StoredSession): Promise<{
     /**
      * Destacados del Hero: películas y series al azar con fondo, mezcladas
-     * (como `useFeaturedItems` de la web). El móvil los muestra en carrusel y
-     * la TV, por ahora, solo el primero.
+     * (como `useFeaturedItems` de la web). El móvil los muestra en carrusel; la
+     * TV no los usa (su vista previa muestra el título enfocado, V12.7c).
      */
     featured: MediaItem[];
     continueWatching: PosterItem[];
@@ -61,8 +60,7 @@ export async function getHomeRows(session: StoredSession): Promise<{
     movies: PosterItem[];
     series: PosterItem[];
 }> {
-    // Películas y Series solo en el móvil por ahora: la TV se revisa en la V12.7.
-    const withLibraryRows = !Platform.isTV;
+    // Filas de Películas y Series: móvil (V12.6d) y TV (V12.7c).
     const [featuredMovies, featuredSeries, continueWatching, recentlyAdded, movies, series] = await Promise.all([
         // El Hero es un extra: si falla, Inicio carga igual sin él.
         getFeaturedLibraryItems('movie', session, FEATURED_PER_KIND).catch(() => [] as MediaItem[]),
@@ -70,8 +68,8 @@ export async function getHomeRows(session: StoredSession): Promise<{
         getContinueWatching(session),
         getRecentlyAdded(session),
         // Filas extra: si fallan, Inicio carga igual sin ellas.
-        withLibraryRows ? getMovies(session).catch(() => [] as MediaItem[]) : [],
-        withLibraryRows ? getSeries(session).catch(() => [] as MediaItem[]) : [],
+        getMovies(session).catch(() => [] as MediaItem[]),
+        getSeries(session).catch(() => [] as MediaItem[]),
     ]);
 
     return {

@@ -13,6 +13,8 @@ interface Props {
     /** Se está preparando la reproducción (p. ej. buscando el episodio de una serie). */
     loading?: boolean;
     hasTVPreferredFocus?: boolean;
+    /** TV: la tarjeta recibió el foco (vista previa superior, V12.7c). */
+    onFocusItem?: (item: PosterItem) => void;
 }
 
 /**
@@ -46,7 +48,7 @@ function remainingLabel(item: PosterItem): string | undefined {
  * queda. Tocarla reproduce directamente, como en la web. En la TV, el foco la
  * agranda con borde blanco, como los pósters.
  */
-export function LandscapeCard({ item, width, onPress, loading = false, hasTVPreferredFocus }: Props) {
+export function LandscapeCard({ item, width, onPress, loading = false, hasTVPreferredFocus, onFocusItem }: Props) {
     const allowPreferredFocus = useAllowPreferredFocus();
     const [focused, setFocused] = useState(false);
     const sources = landscapeSources(item);
@@ -58,7 +60,10 @@ export function LandscapeCard({ item, width, onPress, loading = false, hasTVPref
     return (
         <Pressable
             onPress={() => onPress(item)}
-            onFocus={() => setFocused(true)}
+            onFocus={() => {
+                setFocused(true);
+                onFocusItem?.(item);
+            }}
             onBlur={() => setFocused(false)}
             hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus && allowPreferredFocus}
             style={({ pressed }) => [

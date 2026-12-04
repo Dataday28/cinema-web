@@ -1,3 +1,4 @@
+import { useRef, type ComponentRef } from 'react';
 import { FlatList, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
@@ -17,6 +18,8 @@ interface Props {
     landscape?: boolean;
     /** Título y año bajo cada póster (por defecto sí). */
     showTitles?: boolean;
+    /** TV: la tarjeta recibió el foco (vista previa superior, V12.7c). */
+    onFocusItem?: (item: PosterItem) => void;
 }
 
 /** Margen lateral de las filas y separación entre tarjetas. */
@@ -48,15 +51,40 @@ export function useLandscapeCardWidth(): number {
 }
 
 /** Fila con título y pósters en horizontal (Inicio, búsqueda). */
-export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocus = false, landscape = false, showTitles = true }: Props) {
+export function PosterRow({
+    title,
+    items,
+    onPress,
+    resolvingKey,
+    preferFirstFocus = false,
+    landscape = false,
+    showTitles = true,
+    onFocusItem,
+}: Props) {
     const posterWidth = useRowCardWidth();
     const landscapeWidth = useLandscapeCardWidth();
+    const list = useRef<ComponentRef<typeof FlatList<PosterItem>>>(null);
+    const cardWidth = landscape ? landscapeWidth : posterWidth;
+
+    // TV (V12.7c3): como en las plataformas de streaming, la tarjeta enfocada se
+    // queda a la izquierda y es la fila la que se desplaza (hasta el final de la fila).
+    const focusCard = (item: PosterItem) => {
+        onFocusItem?.(item);
+
+        if (!Platform.isTV) return;
+
+        const index = items.indexOf(item);
+
+        if (index >= 0) list.current?.scrollToOffset({ offset: index * (cardWidth + ROW_GAP), animated: true });
+    };
+    const handleFocus = onFocusItem || Platform.isTV ? focusCard : undefined;
 
     return (
         <View style={styles.row}>
             <Text style={styles.title}>{title}</Text>
             <FocusRow>
                 <FlatList
+                    ref={list}
                     horizontal
                     data={items}
                     keyExtractor={(item) => item.key}
@@ -70,6 +98,7 @@ export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocu
                                 loading={resolvingKey === item.key}
                                 onPress={onPress}
                                 hasTVPreferredFocus={preferFirstFocus && index === 0}
+                                onFocusItem={handleFocus}
                             />
                         ) : (
                             <PosterCard
@@ -79,6 +108,7 @@ export function PosterRow({ title, items, onPress, resolvingKey, preferFirstFocu
                                 onPress={onPress}
                                 hasTVPreferredFocus={preferFirstFocus && index === 0}
                                 showTitle={showTitles}
+                                onFocusItem={handleFocus}
                             />
                         )
                     }

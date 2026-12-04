@@ -1,21 +1,24 @@
 import type { MediaItem } from '@jellyfin-cinema/core/types/media';
-import { useCallback, useEffect, useEffectEvent, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HeroBanner } from '../components/HeroBanner';
 import { HeroCarousel, useHeroHeight, useHeroVisibility } from '../components/HeroCarousel';
 import { PosterRow, useLandscapeCardWidth, useRowCardWidth } from '../components/PosterRow';
 import { ProfileMenu } from '../components/ProfileMenu';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { RowSkeleton, SkeletonBlock, SkeletonPulse } from '../components/Skeleton';
+import { TvHero, useTvPreviewItem } from '../components/TvPreview';
 import { useTvMenuScroll } from '../context/TvMenu';
 import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
-import { getGenreRows, getHomeRows, toPosterItem, type GenreRow, type PosterItem } from '../jellyfin/library';
+import { getGenreRows, getHomeRows, type GenreRow, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
-import { TV_TOP_MENU_HEIGHT, tvFont } from '../theme/tv';
+import { tvFont } from '../theme/tv';
+
+/** TV: alto visible bajo el hero (el título y el principio de la primera fila). */
+const TV_HERO_PEEK = 80;
 
 interface Props {
     session: StoredSession;
@@ -46,17 +49,14 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     const insets = useSafeAreaInsets();
     const hero = useHeroVisibility();
     const tvMenuScroll = useTvMenuScroll();
-    const { width: windowWidth } = useWindowDimensions();
     const heroHeight = useHeroHeight();
     const posterWidth = useRowCardWidth();
     const landscapeWidth = useLandscapeCardWidth();
-    // Filas por género (móvil, V12.6d): llegan después del resto, sin bloquear
-    // Inicio; mientras tanto, esqueletos. `null` = cargando.
-    const [genreRows, setGenreRows] = useState<GenreRow[] | null>(Platform.isTV ? [] : null);
+    // Filas por género (móvil V12.6d, TV V12.7c): llegan después del resto, sin
+    // bloquear Inicio; mientras tanto, esqueletos. `null` = cargando.
+    const [genreRows, setGenreRows] = useState<GenreRow[] | null>(null);
 
     useEffect(() => {
-        if (Platform.isTV) return;
-
         let cancelled = false;
 
         getGenreRows(session)
@@ -146,9 +146,22 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
               ].filter((row) => row.items.length > 0)
             : [];
     const featured = state.status === 'ready' ? state.data.featured : [];
-    // TV: por ahora el hero de siempre con el primer destacado (su diseño se revisa en la V12.7).
-    const tvHero = Platform.isTV && featured[0] ? toPosterItem(featured[0]) : null;
     const mobileHero = !Platform.isTV && featured.length > 0;
+    // TV (V12.7c): hero con los destacados y, al bajar, vista previa de la tarjeta enfocada.
+    const preview = useTvPreviewItem();
+    const tvHero = Platform.isTV && featured.length > 0;
+    // Destacado como tarjeta, para reproducirlo como el resto (`usePlayItem`).
+    const playFeatured = (media: MediaItem) => play({ key: `hero-${media.id}`, title: media.title, media });
+    // TV: posición de cada fila, para subir la fila enfocada arriba del área de filas.
+    const tvScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+    const rowTops = useRef<Record<string, number>>({});
+    const focusRow = (key: string) => (item: PosterItem) => {
+        preview.onFocusItem(item);
+
+        const top = rowTops.current[key];
+
+        if (top !== undefined) tvScroll.current?.scrollTo({ y: Math.max(0, top - 4), animated: true });
+    };
 
     // TV: sin cabecera; el perfil está en el menú superior (V12.7b).
     const header = Platform.isTV ? null : (
@@ -159,23 +172,81 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
         </View>
     );
 
-    // TV: esqueleto con la forma de Inicio (hero, "Continuar viendo" y una fila), V12.7b2.
-    if (Platform.isTV && state.status === 'loading') {
+    // TV (V12.7c): hero casi a pantalla completa que, al bajar a las filas, se
+    // convierte en la vista previa del título enfocado; el menú superior va encima.
+    if (Platform.isTV) {
         return (
-            <ScrollView style={styles.container} contentContainerStyle={[styles.content, styles.contentTv]}>
-                <SkeletonPulse>
-                    <View style={styles.skeletonRows}>
-                        <SkeletonBlock width="100%" height={Math.round(windowWidth * 0.38)} radius={0} />
-                        <RowSkeleton cardWidth={landscapeWidth} landscape titles={false} />
-                        <RowSkeleton cardWidth={posterWidth} titles={false} />
-                    </View>
-                </SkeletonPulse>
-            </ScrollView>
+            <View style={styles.container}>
+                <TvHero
+                    featured={featured}
+                    previewStore={preview.store}
+                    previewFallback={rows[0]?.items[0]?.media ?? null}
+                    heroMode={preview.heroMode}
+                    setHeroMode={preview.setHeroMode}
+                    peek={TV_HERO_PEEK}
+                    onPlay={playFeatured}
+                    onDetails={(media) => openDetails(media.id)}
+                    loadingId={resolvingKey?.startsWith('hero-') ? resolvingKey.slice(5) : null}
+                    onHeroFocus={() => tvScroll.current?.scrollTo({ y: 0, animated: true })}
+                    preferFocus
+                />
+
+                <ScrollView
+                    ref={tvScroll}
+                    style={styles.tvRows}
+                    contentContainerStyle={styles.tvRowsContent}
+                    onScroll={tvMenuScroll}
+                    scrollEventThrottle={100}
+                >
+                    {notice && <Text style={styles.notice}>{notice}</Text>}
+
+                    {/* Esqueleto con la forma de las filas mientras carga (V12.7b2). */}
+                    {state.status === 'loading' && (
+                        <SkeletonPulse>
+                            <View style={styles.skeletonRows}>
+                                <RowSkeleton cardWidth={landscapeWidth} landscape titles={false} />
+                                <RowSkeleton cardWidth={posterWidth} titles={false} />
+                            </View>
+                        </SkeletonPulse>
+                    )}
+                    {state.status === 'error' && <ScreenStatus status="error" message={state.message} onRetry={retry} />}
+                    {state.status === 'ready' && rows.length === 0 && (
+                        <ScreenStatus status="empty" title="No hay contenido en la biblioteca." />
+                    )}
+
+                    {/* La fila enfocada sube arriba del todo (sin filas a medias bajo la vista previa). */}
+                    {rows.map((row, rowIndex) => (
+                        <View
+                            key={row.key}
+                            onLayout={(event) => {
+                                rowTops.current[row.key] = event.nativeEvent.layout.y;
+                            }}
+                        >
+                            <PosterRow
+                                title={row.title}
+                                items={row.items}
+                                onPress={row.onPress}
+                                resolvingKey={resolvingKey}
+                                preferFirstFocus={!tvHero && rowIndex === 0}
+                                landscape={row.landscape}
+                                showTitles={row.key === 'continue'}
+                                onFocusItem={focusRow(row.key)}
+                            />
+                        </View>
+                    ))}
+
+                    {state.status === 'ready' && genreRows === null && (
+                        <SkeletonPulse>
+                            <RowSkeleton cardWidth={posterWidth} titles={false} />
+                        </SkeletonPulse>
+                    )}
+                </ScrollView>
+            </View>
         );
     }
 
     // Móvil: esqueleto con la forma de Inicio mientras carga (V12.6d).
-    if (!Platform.isTV && state.status === 'loading') {
+    if (state.status === 'loading') {
         return (
             <ScrollView style={styles.container} contentContainerStyle={[styles.content, styles.contentWithHero]}>
                 <SkeletonPulse>
@@ -195,8 +266,8 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     return (
         <ScrollView
             style={styles.container}
-            contentContainerStyle={[styles.content, mobileHero && styles.contentWithHero, Platform.isTV && styles.contentTv]}
-            onScroll={mobileHero ? hero.onScroll : tvMenuScroll}
+            contentContainerStyle={[styles.content, mobileHero && styles.contentWithHero]}
+            onScroll={mobileHero ? hero.onScroll : undefined}
             scrollEventThrottle={100}
         >
             {mobileHero ? (
@@ -213,19 +284,9 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
 
             {notice && <Text style={styles.notice}>{notice}</Text>}
 
-            {state.status === 'loading' && <ScreenStatus status="loading" />}
             {state.status === 'error' && <ScreenStatus status="error" message={state.message} onRetry={retry} />}
             {state.status === 'ready' && rows.length === 0 && (
                 <ScreenStatus status="empty" title="No hay contenido en la biblioteca." />
-            )}
-
-            {tvHero && (
-                <HeroBanner
-                    item={tvHero.media}
-                    onPlay={() => play(tvHero)}
-                    onDetails={() => openDetails(tvHero.media.id)}
-                    loading={resolvingKey === tvHero.key}
-                />
             )}
 
             {rows.map((row, rowIndex) => (
@@ -235,7 +296,7 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                     items={row.items}
                     onPress={row.onPress}
                     resolvingKey={resolvingKey}
-                    preferFirstFocus={!tvHero && rowIndex === 0}
+                    preferFirstFocus={rowIndex === 0}
                     landscape={row.landscape}
                     // Título y año solo en "Continuar viendo".
                     showTitles={row.key === 'continue'}
@@ -267,9 +328,14 @@ const styles = StyleSheet.create({
     contentWithHero: {
         paddingTop: 0,
     },
-    // TV: hueco para el menú superior, que va encima del contenido (V12.7b).
-    contentTv: {
-        paddingTop: TV_TOP_MENU_HEIGHT,
+    // TV: filas bajo la vista previa (V12.7c).
+    tvRows: {
+        flex: 1,
+    },
+    tvRowsContent: {
+        paddingTop: 4,
+        paddingBottom: 24,
+        gap: 18,
     },
     skeletonHeader: {
         position: 'absolute',

@@ -34,6 +34,7 @@ import { useAppActive } from '../hooks/useAppActive';
 import { classifyError } from '../jellyfin/client';
 import type { StoredSession } from '../jellyfin/session';
 import { openPlayer } from '../navigation';
+import { formatRuntime } from '../theme/format';
 import { SHOW_FOCUS, TV_SAFE_RIGHT, tvFont } from '../theme/tv';
 
 interface Props {
@@ -47,16 +48,6 @@ type LoadState =
     | { status: 'loading' }
     | { status: 'error'; message: string }
     | { status: 'ready'; details: MediaDetailsData; target: PlayTarget | null; seasons: Season[] };
-
-/** "1 h 52 min" o "45 min". */
-function formatRuntime(minutes?: number): string | undefined {
-    if (!minutes) return undefined;
-
-    const hours = Math.floor(minutes / 60);
-    const rest = minutes % 60;
-
-    return hours > 0 ? `${hours} h${rest ? ` ${rest} min` : ''}` : `${rest} min`;
-}
 
 /**
  * Detalles de una película o serie (V12.3c), como el modal de la web: fondo,

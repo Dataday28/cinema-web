@@ -14,10 +14,20 @@ interface Props {
     loading?: boolean;
     /** Título y año bajo el póster. Inicio solo los muestra en "Continuar viendo". */
     showTitle?: boolean;
+    /** TV: la tarjeta recibió el foco (vista previa superior, V12.7c). */
+    onFocusItem?: (item: PosterItem) => void;
 }
 
 /** Tarjeta 2:3 con póster, título y barra de progreso. Enfocable con el mando. */
-export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading = false, showTitle = true }: Props) {
+export function PosterCard({
+    item,
+    width,
+    onPress,
+    hasTVPreferredFocus,
+    loading = false,
+    showTitle = true,
+    onFocusItem,
+}: Props) {
     const allowPreferredFocus = useAllowPreferredFocus();
     const [focused, setFocused] = useState(false);
     const [imageFailed, setImageFailed] = useState(false);
@@ -25,7 +35,10 @@ export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading 
     return (
         <Pressable
             onPress={() => onPress(item)}
-            onFocus={() => setFocused(true)}
+            onFocus={() => {
+                setFocused(true);
+                onFocusItem?.(item);
+            }}
             onBlur={() => setFocused(false)}
             // Solo en la TV: en el móvil enfocar el primer elemento desplazaba la lista (V12.6b).
             hasTVPreferredFocus={Platform.isTV && hasTVPreferredFocus && allowPreferredFocus}
@@ -39,6 +52,9 @@ export function PosterCard({ item, width, onPress, hasTVPreferredFocus, loading 
                         source={{ uri: item.posterUrl }}
                         style={StyleSheet.absoluteFill}
                         resizeMode="cover"
+                        // TV: decodifica al tamaño de la tarjeta, no al de la imagen (menos memoria
+                        // con cientos de pósters en Películas, V12.7c3).
+                        resizeMethod={Platform.isTV ? 'resize' : undefined}
                         onError={() => setImageFailed(true)}
                     />
                 ) : (
