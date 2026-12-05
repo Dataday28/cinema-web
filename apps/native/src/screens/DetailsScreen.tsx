@@ -30,6 +30,7 @@ import { FocusButton } from '../components/FocusButton';
 import { FocusRow } from '../components/FocusRow';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { TrailerBackdrop, TrailerSoundButton } from '../components/TrailerBackdrop';
+import { TvDetails } from '../components/TvDetails';
 import { useAppActive } from '../hooks/useAppActive';
 import { classifyError } from '../jellyfin/client';
 import type { StoredSession } from '../jellyfin/session';
@@ -121,6 +122,18 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
         };
     }, [mediaId, session, refreshKey, attempt]);
 
+    // TV: si los detalles tardan, se muestra el círculo de carga.
+    const [slowLoading, setSlowLoading] = useState(false);
+
+    useEffect(() => {
+        setSlowLoading(false);
+        if (state.status !== 'loading') return;
+
+        const timer = setTimeout(() => setSlowLoading(true), 1500);
+
+        return () => clearTimeout(timer);
+    }, [state.status]);
+
     // Episodios de la temporada elegida.
     const seriesId = state.status === 'ready' && state.details.type === 'series' ? state.details.id : null;
 
@@ -141,6 +154,11 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
             cancelled = true;
         };
     }, [seriesId, seasonId, session, refreshKey]);
+
+    if (state.status === 'loading' && Platform.isTV) {
+        // TV (V12.7e2): negro mientras carga (sin flecha); el círculo, solo si tarda.
+        return <View style={styles.container}>{slowLoading && <ScreenStatus status="loading" />}</View>;
+    }
 
     if (state.status !== 'ready') {
         return (
@@ -200,8 +218,28 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
             .finally(() => setFavoriteBusy(false));
     };
 
-    // Móvil (V12.6b): cabecera más alta con el logo del título encima, como el
-    // hero; la TV mantiene la suya hasta su revisión (V12.7).
+    // TV (V12.7e): detalles a pantalla completa con su propio diseño.
+    if (Platform.isTV) {
+        return (
+            <TvDetails
+                details={details}
+                target={target}
+                seasons={seasons}
+                seasonId={seasonId}
+                onSelectSeason={setSeasonId}
+                episodes={seasonEpisodes}
+                favorite={favorite}
+                onToggleFavorite={toggleFavorite}
+                onPlay={handlePlay}
+                onPlayEpisode={(episode) => openPlayer(episode.id)}
+                notice={notice}
+                session={session}
+                active={isFocused && appActive}
+            />
+        );
+    }
+
+    // Móvil (V12.6b): cabecera más alta con el logo del título encima, como el hero.
     const backdropHeight = Platform.isTV ? Math.min(width * 0.5625, 520) : Math.round(width * 0.8);
     const heroTitle = !Platform.isTV;
 

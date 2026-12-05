@@ -1,6 +1,6 @@
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { ConnectionBanner } from '../components/ConnectionBanner';
 import { AppSessionProvider, useAppSession } from '../context/AppSession';
@@ -56,7 +56,8 @@ function RootNavigator() {
 
                 <Stack.Protected guard={signedIn}>
                     <Stack.Screen name="(tabs)" />
-                    <Stack.Screen name="details/[id]" />
+                    {/* TV: fundido al abrir y cerrar los detalles (V12.7e2). */}
+                    <Stack.Screen name="details/[id]" options={{ animation: Platform.isTV ? 'fade' : 'default' }} />
                     <Stack.Screen name="watch/[id]" options={{ animation: 'fade' }} />
                 </Stack.Protected>
             </Stack>

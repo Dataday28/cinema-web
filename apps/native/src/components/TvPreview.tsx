@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useIsFocused } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import {
     useCallback,
     useEffect,
@@ -408,6 +408,18 @@ export function TvHero({
     // cuenta). No en las secciones que siguen montadas sin verse.
     // Tampoco mientras el destacado prepara o muestra su tráiler (al terminar, pasa al siguiente).
     const screenFocused = useIsFocused();
+    // Igual, pero al instante (sin esperar a otro render), para los eventos de foco.
+    const screenActive = useRef(true);
+
+    useFocusEffect(
+        useCallback(() => {
+            screenActive.current = true;
+
+            return () => {
+                screenActive.current = false;
+            };
+        }, [])
+    );
     const appActive = useAppActive();
     const [trailerActive, setTrailerActive] = useState(false);
 
@@ -433,6 +445,9 @@ export function TvHero({
     const current = hasHero ? featured[index % featured.length] : null;
     const move = (step: number) => setIndex((value) => (value + step + featured.length) % featured.length);
     const focusHero = (button: 'play' | 'info') => {
+        // Con otra pantalla encima, Android puede pasarle el foco: no cambia nada (V12.7e2).
+        if (!screenActive.current) return;
+
         lastButton.current = button;
         if (buttonBlurTimer.current) clearTimeout(buttonBlurTimer.current);
         setButtonFocused(true);

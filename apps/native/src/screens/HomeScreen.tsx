@@ -1,5 +1,6 @@
 import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -155,7 +156,37 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     // TV: posición de cada fila, para subir la fila enfocada arriba del área de filas.
     const tvScroll = useRef<ComponentRef<typeof ScrollView>>(null);
     const rowTops = useRef<Record<string, number>>({});
+    // TV (V12.7e2): con otra pantalla encima (detalles, reproductor) se ignoran
+    // los cambios de foco de Inicio (Android lo movía al hero, que subía la lista
+    // y, al volver, se veía bajar hasta la tarjeta). Al volver se recupera la
+    // fila enfocada sin animación.
+    const tvAway = useRef(false);
+    const lastRow = useRef<string | null>(null);
+    const { setHeroMode } = preview;
+
+    useFocusEffect(
+        useCallback(() => {
+            if (tvAway.current) {
+                tvAway.current = false;
+
+                const top = lastRow.current ? rowTops.current[lastRow.current] : undefined;
+
+                if (top !== undefined) {
+                    setHeroMode(false);
+                    tvScroll.current?.scrollTo({ y: Math.max(0, top - 4), animated: false });
+                }
+            }
+
+            return () => {
+                tvAway.current = true;
+            };
+        }, [setHeroMode])
+    );
+
     const focusRow = (key: string) => (item: PosterItem) => {
+        if (tvAway.current) return;
+
+        lastRow.current = key;
         preview.onFocusItem(item);
 
         const top = rowTops.current[key];
@@ -188,7 +219,10 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
                     onPlay={playFeatured}
                     onDetails={(media) => openDetails(media.id)}
                     loadingId={resolvingKey?.startsWith('hero-') ? resolvingKey.slice(5) : null}
-                    onHeroFocus={() => tvScroll.current?.scrollTo({ y: 0, animated: true })}
+                    onHeroFocus={() => {
+                        lastRow.current = null;
+                        tvScroll.current?.scrollTo({ y: 0, animated: true });
+                    }}
                     preferFocus
                 />
 

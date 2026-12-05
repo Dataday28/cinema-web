@@ -705,7 +705,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
       - No se informa de la reproducción al servidor: el tráiler no cambia progreso ni queda como visto. Si el
         servidor convierte el tráiler (emulador), la conversión la cierra Jellyfin al dejar de pedirse (la SDK
         no tiene la llamada para detenerla).
-    - **d4 — Ajuste final de tráileres** ⏳ pendiente de validar.
+    - **d4 — Ajuste final de tráileres** ✅ validada.
       - Web: el perfil del navegador acepta audio Opus dentro de MP4 si el navegador puede (yt-dlp baja así los
         tráileres AV1); antes esos tráileres locales no se reproducían en la web.
       - TV: solo tráileres locales; sin tráiler local queda la imagen (YouTube ya no se usa en la TV). Se quitó
@@ -713,6 +713,19 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   - **e — Detalles a pantalla completa.** Tráiler (si lo hay; sigue reproduciéndose, con botón de silencio) o
     imagen a toda la pantalla; a la izquierda logo/título, datos, géneros, botones y sinopsis, visibles sin
     bajar. Foco inicial en "Reproducir"; al bajar, temporadas y episodios, y después el reparto.
+    - ⏳ Pendiente de validar. `components/TvDetails.tsx` (la TV; el móvil sigue con su pantalla): imagen o
+      tráiler local a toda la pantalla (fijo detrás), con sonido y botón redondo para silenciarlo (solo mientras
+      se ve; si tenía el foco al terminar, vuelve a Reproducir). A la izquierda logo (o título), datos, géneros,
+      Reproducir/Continuar y Mi lista (estilo de los botones del hero), sinopsis de 4 líneas y dirección.
+    - Al bajar: "Episodios" (series) con temporadas como pestañas (OK elige; foco blanco, elegida con borde) y
+      episodios en tarjetas 16:9 (la fila empieza en el que toca ver, con "Siguiente"/"Continuar"); después
+      "Reparto" (foto redonda o inicial, nombre y personaje; solo informativo). La sección enfocada sube arriba
+      y el fondo se oscurece; asoma el título de la sección siguiente.
+    - ✅ Validada (sin el ajuste e2).
+  - e2. ⏳ Pendiente de validar. Transiciones: los detalles se abren y cierran con fundido; mientras cargan, negro
+    sin flecha (el círculo, solo si tardan más de 1,5 s) y aparecen en fundido con el fondo y el logo listos.
+    Al volver a Inicio no se ve el desplazamiento: con otra pantalla encima, Inicio ignora los cambios de foco
+    (Android lo pasaba al hero, que subía la lista) y al volver recupera la fila sin animación.
   - **f — Búsqueda con teclado propio.** Teclado en la pantalla (letras, ñ, números, espacio, borrar) que se
     maneja con el mando sin abrir el del sistema; los resultados aparecen igual que ahora. Géneros para explorar
     como en el móvil. Revisión ligera de Mi lista (estado vacío), Servidor e Inicio de sesión (foco y tamaños).
