@@ -776,7 +776,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     pulsación de más sacaba a Inicio). El hero ya no cambia de destacado al abrir "Más detalles" o
     Reproducir (Android pasaba el foco un momento a un lado invisible) y al volver el foco regresa al botón
     pulsado. Atrás del reproductor vuelve a la sección de origen (comprobado desde Películas y Series).
-  - i. ⏳ Pendiente de validar. Diseño en la TV:
+  - i. ✅ Validada. Diseño en la TV:
     - Pósters y tarjetas de "Continuar viendo" sin borde ni redondeo; resaltan por elevación (sombra en reposo; con
       el foco, se agrandan, suben 4 y llevan sombra y halo claro, `TV_CARD_SHADOW*`). La celda enfocada se dibuja por
       encima de las vecinas con `elevation` (`RaisedCell`): `zIndex` hacía que Android reordenara las vistas y la
@@ -786,6 +786,10 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - Esqueleto al entrar: el hero con su forma (logo, datos, sinopsis, botones, puntos) y brillo que recorre los
       bloques (TV); tarjetas sin redondeo y tantas como caben.
     - Menú superior: letra 15 (antes 17); con el foco, fondo blanco y texto negro.
+  - j. ⏳ Pendiente de validar. Hero: la imagen o el tráiler ocupan toda la pantalla, como en detalles (también
+    detrás de las tarjetas que asoman), con degradados de gris más claro (`HERO_SHADE`). Vista previa: el fondo baja
+    por detrás de la primera fila (sin recortar la vista previa) y se funde con el negro al final de la imagen, en
+    lugar del degradado en el borde de la vista previa.
 
 ### V12.8 — Distribución ⏳
 

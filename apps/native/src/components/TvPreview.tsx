@@ -48,6 +48,9 @@ const HERO_ACTIONS_HEIGHT = HERO_BUTTON_HEIGHT * 2 + HERO_BUTTON_GAP + 30;
 /** Proporción de los fondos (16:9). */
 const BACKDROP_RATIO = 16 / 9;
 
+/** Degradados del hero (V12.7j): gris oscuro semitransparente, más claro que el negro de antes. */
+const HERO_SHADE = 'rgba(24,24,27,0.7)';
+
 /** Alto de la vista previa: la mitad superior de la pantalla. */
 export function useTvPreviewHeight(): number {
     const { height } = useWindowDimensions();
@@ -166,12 +169,13 @@ interface PreviewProps {
  */
 export function TvPreview({ item, height, hero = false, children, trailer }: PreviewProps) {
     const halfHeight = useTvPreviewHeight();
-    const { width: screenWidth } = useWindowDimensions();
-    // El fondo mantiene su proporción y se ancla arriba: en la vista previa (más
-    // baja) se tapa la parte de abajo en lugar de cortarse la de arriba.
-    // En el hero ocupa todo el ancho (V12.7c3); en la vista previa, la parte derecha.
+    const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+    // V12.7j: en el hero, el fondo (imagen o tráiler) ocupa toda la pantalla, como
+    // en detalles, también detrás de las tarjetas que asoman. En la vista previa,
+    // la parte derecha con su proporción, anclada arriba: baja más allá de la
+    // vista previa, por detrás de la primera fila, y se funde con el negro al final.
     const backdropWidth = hero ? screenWidth : screenWidth * 0.75;
-    const backdropHeight = Math.round(backdropWidth / BACKDROP_RATIO);
+    const backdropHeight = hero ? screenHeight : Math.round(backdropWidth / BACKDROP_RATIO);
     const opacity = useRef(new Animated.Value(0)).current;
     const [logoRatio, setLogoRatio] = useState<{ url: string; ratio: number } | null>(null);
     const [logoFailed, setLogoFailed] = useState<string | null>(null);
@@ -230,12 +234,18 @@ export function TvPreview({ item, height, hero = false, children, trailer }: Pre
                             />
                         )}
                         <LinearGradient
-                            // Hero: degradado más suave, para que la imagen parezca ocupar toda la
-                            // pantalla (lo justo para leer el texto a la izquierda).
-                            colors={hero ? ['rgba(0,0,0,0.75)', 'rgba(0,0,0,0)'] : ['#000', 'rgba(0,0,0,0)']}
+                            // Hero (V12.7j): gris más claro, lo justo para leer el texto a la izquierda.
+                            colors={hero ? [HERO_SHADE, 'rgba(24,24,27,0)'] : ['#000', 'rgba(0,0,0,0)']}
                             locations={hero ? [0, 0.55] : [0, 0.4]}
                             start={{ x: 0, y: 0 }}
                             end={{ x: 1, y: 0 }}
+                            style={StyleSheet.absoluteFill}
+                        />
+                        {/* Abajo, al final del fondo: en el hero, gris claro bajo las tarjetas que
+                            asoman; en la vista previa, fundido a negro tras la primera fila. */}
+                        <LinearGradient
+                            colors={hero ? ['rgba(24,24,27,0)', HERO_SHADE] : ['rgba(0,0,0,0)', '#000']}
+                            locations={hero ? [0.6, 1] : [0.7, 1]}
                             style={StyleSheet.absoluteFill}
                         />
                     </View>
@@ -248,12 +258,6 @@ export function TvPreview({ item, height, hero = false, children, trailer }: Pre
                             pointerEvents="none"
                         />
                     )}
-                    {/* Abajo, hacia las filas. */}
-                    <LinearGradient
-                        colors={['rgba(0,0,0,0)', '#000']}
-                        locations={hero ? [0.7, 1] : [0.55, 1]}
-                        style={StyleSheet.absoluteFill}
-                    />
 
                     <View style={[styles.info, hero && styles.infoHero]}>
                         {logo ? (
@@ -668,10 +672,10 @@ const styles = StyleSheet.create({
         backgroundColor: 'rgba(255,255,255,0.35)',
     },
     // Todo el ancho: las pestañas tienen margen lateral (TV_SAFE_X) y aquí se anula.
+    // Sin recortar (V12.7j): el fondo sale por abajo, detrás de las filas.
     preview: {
         marginHorizontal: -TV_SAFE_X,
-        backgroundColor: '#000',
-        overflow: 'hidden',
+        overflow: 'visible',
     },
     // El fondo ocupa la parte derecha (unas tres cuartas partes), como en las plataformas.
     // Ancho y alto según su proporción (ver `backdropHeight`); como mínimo, el alto de la vista.
