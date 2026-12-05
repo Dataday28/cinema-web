@@ -770,9 +770,12 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
   - h. ⏳ Pendiente de validar (h1 validada). Rediseño de los controles del reproductor en la TV: sin -10/+10 s;
     abajo, en una fila, reproducir/pausa (solo el icono, más pequeño; con el foco, círculo blanco), tiempo, barra
     (64 de margen a los lados) y tiempo restante; sin borde azul en el foco; arriba, "Volver a empezar" y sin la
-    franja oscura. h2: el punto de la barra solo aparece al adelantar o atrasar, más pequeño (18).
-  - Pendiente de revisar: al salir del reproductor se vuelve a Inicio aunque la película se abrió desde
-    Películas (visto en el emulador; comprobar si ya pasaba antes).
+    franja oscura. h2: la barra de la TV ya no tiene punto (ni al adelantar o atrasar).
+    h3: Atrás en otra sección vuelve a Inicio y el foco pasa a "Inicio" en el menú superior (antes quedaba
+    marcada la sección anterior); tras volver del reproductor o de los detalles, Atrás se ignora 0,6 s (una
+    pulsación de más sacaba a Inicio). El hero ya no cambia de destacado al abrir "Más detalles" o
+    Reproducir (Android pasaba el foco un momento a un lado invisible) y al volver el foco regresa al botón
+    pulsado. Atrás del reproductor vuelve a la sección de origen (comprobado desde Películas y Series).
 
 ### V12.8 — Distribución ⏳
 

@@ -30,6 +30,9 @@ const PREVIEW_TRAILER_DELAY_MS = 3000;
 /** Cada cuánto pasa el hero al siguiente destacado. */
 const HERO_INTERVAL_MS = 8000;
 
+/** Tras pulsar Reproducir o "Más detalles", los lados no cambian de destacado durante este tiempo. */
+const LEAVE_GUARD_MS = 1500;
+
 /** Alto del logo; el ancho sale de su proporción, con un máximo. Más grande en el hero. */
 const LOGO = { height: 64, maxWidth: 300 };
 const HERO_LOGO = { height: 90, maxWidth: 420 };
@@ -411,12 +414,39 @@ export function TvHero({
     // Igual, pero al instante (sin esperar a otro render), para los eventos de foco.
     const screenActive = useRef(true);
 
+    // V12.7h3: botón pulsado para abrir otra pantalla (detalles o reproductor).
+    // Al abrirse, Android pasa el foco un momento a un lado invisible y el hero
+    // cambiaba de destacado; al volver, el foco vuelve a ese botón.
+    const leftWith = useRef<{ button: 'play' | 'info'; at: number; restore: boolean } | null>(null);
+    const leaveWith = (button: 'play' | 'info') => {
+        leftWith.current = { button, at: Date.now(), restore: false };
+    };
+    const leaving = () => leftWith.current !== null && Date.now() - leftWith.current.at < LEAVE_GUARD_MS;
+
     useFocusEffect(
         useCallback(() => {
             screenActive.current = true;
 
+            const left = leftWith.current?.restore ? leftWith.current : null;
+            const timers = left
+                ? [
+                      setTimeout(() => focusView(left.button === 'info' ? infoRef.current : playRef.current), 50),
+                      // Si el foco no llegó (se movió antes), se olvida.
+                      setTimeout(() => {
+                          if (leftWith.current === left) leftWith.current = null;
+                      }, 1000),
+                  ]
+                : [];
+
             return () => {
+                timers.forEach(clearTimeout);
                 screenActive.current = false;
+                // Solo si la pantalla se deja por el botón recién pulsado (no si, por
+                // ejemplo, falló al reproducir y luego se cambió de sección).
+                if (leftWith.current) {
+                    if (leaving()) leftWith.current.restore = true;
+                    else leftWith.current = null;
+                }
             };
         }, [])
     );
@@ -444,9 +474,14 @@ export function TvHero({
 
     const current = hasHero ? featured[index % featured.length] : null;
     const move = (step: number) => setIndex((value) => (value + step + featured.length) % featured.length);
+    // Botón por el que se entra al hero: Reproducir, o el que se pulsó al volver de otra pantalla.
+    const entryButton = () =>
+        leftWith.current?.restore && leftWith.current.button === 'info' ? infoRef.current : playRef.current;
     const focusHero = (button: 'play' | 'info') => {
         // Con otra pantalla encima, Android puede pasarle el foco: no cambia nada (V12.7e2).
         if (!screenActive.current) return;
+
+        if (leftWith.current?.restore && leftWith.current.button === button) leftWith.current = null;
 
         lastButton.current = button;
         if (buttonBlurTimer.current) clearTimeout(buttonBlurTimer.current);
@@ -456,8 +491,11 @@ export function TvHero({
     };
     // Lado izquierdo o derecho: cambia de destacado y devuelve el foco al botón.
     const focusEdge = (step: number) => {
+        // Abriendo otra pantalla (o con ella encima): no se cambia de destacado.
+        if (!screenActive.current || leaving()) return;
+
         if (!fromHero()) {
-            focusView(playRef.current);
+            focusView(entryButton());
             return;
         }
 
@@ -488,7 +526,10 @@ export function TvHero({
                             ref={playRef}
                             onFocus={() => focusHero('play')}
                             onBlur={blurButton}
-                            onPress={() => onPlay(current)}
+                            onPress={() => {
+                                leaveWith('play');
+                                onPlay(current);
+                            }}
                             hasTVPreferredFocus={preferFocus && allowPreferredFocus}
                             accessibilityRole="button"
                             accessibilityLabel={`Reproducir ${current.title}`}
@@ -510,7 +551,7 @@ export function TvHero({
                         <Pressable
                             ref={infoRef}
                             onFocus={() => {
-                                if (!fromHero()) {
+                                if (!fromHero() && entryButton() !== infoRef.current) {
                                     focusView(playRef.current);
                                     return;
                                 }
@@ -518,7 +559,10 @@ export function TvHero({
                                 focusHero('info');
                             }}
                             onBlur={blurButton}
-                            onPress={() => onDetails(current)}
+                            onPress={() => {
+                                leaveWith('info');
+                                onDetails(current);
+                            }}
                             accessibilityRole="button"
                             accessibilityLabel={`Más detalles de ${current.title}`}
                             style={({ focused }) => [styles.button, focused && styles.buttonFocused]}
