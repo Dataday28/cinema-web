@@ -230,6 +230,7 @@ export function LibraryScreen({ kind, session }: Props) {
             <View style={styles.screen}>
                 <TvHero
                     featured={heroItems}
+                    session={session}
                     previewStore={preview.store}
                     previewFallback={pages.items[0]?.media ?? null}
                     heroMode={preview.heroMode}

@@ -30,7 +30,9 @@ export function createWebDeviceProfile(): DeviceProfile {
                 Type: DlnaProfileType.Video,
                 Container: 'mp4,m4v',
                 VideoCodec: 'h264,hevc,av1',
-                AudioCodec: 'aac,mp3',
+                AudioCodec: capabilities.opusMp4
+                    ? 'aac,mp3,opus'
+                    : 'aac,mp3',
             },
 
             {

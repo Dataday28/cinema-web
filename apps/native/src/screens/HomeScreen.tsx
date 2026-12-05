@@ -179,6 +179,7 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
             <View style={styles.container}>
                 <TvHero
                     featured={featured}
+                    session={session}
                     previewStore={preview.store}
                     previewFallback={rows[0]?.items[0]?.media ?? null}
                     heroMode={preview.heroMode}

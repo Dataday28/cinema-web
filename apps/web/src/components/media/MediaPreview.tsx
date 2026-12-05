@@ -9,7 +9,7 @@ import { Play, Plus, Check, ChevronDown } from "lucide-react";
 import { useFavorites } from '../../hooks/useFavorites';
 import { useAuth } from '../../context/AuthContext';
 import { getMediaTrailers, type TrailerInfo } from '../../services/jellyfin/traileres';
-import { YouTubePreview } from './YouTubePreview';
+import { TrailerPlayer } from './TrailerPlayer';
 import { Volume2, VolumeX } from 'lucide-react';
 import { activatePreview, subscribeToPreview } from '../../utils/previewCoordinator';
 import { sortTrailers } from '../../utils/trailerSelector';
@@ -98,6 +98,7 @@ export function MediaPreview({
         useState<TrailerInfo[]>([]);
 
     const [trailerIndex, setTrailerIndex] = useState(0);
+    const currentTrailer = availableTrailers[trailerIndex];
 
     useEffect(() => {
         return subscribeToPreview((activeId) => {
@@ -387,11 +388,12 @@ export function MediaPreview({
                     `}
                 />
 
-                {showTrailer && trailerId && !trailerFinished && (
+                {showTrailer && trailerId && currentTrailer && !trailerFinished && (
                     <div className="absolute inset-0">
-                        <YouTubePreview
-                            key={trailerId}
-                            videoId={trailerId}
+                        {/* Local de Jellyfin o de YouTube (V12.7d3). */}
+                        <TrailerPlayer
+                            key={`${currentTrailer.provider}-${trailerId}`}
+                            trailer={currentTrailer}
                             muted={trailerMuted}
                             syncMuteOnReady
                             onReady={handleTrailerReady}

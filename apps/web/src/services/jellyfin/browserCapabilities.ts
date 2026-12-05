@@ -4,6 +4,8 @@ export interface BrowserCapabilities {
     av1: boolean;
 
     aac: boolean;
+    /** Opus dentro de MP4 (yt-dlp descarga así los tráileres en AV1). */
+    opusMp4: boolean;
     ac3: boolean;
     eac3: boolean;
 
@@ -60,6 +62,13 @@ export function getBrowserCapabilities():
             ),
 
         aac: true,
+
+        opusMp4:
+            Boolean(
+                video.canPlayType(
+                    'video/mp4; codecs="opus"'
+                )
+            ),
 
         // Conservador por ahora.
         ac3: false,

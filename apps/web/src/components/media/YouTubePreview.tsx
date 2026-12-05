@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-interface YouTubePreviewProps {
+export interface YouTubePreviewProps {
     videoId: string;
     muted: boolean;
     /**

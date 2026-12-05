@@ -5,7 +5,7 @@ import { usePreviewSettings } from '../../context/PreviewSettingsContext';
 import { getMediaTrailers, type TrailerInfo } from '../../services/jellyfin/traileres';
 import { sortTrailers } from '../../utils/trailerSelector';
 import { activatePreview, subscribeToPreview } from '../../utils/previewCoordinator';
-import { YouTubePreview } from './YouTubePreview';
+import { TrailerPlayer } from './TrailerPlayer';
 
 /**
  * waiting: esperando la demora, pidiendo tráileres o cargando YouTube.
@@ -43,7 +43,7 @@ interface TrailerBackdropProps {
 }
 
 /**
- * Tráiler de YouTube a pantalla completa del contenedor, sobre su imagen de
+ * Tráiler (local de Jellyfin o, si no hay, de YouTube; V12.7d3) a pantalla completa del contenedor, sobre su imagen de
  * fondo, como en las vistas previas. Montarlo con `key={itemId}`: el estado
  * pertenece a un único elemento. Sin tráiler o si falla, no pinta nada y se
  * sigue viendo la imagen del contenedor.
@@ -240,9 +240,10 @@ export function TrailerBackdrop({
                         -translate-x-1/2 -translate-y-1/2
                     "
                 >
-                    <YouTubePreview
-                        key={trailer.id}
-                        videoId={trailer.id}
+                    {/* Local de Jellyfin o de YouTube (V12.7d3). */}
+                    <TrailerPlayer
+                        key={`${trailer.provider}-${trailer.id}`}
+                        trailer={trailer}
                         muted={muted}
                         syncMuteOnReady
                         onReady={handleReady}

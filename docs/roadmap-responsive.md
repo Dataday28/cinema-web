@@ -653,7 +653,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
         con `flex: 1` en la FlatList medía 1 dp).
       - Rendimiento de la cuadrícula: celdas memorizadas (`GridCell`) con callbacks estables, para no volver a
         dibujar todas las tarjetas cada vez que cambia la vista previa; `windowSize` 7 en la TV.
-    - **c4 — Ajustes al validar la c3** (hechos, pendientes de validar):
+    - **c4 — Ajustes al validar la c3** ✅ validada:
       - Botones del hero más estrechos (170) y menos redondos (radio 8); "Más información" → "Más detalles".
       - Hero: la imagen ocupa todo el ancho y el degradado es más suave (izquierda y abajo), como si la
         imagen abarcara toda la pantalla. La vista previa al bajar sigue igual.
@@ -668,6 +668,48 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
         pequeños en la TV.
   - **d — Tráiler en la vista previa.** Tras unos segundos con el foco quieto en un título, su tráiler de YouTube
     (silenciado) sustituye a la imagen; se detiene al mover el foco, al cambiar de pantalla o al salir de la app.
+    - ✅ Validada (con d2 y d3). `TvPreview` monta `TrailerBackdrop` (el del móvil) sobre el fondo, con
+      `key` del título: unos 2 s después de dejar el foco quieto busca el tráiler y lo muestra con un fundido,
+      siempre silenciado; al mover el foco se desmonta. Se detiene al cambiar de sección o de pantalla
+      (`useIsFocused`) o al salir de la app (`useAppActive`); no se reanuda hasta cambiar de título.
+    - También en el hero: el destacado reproduce su tráiler; mientras se prepara o se ve no pasa al siguiente,
+      y al terminar avanza (como el hero del móvil).
+    - En la TV el WebView de YouTube es enfocable y le quitaría el foco al mando: va dentro de un
+      `TVFocusGuideView focusable={false}` (bloquea el foco de lo que contiene).
+    - Con el tráiler en marcha, un degradado oscuro arriba: el menú se lee sobre vídeos claros y tapa las
+      bandas negras de los vídeos más panorámicos.
+    - **d2 — Rendimiento (al validar la d: vídeo lento, app lenta y un cierre en la TV).** La TV tiene 1,9 GB
+      de RAM; el registro mostró un fallo nativo del hilo de dibujo y un cierre por falta de memoria. YouTube
+      elige la calidad por el tamaño del reproductor en píxeles, y a pantalla completa pedía 1080p.
+      - En la TV el reproductor se dibuja con 720 px de alto (720p; mínimo 210 dp, YouTube no reproduce por
+        debajo de 200) y se amplía hasta cubrir la caja, recortando un 18 % arriba y abajo.
+      - Al ampliarse también crecen el nombre del canal y el icono de reproducir que YouTube pinta al
+        empezar: el vídeo se muestra 2,5 s después de arrancar, cuando ya no están.
+      - Vista previa: espera de 3 s más antes de buscar el tráiler (no se crea un reproductor por cada tarjeta
+        al recorrer las filas). El hero mantiene la espera corta.
+      - Si el proceso del WebView muere (`onRenderProcessGone`), se quita el tráiler y queda la imagen.
+      - Si sigue pesando: bajar a 480p (`TV_PLAYER_PX`) o dejar el tráiler solo en el hero.
+    - **d3 — Tráileres locales de Jellyfin (web, móvil y TV)** ✅ validada (mucho más fluido). Ya no se cierra, pero el tráiler de YouTube sigue
+      lento en la TV; el usuario descarga los tráileres en las carpetas de los títulos (Jellyfin los reconoce).
+      Ahora se prueban primero los locales y, si no hay o fallan, los de YouTube.
+      - `core`: `TrailerInfo` distingue `local` (id del elemento de Jellyfin del tráiler) y `youtube`;
+        `getMediaTrailers` pide a la vez el elemento (tráileres remotos) y `getLocalTrailers` (si esta falla,
+        quedan los remotos); `sortTrailers` pone los locales delante y dentro de cada grupo ordena por idioma.
+      - App (móvil y TV): `LocalTrailer` con `expo-video` (reproductor nativo, sin WebView): la fuente sale de
+        `getPlayback` (directa si el aparato puede, si no convertida), con el token en la cabecera; `TextureView`
+        para que funcione el fundido. Sin el truco de tamaño ni la espera de YouTube. En la TV, dentro del mismo
+        contenedor no enfocable.
+      - Web: `TrailerPlayer` elige entre `LocalTrailerPreview` (`<video>`, solo reproducción directa con la
+        fuente de las vistas previas, `getPreviewSource`) y `YouTubePreview`; lo usan `TrailerBackdrop` (hero y
+        detalles) y `MediaPreview`. Si el navegador no deja empezar con sonido, empieza silenciado.
+      - No se informa de la reproducción al servidor: el tráiler no cambia progreso ni queda como visto. Si el
+        servidor convierte el tráiler (emulador), la conversión la cierra Jellyfin al dejar de pedirse (la SDK
+        no tiene la llamada para detenerla).
+    - **d4 — Ajuste final de tráileres** ⏳ pendiente de validar.
+      - Web: el perfil del navegador acepta audio Opus dentro de MP4 si el navegador puede (yt-dlp baja así los
+        tráileres AV1); antes esos tráileres locales no se reproducían en la web.
+      - TV: solo tráileres locales; sin tráiler local queda la imagen (YouTube ya no se usa en la TV). Se quitó
+        el código del reproductor pequeño ampliado y la espera de YouTube. Móvil y web sin cambios.
   - **e — Detalles a pantalla completa.** Tráiler (si lo hay; sigue reproduciéndose, con botón de silencio) o
     imagen a toda la pantalla; a la izquierda logo/título, datos, géneros, botones y sinopsis, visibles sin
     bajar. Foco inicial en "Reproducir"; al bajar, temporadas y episodios, y después el reparto.

@@ -141,6 +141,8 @@ export function YouTubeTrailer({ videoId, muted, onReady, onEnded, onError, onBu
             onShouldStartLoadWithRequest={allowNavigation}
             onMessage={handleMessage}
             onError={fail}
+            // El proceso del WebView murió (p. ej. sin memoria): quitar el tráiler y dejar la imagen.
+            onRenderProcessGone={fail}
             onHttpError={(event: WebViewHttpErrorEvent) => {
                 // Solo la página principal; los recursos de YouTube van aparte.
                 if (event.nativeEvent.url.startsWith(PLAYER_ORIGIN)) fail();

@@ -37,6 +37,18 @@ describe('sortTrailers', () => {
         expect(sortTrailers(input, 'auto').map((item) => item.id)).toEqual(['a', 'b', 'c']);
     });
 
+    it('los tráileres locales van antes que los de YouTube', () => {
+        const local = (id: string, name: string): TrailerInfo => ({ id, name, provider: 'local' });
+        const sorted = sortTrailers([
+            trailer('yt-latino', 'Tráiler oficial latino'),
+            local('local-teaser', 'Teaser'),
+            trailer('yt', 'Trailer'),
+            local('local', 'Trailer'),
+        ], 'es');
+
+        expect(sorted.map((item) => item.id)).toEqual(['local', 'local-teaser', 'yt-latino', 'yt']);
+    });
+
     it('no modifica la lista original', () => {
         const input = [trailer('teaser', 'Teaser'), trailer('t', 'Trailer')];
         const copy = [...input];

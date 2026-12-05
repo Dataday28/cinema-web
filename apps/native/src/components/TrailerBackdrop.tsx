@@ -2,9 +2,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { getMediaTrailers, type TrailerInfo } from '@jellyfin-cinema/core/jellyfin/trailers';
 import { sortTrailers } from '@jellyfin-cinema/core/utils/trailerSelector';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+    Animated,
+    Platform,
+    Pressable,
+    StyleSheet,
+    TVFocusGuideView,
+    View,
+    type StyleProp,
+    type ViewStyle,
+} from 'react-native';
 
 import type { StoredSession } from '../jellyfin/session';
+import { LocalTrailer } from './LocalTrailer';
 import { YouTubeTrailer } from './YouTubeTrailer';
 
 /**
@@ -28,6 +38,8 @@ const OVERSCAN = 60;
 interface Props {
     /** Elemento cuyos tráileres remotos se buscan. Montar con `key={itemId}`. */
     itemId: string;
+    /** Espera antes de buscar el tráiler (por defecto 1,5 s, como la web). */
+    startDelayMs?: number;
     session: StoredSession;
     /** Tamaño del contenedor: el vídeo 16:9 lo cubre entero (recortando). */
     width: number;
@@ -44,14 +56,20 @@ interface Props {
 }
 
 /**
- * Tráiler de YouTube sobre la imagen de un hero (V12.6c), como
+ * Tráiler sobre la imagen de un hero (V12.6c), como
  * `TrailerBackdrop` de la web: tras una pequeña demora busca los tráileres
  * (`core`), elige el mejor en español y lo muestra con un fundido; si no hay
  * o falla, prueba el siguiente o deja la imagen. Solo pinta el vídeo: el botón
  * de sonido lo coloca cada pantalla (`onPlayingChange`).
+ *
+ * V12.7d3: primero los tráileres locales de Jellyfin (reproductor nativo,
+ * `LocalTrailer`); si no hay o fallan, los de YouTube (`YouTubeTrailer`).
+ * En la TV solo los locales: YouTube (WebView) era demasiado pesado; sin
+ * tráiler local queda la imagen.
  */
 export function TrailerBackdrop({
     itemId,
+    startDelayMs = START_DELAY_MS,
     session,
     width,
     height,
@@ -91,7 +109,10 @@ export function TrailerBackdrop({
                 .then((found) => {
                     if (cancelled) return;
 
-                    const sorted = sortTrailers(found, LANGUAGE);
+                    const sorted = sortTrailers(
+                        Platform.isTV ? found.filter((trailer) => trailer.provider === 'local') : found,
+                        LANGUAGE
+                    );
 
                     if (sorted.length === 0) {
                         setPhase('done');
@@ -105,13 +126,13 @@ export function TrailerBackdrop({
                     // Sin detalles en el registro: solo se queda la imagen.
                     if (!cancelled) setPhase('done');
                 });
-        }, START_DELAY_MS);
+        }, startDelayMs);
 
         return () => {
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [needsTrailers, itemId, session]);
+    }, [needsTrailers, itemId, session, startDelayMs]);
 
     // Fundido de entrada al reproducir y de salida al terminar; mientras carga
     // más vídeo se ve la imagen (no la rueda de YouTube).
@@ -194,27 +215,40 @@ export function TrailerBackdrop({
     const videoWidth = Math.max(width, ((height + OVERSCAN * 2) * 16) / 9);
     const videoHeight = (videoWidth * 9) / 16;
 
+    const box = {
+        position: 'absolute' as const,
+        width: videoWidth,
+        height: videoHeight,
+        left: (width - videoWidth) / 2,
+        top: (height - videoHeight) / 2,
+    };
+    // Local (V12.7d3): el reproductor nativo cubre la caja ("cover"), sin márgenes ni ampliación.
+    const localBox = { position: 'absolute' as const, left: 0, top: 0, width, height };
+    const callbacks = {
+        muted,
+        onReady: () => setPhase((value) => (value === 'waiting' ? 'playing' : value)),
+        onEnded: () => setPhase((value) => (value === 'playing' ? 'fading' : value)),
+        onError: handleError,
+        onBuffering: setBuffering,
+    };
+    const local = trailer.provider === 'local';
+    const player = local ? (
+        <LocalTrailer key={`local-${trailer.id}`} trailerId={trailer.id} session={session} {...callbacks} />
+    ) : (
+        <YouTubeTrailer key={trailer.id} videoId={trailer.id} {...callbacks} />
+    );
+
     return (
         <Animated.View style={[styles.layer, { opacity }]} pointerEvents="none">
-            <View
-                style={{
-                    position: 'absolute',
-                    width: videoWidth,
-                    height: videoHeight,
-                    left: (width - videoWidth) / 2,
-                    top: (height - videoHeight) / 2,
-                }}
-            >
-                <YouTubeTrailer
-                    key={trailer.id}
-                    videoId={trailer.id}
-                    muted={muted}
-                    onReady={() => setPhase((current) => (current === 'waiting' ? 'playing' : current))}
-                    onEnded={() => setPhase((current) => (current === 'playing' ? 'fading' : current))}
-                    onError={handleError}
-                    onBuffering={setBuffering}
-                />
-            </View>
+            {/* TV: el reproductor es enfocable y le quitaría el foco al mando;
+                aquí no se puede enfocar nada (V12.7d). */}
+            {Platform.isTV ? (
+                <TVFocusGuideView focusable={false} style={localBox}>
+                    {player}
+                </TVFocusGuideView>
+            ) : (
+                <View style={local ? localBox : box}>{player}</View>
+            )}
         </Animated.View>
     );
 }

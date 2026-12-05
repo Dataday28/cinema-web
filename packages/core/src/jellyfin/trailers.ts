@@ -3,16 +3,30 @@ import { getLibraryApi } from '@jellyfin/sdk/lib/utils/api/library-api';
 import { createJellyfinApi } from './client';
 
 /**
- * Tráileres remotos (YouTube) de un elemento de Jellyfin. Compartido por la
- * web (Hero, detalles, vistas previas) y la app nativa (V12.6c); antes estaba
- * en `apps/web/src/services/jellyfin/traileres.ts`.
+ * Tráileres de un elemento de Jellyfin. Compartido por la web (Hero, detalles,
+ * vistas previas) y la app nativa (V12.6c); antes estaba en
+ * `apps/web/src/services/jellyfin/traileres.ts`.
+ *
+ * - `local` (V12.7d3): archivo de tráiler en la carpeta del título, que
+ *   Jellyfin reconoce como elemento propio; `id` es el de ese elemento y se
+ *   reproduce como cualquier vídeo del servidor (cada app con su autenticación).
+ * - `youtube`: tráiler remoto de los metadatos; `id` es el del vídeo.
+ *
+ * Se prefieren los locales (ver `sortTrailers`): no dependen de YouTube y pesan
+ * menos que su reproductor web, sobre todo en la TV.
  */
-export interface TrailerInfo {
-    id: string;
-    name: string;
-    provider: 'youtube';
-    embedUrl: string;
-}
+export type TrailerInfo =
+    | {
+          id: string;
+          name: string;
+          provider: 'local';
+      }
+    | {
+          id: string;
+          name: string;
+          provider: 'youtube';
+          embedUrl: string;
+      };
 
 interface TrailerCacheEntry {
     trailers: TrailerInfo[];
@@ -93,15 +107,28 @@ export async function getMediaTrailers({ itemId, userId, accessToken }: GetTrail
     const request = (async (): Promise<TrailerInfo[]> => {
         const api = createJellyfinApi(accessToken);
 
-        const response = await getLibraryApi(api).getItem({
-            itemId,
-            userId,
-        });
+        const libraryApi = getLibraryApi(api);
+
+        // Los locales van aparte; si esa petición falla, quedan los de YouTube.
+        const [response, localTrailers] = await Promise.all([
+            libraryApi.getItem({ itemId, userId }),
+            libraryApi
+                .getLocalTrailers({ itemId, userId })
+                .then((result) => result.data)
+                .catch(() => []),
+        ]);
 
         const remoteTrailers = response.data.RemoteTrailers ?? [];
 
         const trailers: TrailerInfo[] = [];
         const seen = new Set<string>();
+
+        for (const local of localTrailers) {
+            if (!local.Id || seen.has(local.Id)) continue;
+
+            seen.add(local.Id);
+            trailers.push({ id: local.Id, name: local.Name ?? 'Tráiler', provider: 'local' });
+        }
 
         for (const trailer of remoteTrailers) {
             if (!trailer.Url) continue;

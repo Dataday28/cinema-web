@@ -53,6 +53,18 @@ function getTrailerScore(trailer: TrailerInfo, language: TrailerLanguage): numbe
     return score;
 }
 
+/** Primero los locales (archivos en el servidor), después los de YouTube. */
+function providerRank(trailer: TrailerInfo): number {
+    return trailer.provider === 'local' ? 0 : 1;
+}
+
+/**
+ * Orden de prueba: los tráileres locales antes que los de YouTube (V12.7d3) y,
+ * dentro de cada grupo, el que mejor encaja con el idioma (si empatan, el
+ * orden original).
+ */
 export function sortTrailers(trailers: TrailerInfo[], language: TrailerLanguage = 'auto'): TrailerInfo[] {
-    return [...trailers].sort((a, b) => getTrailerScore(b, language) - getTrailerScore(a, language));
+    return [...trailers].sort(
+        (a, b) => providerRank(a) - providerRank(b) || getTrailerScore(b, language) - getTrailerScore(a, language)
+    );
 }

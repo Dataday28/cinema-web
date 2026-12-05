@@ -14,12 +14,18 @@ import {
 import { ActivityIndicator, Animated, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useAllowPreferredFocus } from '../context/TvMenu';
+import { useAppActive } from '../hooks/useAppActive';
 import type { PosterItem } from '../jellyfin/library';
+import type { StoredSession } from '../jellyfin/session';
 import { formatRuntime } from '../theme/format';
 import { TV_SAFE_X, TV_TOP_MENU_HEIGHT, tvFont } from '../theme/tv';
+import { TrailerBackdrop } from './TrailerBackdrop';
 
 /** Espera tras mover el foco antes de cambiar la vista previa (al pasar rápido no parpadea). */
 const FOCUS_DELAY_MS = 250;
+
+/** Espera con el foco quieto antes de buscar el tráiler de la vista previa (más la de arriba). */
+const PREVIEW_TRAILER_DELAY_MS = 3000;
 
 /** Cada cuánto pasa el hero al siguiente destacado. */
 const HERO_INTERVAL_MS = 8000;
@@ -137,6 +143,14 @@ interface PreviewProps {
     hero?: boolean;
     /** Encima de la imagen y sin fundido al cambiar de título (botones del hero). */
     children?: ReactNode;
+    /** Tráiler de YouTube (silenciado) sobre el fondo tras unos segundos (V12.7d). */
+    trailer?: {
+        session: StoredSession;
+        /** `false`: se detiene y queda la imagen (pantalla oculta o app en segundo plano). */
+        enabled: boolean;
+        onActiveChange?: (active: boolean) => void;
+        onEnded?: () => void;
+    };
 }
 
 /**
@@ -146,7 +160,7 @@ interface PreviewProps {
  * superior queda encima. Ocupa todo el ancho (sale de los márgenes de la
  * pantalla) y cambia con un fundido corto.
  */
-export function TvPreview({ item, height, hero = false, children }: PreviewProps) {
+export function TvPreview({ item, height, hero = false, children, trailer }: PreviewProps) {
     const halfHeight = useTvPreviewHeight();
     const { width: screenWidth } = useWindowDimensions();
     // El fondo mantiene su proporción y se ancla arriba: en la vista previa (más
@@ -158,6 +172,7 @@ export function TvPreview({ item, height, hero = false, children }: PreviewProps
     const [logoRatio, setLogoRatio] = useState<{ url: string; ratio: number } | null>(null);
     const [logoFailed, setLogoFailed] = useState<string | null>(null);
     const [failed, setFailed] = useState<string[]>([]);
+    const [trailerPlaying, setTrailerPlaying] = useState(false);
 
     useEffect(() => {
         opacity.setValue(0);
@@ -191,6 +206,25 @@ export function TvPreview({ item, height, hero = false, children }: PreviewProps
                                 onError={() => setFailed((list) => [...list, backdrop])}
                             />
                         )}
+                        {/* Con el foco quieto en el título, su tráiler sustituye a la imagen;
+                            al cambiar de título se desmonta (`key`) y se detiene. */}
+                        {trailer && (
+                            <TrailerBackdrop
+                                key={item.id}
+                                itemId={item.id}
+                                // Vista previa: más espera, para no crear un reproductor por cada
+                                // tarjeta al recorrer las filas (pesa en la TV).
+                                startDelayMs={hero ? undefined : PREVIEW_TRAILER_DELAY_MS}
+                                session={trailer.session}
+                                width={backdropWidth}
+                                height={backdropHeight}
+                                enabled={trailer.enabled}
+                                muted
+                                onActiveChange={trailer.onActiveChange}
+                                onPlayingChange={setTrailerPlaying}
+                                onEnded={trailer.onEnded}
+                            />
+                        )}
                         <LinearGradient
                             // Hero: degradado más suave, para que la imagen parezca ocupar toda la
                             // pantalla (lo justo para leer el texto a la izquierda).
@@ -201,6 +235,15 @@ export function TvPreview({ item, height, hero = false, children }: PreviewProps
                             style={StyleSheet.absoluteFill}
                         />
                     </View>
+                    {/* Con el tráiler, oscurece arriba: el menú se lee sobre vídeos claros y
+                        se tapan las bandas negras de los vídeos más panorámicos. */}
+                    {trailerPlaying && (
+                        <LinearGradient
+                            colors={['rgba(0,0,0,0.85)', 'rgba(0,0,0,0)']}
+                            style={styles.topShade}
+                            pointerEvents="none"
+                        />
+                    )}
                     {/* Abajo, hacia las filas. */}
                     <LinearGradient
                         colors={['rgba(0,0,0,0)', '#000']}
@@ -286,6 +329,8 @@ interface HeroProps {
     onHeroFocus?: () => void;
     /** El foco inicial de la pantalla va al botón Reproducir. */
     preferFocus?: boolean;
+    /** Para buscar los tráileres (V12.7d). */
+    session: StoredSession;
 }
 
 /**
@@ -310,6 +355,7 @@ export function TvHero({
     loadingId,
     onHeroFocus,
     preferFocus = false,
+    session,
 }: HeroProps) {
     const previewItem = useSyncExternalStore(previewStore.subscribe, previewStore.get) ?? previewFallback;
     const { height: screenHeight } = useWindowDimensions();
@@ -360,15 +406,29 @@ export function TvHero({
 
     // Pasa solo al siguiente mientras se ve el hero (el cambio manual reinicia la
     // cuenta). No en las secciones que siguen montadas sin verse.
+    // Tampoco mientras el destacado prepara o muestra su tráiler (al terminar, pasa al siguiente).
     const screenFocused = useIsFocused();
+    const appActive = useAppActive();
+    const [trailerActive, setTrailerActive] = useState(false);
 
     useEffect(() => {
-        if (!showHero || !screenFocused || featured.length <= 1) return;
+        if (!showHero || !screenFocused || trailerActive || featured.length <= 1) return;
 
         const timer = setTimeout(() => setIndex((current) => (current + 1) % featured.length), HERO_INTERVAL_MS);
 
         return () => clearTimeout(timer);
-    }, [showHero, screenFocused, featured.length, index]);
+    }, [showHero, screenFocused, trailerActive, featured.length, index]);
+
+    // Tráiler del destacado (hero) o del título enfocado (vista previa); se
+    // detiene al cambiar de pantalla o al salir de la app.
+    const trailer = {
+        session,
+        enabled: screenFocused && appActive,
+        onActiveChange: setTrailerActive,
+        onEnded: () => {
+            if (showHero && featured.length > 1) move(1);
+        },
+    };
 
     const current = hasHero ? featured[index % featured.length] : null;
     const move = (step: number) => setIndex((value) => (value + step + featured.length) % featured.length);
@@ -390,10 +450,10 @@ export function TvHero({
         focusView(lastButton.current === 'info' ? infoRef.current : playRef.current);
     };
 
-    if (!current) return <TvPreview item={previewItem} />;
+    if (!current) return <TvPreview item={previewItem} trailer={trailer} />;
 
     return (
-        <TvPreview item={showHero ? current : previewItem} height={animatedHeight} hero={showHero}>
+        <TvPreview item={showHero ? current : previewItem} height={animatedHeight} hero={showHero} trailer={trailer}>
             {/* Sin aplanar (Fabric): al cambiar la opacidad, la vista se quitaba y el
                 botón enfocado se volvía a crear, perdiendo el foco. */}
             <View style={[styles.actions, !showHero && styles.hidden]} collapsable={false}>
@@ -493,6 +553,13 @@ const styles = StyleSheet.create({
         top: 0,
         right: 0,
         minHeight: '100%',
+    },
+    topShade: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: TV_TOP_MENU_HEIGHT * 2,
     },
     info: {
         position: 'absolute',
