@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SHOW_FOCUS, tvFont } from '../theme/tv';
 
@@ -11,6 +11,8 @@ interface Props {
     showTracks: boolean;
     onBack: () => void;
     onOpenTracks: () => void;
+    /** Volver a empezar (solo la TV, V12.7h). */
+    onRestart?: () => void;
 }
 
 /**
@@ -19,12 +21,13 @@ interface Props {
  * una tecla del mando. Solo la flecha sale del reproductor; la información
  * (modo y motivo de la conversión) se abre con su botón.
  */
-export function PlayerHeader({ title, details, showTracks, onBack, onOpenTracks }: Props) {
+export function PlayerHeader({ title, details, showTracks, onBack, onOpenTracks, onRestart }: Props) {
     const [infoOpen, setInfoOpen] = useState(false);
     const infoLines = details ? details.split(' · ') : [];
 
     return (
-        <View style={styles.header}>
+        // TV (V12.7h): sin franja oscura detrás.
+        <View style={[styles.header, Platform.isTV && styles.headerTv]}>
             <View style={styles.bar}>
                 <Pressable
                     onPress={onBack}
@@ -39,6 +42,18 @@ export function PlayerHeader({ title, details, showTracks, onBack, onOpenTracks 
                 <Text style={styles.title} numberOfLines={1}>
                     {title}
                 </Text>
+
+                {onRestart && (
+                    <Pressable
+                        onPress={onRestart}
+                        accessibilityRole="button"
+                        accessibilityLabel="Volver a empezar"
+                        hitSlop={8}
+                        style={({ focused, pressed }) => [styles.button, ((SHOW_FOCUS && focused) || pressed) && styles.focused]}
+                    >
+                        <Ionicons name="play-skip-back-outline" size={22} color="#fff" />
+                    </Pressable>
+                )}
 
                 {infoLines.length > 0 && (
                     <Pressable
@@ -94,6 +109,9 @@ const styles = StyleSheet.create({
         paddingTop: 16,
         paddingBottom: 24,
         backgroundColor: 'rgba(0,0,0,0.45)',
+    },
+    headerTv: {
+        backgroundColor: 'transparent',
     },
     bar: {
         flexDirection: 'row',

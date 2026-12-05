@@ -759,14 +759,20 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
       contraseña. Mantener pulsado quita el perfil (e invalida su token). Atrás en el formulario vuelve a los
       perfiles. Las sesiones guardadas de antes pasan a perfiles al arrancar.
     - Cerrar sesión ya no invalida el token: vuelve a los perfiles para entrar sin contraseña.
-  - f6. ⏳ Pendiente de validar. Menú de perfil de la TV: era un `Modal` (otra ventana que tarda en recibir el
+  - f6. ✅ Validada. Menú de perfil de la TV: era un `Modal` (otra ventana que tarda en recibir el
     foco) y una flecha pulsada justo al abrirlo movía el foco por la pantalla de detrás, que se quedaba
     iluminada (p. ej. la tecla Espacio de Buscar). Ahora se dibuja en la misma ventana con el foco atrapado
     (`TVFocusGuideView trapFocus*`), Atrás lo cierra y el foco vuelve al avatar.
-  - g. ⏳ Pendiente de validar. Miniaturas al saltar con el mando (trickplay): izquierda/derecha (y mantener,
+  - g. ✅ Validada. Miniaturas al saltar con el mando (trickplay): izquierda/derecha (y mantener,
     retroceder/avanzar) ya no saltan en cada pulsación: mueven un destino que la barra muestra con la miniatura
     y el tiempo encima (240 de ancho, mismas imágenes que el móvil, V12.6h). El salto se hace 0,7 s después de
     la última pulsación (`SCRUB_COMMIT_MS`): menos cargas del vídeo al saltar varias veces.
+  - h. ⏳ Pendiente de validar (h1 validada). Rediseño de los controles del reproductor en la TV: sin -10/+10 s;
+    abajo, en una fila, reproducir/pausa (solo el icono, más pequeño; con el foco, círculo blanco), tiempo, barra
+    (64 de margen a los lados) y tiempo restante; sin borde azul en el foco; arriba, "Volver a empezar" y sin la
+    franja oscura. h2: el punto de la barra solo aparece al adelantar o atrasar, más pequeño (18).
+  - Pendiente de revisar: al salir del reproductor se vuelve a Inicio aunque la película se abrió desde
+    Películas (visto en el emulador; comprobar si ya pasaba antes).
 
 ### V12.8 — Distribución ⏳
 

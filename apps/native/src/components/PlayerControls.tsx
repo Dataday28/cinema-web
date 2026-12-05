@@ -25,6 +25,8 @@ interface Props {
     onSeek: (seconds: number) => void;
     onInteraction: () => void;
     onSeekBarFocusChange: (focused: boolean) => void;
+    /** Volver a empezar (TV, V12.7h). */
+    onRestart: () => void;
     /** Miniaturas de la barra (si el servidor las tiene). */
     seekPreview?: SeekPreview;
     /** TV: destino del salto con el mando, aún sin hacer (V12.7g). */
@@ -36,6 +38,10 @@ interface Props {
  * TV se ve siempre qué está enfocado (borde blanco) y en el móvil se manejan
  * con toques. Arriba, salir y pistas; en el centro, -10 s, reproducir/pausa y
  * +10 s; abajo, la barra de progreso.
+ *
+ * TV (V12.7h): sin -10/+10 s (salta con izquierda/derecha); abajo, en una fila,
+ * reproducir/pausa (solo el icono), el tiempo, la barra y el tiempo restante.
+ * Arriba, además, "Volver a empezar".
  */
 export function PlayerControls({
     title,
@@ -52,6 +58,7 @@ export function PlayerControls({
     onSeek,
     onInteraction,
     onSeekBarFocusChange,
+    onRestart,
     seekPreview,
     scrubPosition,
 }: Props) {
@@ -66,33 +73,65 @@ export function PlayerControls({
                 showTracks={showTracks}
                 onBack={onBack}
                 onOpenTracks={onOpenTracks}
+                onRestart={Platform.isTV ? onRestart : undefined}
             />
 
-            <View style={styles.center} pointerEvents="box-none">
-                <ControlButton icon="replay-10" label="Retroceder 10 segundos" onPress={() => onSkip(-10)} />
-                <ControlButton
-                    icon={playing ? 'pause' : 'play-arrow'}
-                    label={playing ? 'Pausar' : 'Reproducir'}
-                    onPress={onTogglePlay}
-                    large
-                    hasTVPreferredFocus={Platform.isTV && focusTarget === 'play'}
-                />
-                <ControlButton icon="forward-10" label="Avanzar 10 segundos" onPress={() => onSkip(10)} />
-            </View>
+            {Platform.isTV ? (
+                <View style={[styles.bottom, styles.tvBottom]}>
+                    <Pressable
+                        onPress={onTogglePlay}
+                        hasTVPreferredFocus={focusTarget === 'play'}
+                        accessibilityRole="button"
+                        accessibilityLabel={playing ? 'Pausar' : 'Reproducir'}
+                        style={({ focused }) => [styles.tvPlay, focused && styles.tvPlayFocused]}
+                    >
+                        {({ focused }) => (
+                            <MaterialIcons name={playing ? 'pause' : 'play-arrow'} size={30} color={focused ? '#000' : '#fff'} />
+                        )}
+                    </Pressable>
+                    <View style={styles.tvSeek}>
+                        <SeekBar
+                            position={position}
+                            duration={duration}
+                            onSeek={onSeek}
+                            onInteraction={onInteraction}
+                            onPress={onTogglePlay}
+                            onFocusChange={onSeekBarFocusChange}
+                            hasTVPreferredFocus={focusTarget === 'seek'}
+                            preview={seekPreview}
+                            scrubPosition={scrubPosition}
+                        />
+                    </View>
+                </View>
+            ) : (
+                <>
+                <View style={styles.center} pointerEvents="box-none">
+                    <ControlButton icon="replay-10" label="Retroceder 10 segundos" onPress={() => onSkip(-10)} />
+                    <ControlButton
+                        icon={playing ? 'pause' : 'play-arrow'}
+                        label={playing ? 'Pausar' : 'Reproducir'}
+                        onPress={onTogglePlay}
+                        large
+                        hasTVPreferredFocus={Platform.isTV && focusTarget === 'play'}
+                    />
+                    <ControlButton icon="forward-10" label="Avanzar 10 segundos" onPress={() => onSkip(10)} />
+                </View>
 
-            <View style={styles.bottom} pointerEvents="box-none">
-                <SeekBar
-                    position={position}
-                    duration={duration}
-                    onSeek={onSeek}
-                    onInteraction={onInteraction}
-                    onPress={onTogglePlay}
-                    onFocusChange={onSeekBarFocusChange}
-                    hasTVPreferredFocus={Platform.isTV && focusTarget === 'seek'}
-                    preview={seekPreview}
-                    scrubPosition={scrubPosition}
-                />
-            </View>
+                <View style={styles.bottom} pointerEvents="box-none">
+                    <SeekBar
+                        position={position}
+                        duration={duration}
+                        onSeek={onSeek}
+                        onInteraction={onInteraction}
+                        onPress={onTogglePlay}
+                        onFocusChange={onSeekBarFocusChange}
+                        hasTVPreferredFocus={Platform.isTV && focusTarget === 'seek'}
+                        preview={seekPreview}
+                        scrubPosition={scrubPosition}
+                    />
+                </View>
+                </>
+            )}
         </View>
     );
 }
@@ -160,5 +199,27 @@ const styles = StyleSheet.create({
         left: 24,
         right: 24,
         bottom: 16,
+    },
+    // TV: más margen a los lados; la barra no ocupa todo el ancho.
+    tvBottom: {
+        left: 64,
+        right: 64,
+        bottom: 28,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+    },
+    tvPlay: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    tvPlayFocused: {
+        backgroundColor: '#fff',
+    },
+    tvSeek: {
+        flex: 1,
     },
 });

@@ -95,10 +95,17 @@ export function SeekBar({
             <View style={[styles.track, focused && styles.trackFocused]}>
                 <View style={[styles.fill, { width: `${fraction * 100}%` }]} />
             </View>
-            <View
-                style={[styles.thumb, focused && styles.thumbFocused, { left: `${fraction * 100}%` }]}
-                pointerEvents="none"
-            />
+            {/* TV (V12.7h2): el punto solo aparece al adelantar o atrasar, más pequeño. */}
+            {(!Platform.isTV || scrubPosition !== null) && (
+                <View
+                    style={[
+                        styles.thumb,
+                        Platform.isTV ? styles.thumbTv : focused && styles.thumbFocused,
+                        { left: `${fraction * 100}%` },
+                    ]}
+                    pointerEvents="none"
+                />
+            )}
         </View>
     );
 
@@ -109,47 +116,63 @@ export function SeekBar({
     const previewSeconds = Platform.isTV ? scrubPosition : scrub;
     const previewLeft = Math.min(Math.max(fraction * barWidth - previewWidth / 2, 0), barWidth - previewWidth);
 
+    const previewNode = preview && previewSeconds !== null && barWidth > 1 && (
+        <View style={[styles.preview, { left: previewLeft }]} pointerEvents="none">
+            <TrickplayPreview preview={preview} seconds={previewSeconds} width={previewWidth} />
+        </View>
+    );
+    const elapsed = <Text style={styles.time}>{formatPlayerTime(shown)}</Text>;
+    const remaining = (
+        <Text style={[styles.time, styles.timeMuted]}>-{formatPlayerTime(Math.max(0, duration - shown))}</Text>
+    );
+
+    // TV (V12.7h): una fila con los tiempos a los lados de la barra.
+    if (Platform.isTV) {
+        return (
+            <View style={styles.tvRow}>
+                {elapsed}
+                <View style={styles.tvTrack}>
+                    {previewNode}
+                    <Pressable
+                        ref={pressableRef}
+                        nextFocusLeft={selfHandle}
+                        nextFocusRight={selfHandle}
+                        onPress={onPress}
+                        hasTVPreferredFocus={hasTVPreferredFocus}
+                        accessibilityRole="adjustable"
+                        accessibilityLabel="Barra de progreso"
+                        onFocus={() => {
+                            setFocused(true);
+                            onFocusChange?.(true);
+                        }}
+                        onBlur={() => {
+                            setFocused(false);
+                            onFocusChange?.(false);
+                        }}
+                    >
+                        {track}
+                    </Pressable>
+                </View>
+                {remaining}
+            </View>
+        );
+    }
+
     return (
         <View style={styles.container}>
-            {preview && previewSeconds !== null && barWidth > 1 && (
-                <View style={[styles.preview, { left: previewLeft }]} pointerEvents="none">
-                    <TrickplayPreview preview={preview} seconds={previewSeconds} width={previewWidth} />
-                </View>
-            )}
-            {Platform.isTV ? (
-                <Pressable
-                    ref={pressableRef}
-                    nextFocusLeft={selfHandle}
-                    nextFocusRight={selfHandle}
-                    onPress={onPress}
-                    hasTVPreferredFocus={hasTVPreferredFocus}
-                    accessibilityRole="adjustable"
-                    accessibilityLabel="Barra de progreso"
-                    onFocus={() => {
-                        setFocused(true);
-                        onFocusChange?.(true);
-                    }}
-                    onBlur={() => {
-                        setFocused(false);
-                        onFocusChange?.(false);
-                    }}
-                >
-                    {track}
-                </Pressable>
-            ) : (
-                track
-            )}
+            {previewNode}
+            {track}
             <View style={styles.times}>
-                <Text style={styles.time}>{formatPlayerTime(shown)}</Text>
-                <Text style={[styles.time, styles.timeMuted]}>
-                    -{formatPlayerTime(Math.max(0, duration - shown))}
-                </Text>
+                {elapsed}
+                {remaining}
             </View>
         </View>
     );
 }
 
 const THUMB = 16;
+/** Punto de la TV al saltar: más pequeño que el enfocado de antes (25,6). */
+const THUMB_TV = 18;
 /** Ancho de la miniatura en el móvil. */
 const PREVIEW_WIDTH = 200;
 /** En la TV, algo más grande: se ve desde el sofá. */
@@ -159,6 +182,14 @@ const TOUCH_HEIGHT = 32;
 const styles = StyleSheet.create({
     container: {
         gap: 4,
+    },
+    tvRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 16,
+    },
+    tvTrack: {
+        flex: 1,
     },
     preview: {
         position: 'absolute',
@@ -192,14 +223,19 @@ const styles = StyleSheet.create({
         borderRadius: THUMB / 2,
         backgroundColor: '#fff',
     },
+    thumbTv: {
+        top: (TOUCH_HEIGHT - THUMB_TV) / 2,
+        width: THUMB_TV,
+        height: THUMB_TV,
+        marginLeft: -THUMB_TV / 2,
+        borderRadius: THUMB_TV / 2,
+    },
     thumbFocused: {
         top: (TOUCH_HEIGHT - THUMB * 1.6) / 2,
         width: THUMB * 1.6,
         height: THUMB * 1.6,
         marginLeft: (-THUMB * 1.6) / 2,
         borderRadius: (THUMB * 1.6) / 2,
-        borderWidth: 3,
-        borderColor: '#38bdf8',
     },
     times: {
         flexDirection: 'row',

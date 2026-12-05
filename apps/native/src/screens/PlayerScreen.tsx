@@ -907,6 +907,10 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                         showControls();
                     }}
                     onInteraction={showControls}
+                    onRestart={() => {
+                        seekTo(0);
+                        showControls();
+                    }}
                     onSeekBarFocusChange={(focused) => {
                         seekBarFocusedRef.current = focused;
                     }}
