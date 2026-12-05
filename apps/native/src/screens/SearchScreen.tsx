@@ -5,19 +5,20 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Field } from '../components/Field';
+import { FocusRow } from '../components/FocusRow';
 import { PosterCard } from '../components/PosterCard';
 import { useGridLayout } from '../components/PosterGrid';
 import { PosterRow, useRowCardWidth } from '../components/PosterRow';
 import { SearchBar } from '../components/SearchBar';
-import { GridSkeleton, RowSkeleton, SkeletonPulse } from '../components/Skeleton';
+import { GridSkeleton, RowSkeleton, SkeletonBlock, SkeletonPulse } from '../components/Skeleton';
+import { TV_KEYBOARD_WIDTH, TvKeyboard } from '../components/TvKeyboard';
 import { useTvMenuScroll } from '../context/TvMenu';
 import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
 import { toPosterItem, type PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
 import { openDetails } from '../navigation';
-import { TV_TOP_MENU_HEIGHT, tvFont } from '../theme/tv';
+import { SHOW_FOCUS, TV_TOP_MENU_HEIGHT, tvFont, useContentWidth } from '../theme/tv';
 
 interface Props {
     session: StoredSession;
@@ -28,6 +29,13 @@ const DEBOUNCE_MS = 300;
 const MIN_LENGTH = 2;
 /** Títulos de un género al explorarlo desde Buscar (sin paginar). */
 const GENRE_ITEMS = 60;
+/** TV: separación entre el teclado y los resultados, y columnas de las fichas de género. */
+const TV_PANEL_GAP = 32;
+const TV_GENRE_COLUMNS = 4;
+/** TV (V12.7f2): resultados en cuadrícula de pósters grandes y juntos. */
+const TV_GRID_COLUMNS = 4;
+const TV_GRID_GAP = 8;
+const TV_RESULTS_PADDING = 12;
 /** Colores de las fichas de género (se repiten en orden). */
 const GENRE_COLORS = ['#7f1d1d', '#1e3a8a', '#14532d', '#581c87', '#7c2d12', '#134e4a', '#701a75', '#3f3f46'];
 
@@ -49,9 +57,10 @@ function errorText(error: unknown, fallback: string): string {
  * episodios en paralelo; cada tecla cancela la búsqueda anterior.
  * Móvil (V12.6g): caja con lupa y "x", esqueletos mientras busca y, sin
  * escribir nada, fichas de género para explorar la biblioteca.
+ * TV (V12.7f): teclado propio a la izquierda (sin el del sistema) y, a la
+ * derecha, los resultados en filas o, sin escribir nada, las fichas de género.
  */
 export function SearchScreen({ session }: Props) {
-    const isPhone = !Platform.isTV;
     const [term, setTerm] = useState('');
     const [result, setResult] = useState<SearchResult | null>(null);
     const [failedQuery, setFailedQuery] = useState<{ query: string; message: string } | null>(null);
@@ -59,11 +68,13 @@ export function SearchScreen({ session }: Props) {
     const rowCardWidth = useRowCardWidth();
     const grid = useGridLayout();
 
-    // Explorar por género (solo móvil).
+    // Explorar por género.
     const [genres, setGenres] = useState<JellyfinGenre[]>([]);
     const [genre, setGenre] = useState<JellyfinGenre | null>(null);
     const [genreItems, setGenreItems] = useState<GenreItems | null>(null);
     const [genreAttempt, setGenreAttempt] = useState(0);
+    // TV: al volver de un género, el foco vuelve a su ficha.
+    const [lastGenreId, setLastGenreId] = useState<string | null>(null);
 
     const query = term.trim();
     const active = query.length >= MIN_LENGTH;
@@ -98,8 +109,6 @@ export function SearchScreen({ session }: Props) {
 
     // Géneros de películas y series (si fallan, simplemente no se muestran).
     useEffect(() => {
-        if (!isPhone) return;
-
         let cancelled = false;
 
         getGenres(session)
@@ -111,7 +120,7 @@ export function SearchScreen({ session }: Props) {
         return () => {
             cancelled = true;
         };
-    }, [isPhone, session]);
+    }, [session]);
 
     useEffect(() => {
         if (!genre) return;
@@ -138,7 +147,7 @@ export function SearchScreen({ session }: Props) {
     const error = active && failedQuery?.query === query ? failedQuery.message : null;
     const searching = active && !current && !error;
     const empty = current && current.movies.length + current.series.length + current.episodes.length === 0;
-    const browsing = isPhone && !active && genre !== null ? genre : null;
+    const browsing = !active && genre !== null ? genre : null;
     const currentGenre = genre && genreItems?.genreId === genre.id ? genreItems : null;
 
     // Películas y series abren los detalles; los episodios se reproducen (como la web, V5.4).
@@ -151,7 +160,7 @@ export function SearchScreen({ session }: Props) {
           ].filter((row) => row.items.length > 0)
         : [];
 
-    // "Atrás" del móvil mientras se explora un género: volver a los géneros.
+    // "Atrás" mientras se explora un género: volver a los géneros.
     const isFocused = useIsFocused();
     const exploringGenre = browsing !== null && isFocused;
 
@@ -173,49 +182,141 @@ export function SearchScreen({ session }: Props) {
         // Al buscar se deja de explorar el género.
         if (text.trim().length >= MIN_LENGTH) setGenre(null);
     };
+    const openGenre = (item: JellyfinGenre) => {
+        setLastGenreId(item.id);
+        setGenre(item);
+    };
+
+    // TV (V12.7f): teclado a la izquierda y resultados (o géneros) a la derecha.
+    const contentWidth = useContentWidth();
+
+    if (Platform.isTV) {
+        const panelWidth = contentWidth - 24 - TV_KEYBOARD_WIDTH - TV_PANEL_GAP;
+        const innerWidth = panelWidth - TV_RESULTS_PADDING * 2;
+        const tileWidth = Math.floor((innerWidth - 14 * (TV_GENRE_COLUMNS - 1)) / TV_GENRE_COLUMNS);
+        const posterWidth = Math.floor((innerWidth - TV_GRID_GAP * (TV_GRID_COLUMNS - 1)) / TV_GRID_COLUMNS);
+        // V12.7f2: películas y series juntas en una cuadrícula (sin episodios).
+        const found = current ? [...current.movies, ...current.series] : [];
+        const posterGrid = (items: PosterItem[]) => (
+            <FocusRow style={styles.tvGrid}>
+                {items.map((item, index) => (
+                    <PosterCard
+                        key={item.key}
+                        item={item}
+                        width={posterWidth}
+                        onPress={details}
+                        showTitle={false}
+                        hasTVPreferredFocus={browsing !== null && index === 0}
+                    />
+                ))}
+            </FocusRow>
+        );
+        const gridSkeleton = (
+            <SkeletonPulse>
+                <View style={styles.tvGrid}>
+                    {Array.from({ length: TV_GRID_COLUMNS * 2 }, (_, index) => (
+                        <SkeletonBlock key={index} width={posterWidth} aspectRatio={2 / 3} radius={10} />
+                    ))}
+                </View>
+            </SkeletonPulse>
+        );
+
+        return (
+            <View style={styles.tvContainer}>
+                <View style={styles.tvKeyboard}>
+                    <TvKeyboard value={term} onChange={changeTerm} hasTVPreferredFocus />
+                    {notice && <Text style={styles.notice}>{notice}</Text>}
+                </View>
+
+                <ScrollView
+                    style={styles.tvResults}
+                    contentContainerStyle={styles.tvResultsContent}
+                    onScroll={tvMenuScroll}
+                    scrollEventThrottle={100}
+                >
+                    {/* Lo escrito, sin caja: solo el texto (o la indicación). */}
+                    <Text style={[styles.tvQuery, !term && styles.tvQueryPlaceholder]} numberOfLines={1}>
+                        {term || 'Busca películas o series'}
+                    </Text>
+
+                    {!active && !genre && genres.length > 0 && (
+                        <View style={styles.section}>
+                            <Text style={styles.sectionTitle}>Explorar por género</Text>
+                            <FocusRow style={styles.genreGridTv}>
+                                {genres.map((item, index) => (
+                                    <TvGenreTile
+                                        key={item.id}
+                                        name={item.name}
+                                        color={GENRE_COLORS[index % GENRE_COLORS.length]}
+                                        width={tileWidth}
+                                        onPress={() => openGenre(item)}
+                                        hasTVPreferredFocus={item.id === lastGenreId}
+                                    />
+                                ))}
+                            </FocusRow>
+                        </View>
+                    )}
+
+                    {browsing && (
+                        <View style={styles.section}>
+                            <View>
+                                <Text style={styles.sectionTitle}>{browsing.name}</Text>
+                                <Text style={styles.tvBackHint}>Atrás para volver a los géneros</Text>
+                            </View>
+
+                            {currentGenre === null ? (
+                                gridSkeleton
+                            ) : 'error' in currentGenre ? (
+                                <Text style={styles.tvHint}>{currentGenre.error}</Text>
+                            ) : currentGenre.items.length === 0 ? (
+                                <Text style={styles.tvHint}>No hay títulos en este género.</Text>
+                            ) : (
+                                posterGrid(currentGenre.items)
+                            )}
+                        </View>
+                    )}
+
+                    {!active && !genre && genres.length === 0 && (
+                        <Text style={styles.tvHint}>Escribe al menos {MIN_LENGTH} letras para buscar en tu biblioteca.</Text>
+                    )}
+                    {searching && gridSkeleton}
+                    {error && <Text style={styles.tvHint}>{error}</Text>}
+                    {current && found.length === 0 && (
+                        <Text style={styles.tvHint}>No hay resultados para "{query}".</Text>
+                    )}
+                    {found.length > 0 && posterGrid(found)}
+                </ScrollView>
+            </View>
+        );
+    }
 
     return (
         <ScrollView
-            contentContainerStyle={[styles.content, Platform.isTV && styles.contentTv]}
+            contentContainerStyle={styles.content}
             onScroll={tvMenuScroll}
             scrollEventThrottle={100}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={isPhone ? 'on-drag' : undefined}
+            keyboardDismissMode="on-drag"
         >
             <View style={styles.header}>
-                {isPhone ? (
-                    <SearchBar
-                        value={term}
-                        onChangeText={changeTerm}
-                        placeholder="Películas, series o episodios"
-                        autoFocus
-                    />
-                ) : (
-                    <>
-                        <Text style={styles.title}>Buscar</Text>
-                        <Field
-                            value={term}
-                            onChangeText={setTerm}
-                            placeholder="Películas, series o episodios"
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            returnKeyType="search"
-                            hasTVPreferredFocus
-                        />
-                    </>
-                )}
+                <SearchBar
+                    value={term}
+                    onChangeText={changeTerm}
+                    placeholder="Películas, series o episodios"
+                    autoFocus
+                />
                 {notice && <Text style={styles.notice}>{notice}</Text>}
             </View>
 
             {/* Móvil sin escribir: explorar por género. */}
-            {isPhone && !active && !genre && genres.length > 0 && (
+            {!active && !genre && genres.length > 0 && (
                 <View style={styles.section}>
                     <Text style={[styles.sectionTitle, styles.inset]}>Explorar por género</Text>
                     <View style={styles.genreGrid}>
                         {genres.map((item, index) => (
                             <Pressable
                                 key={item.id}
-                                onPress={() => setGenre(item)}
+                                onPress={() => openGenre(item)}
                                 accessibilityRole="button"
                                 style={({ pressed }) => [
                                     styles.genreTile,
@@ -268,32 +369,25 @@ export function SearchScreen({ session }: Props) {
                 </View>
             )}
 
-            {!active && (!isPhone || (genres.length === 0 && !genre)) && (
+            {!active && genres.length === 0 && !genre && (
                 <Text style={styles.hint}>Escribe al menos {MIN_LENGTH} letras para buscar en tu biblioteca.</Text>
             )}
-            {searching &&
-                (isPhone ? (
-                    <SkeletonPulse>
-                        <View style={styles.skeletons}>
-                            <RowSkeleton cardWidth={rowCardWidth} />
-                            <RowSkeleton cardWidth={rowCardWidth} />
-                        </View>
-                    </SkeletonPulse>
-                ) : (
-                    // TV: esqueleto de la cuadrícula de resultados (V12.7b2).
-                    <GridSkeleton columns={grid.columns} cardWidth={grid.cardWidth} titles={false} rows={2} />
-                ))}
-            {error && <Text style={styles.hint}>{error}</Text>}
-            {empty &&
-                (isPhone ? (
-                    <View style={styles.message}>
-                        <Ionicons name="search-outline" size={40} color="#52525b" />
-                        <Text style={styles.messageTitle}>Sin resultados para "{query}"</Text>
-                        <Text style={styles.messageText}>Prueba con otro título o revisa cómo está escrito.</Text>
+            {searching && (
+                <SkeletonPulse>
+                    <View style={styles.skeletons}>
+                        <RowSkeleton cardWidth={rowCardWidth} />
+                        <RowSkeleton cardWidth={rowCardWidth} />
                     </View>
-                ) : (
-                    <Text style={styles.hint}>No hay resultados para "{query}".</Text>
-                ))}
+                </SkeletonPulse>
+            )}
+            {error && <Text style={styles.hint}>{error}</Text>}
+            {empty && (
+                <View style={styles.message}>
+                    <Ionicons name="search-outline" size={40} color="#52525b" />
+                    <Text style={styles.messageTitle}>Sin resultados para "{query}"</Text>
+                    <Text style={styles.messageText}>Prueba con otro título o revisa cómo está escrito.</Text>
+                </View>
+            )}
 
             {rows.map((row) => (
                 <PosterRow
@@ -313,9 +407,65 @@ const styles = StyleSheet.create({
         paddingVertical: 24,
         gap: 20,
     },
-    // TV: hueco para el menú superior, que va encima (V12.7b).
-    contentTv: {
+    // TV (V12.7f): teclado fijo a la izquierda y resultados a la derecha, bajo el menú superior.
+    tvContainer: {
+        flex: 1,
+        flexDirection: 'row',
+        gap: TV_PANEL_GAP,
+    },
+    tvKeyboard: {
+        paddingTop: 32 + TV_TOP_MENU_HEIGHT,
+        paddingLeft: 24,
+        gap: 12,
+    },
+    tvResults: {
+        flex: 1,
+    },
+    tvResultsContent: {
         paddingTop: 24 + TV_TOP_MENU_HEIGHT,
+        paddingBottom: 32,
+        paddingHorizontal: TV_RESULTS_PADDING,
+        gap: 16,
+    },
+    tvQuery: {
+        color: '#fff',
+        fontSize: 26,
+        fontWeight: '700',
+    },
+    tvQueryPlaceholder: {
+        color: '#71717a',
+        fontWeight: '400',
+    },
+    tvHint: {
+        color: '#a1a1aa',
+        fontSize: tvFont(14),
+    },
+    tvGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: TV_GRID_GAP,
+    },
+    genreGridTv: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 14,
+    },
+    tvBackHint: {
+        color: '#a1a1aa',
+        fontSize: tvFont(13),
+        marginTop: 2,
+    },
+    tvGenreTile: {
+        height: 80,
+        justifyContent: 'flex-end',
+        padding: 12,
+        borderRadius: 10,
+        borderWidth: 3,
+        borderColor: 'transparent',
+    },
+    tvGenreTileFocused: {
+        borderColor: '#fff',
+        transform: [{ scale: 1.05 }],
     },
     header: {
         gap: 12,
@@ -411,3 +561,39 @@ const styles = StyleSheet.create({
         textDecorationLine: 'underline',
     },
 });
+
+/** TV: ficha de género enfocable (borde blanco y algo más grande con el foco). */
+function TvGenreTile({
+    name,
+    color,
+    width,
+    onPress,
+    hasTVPreferredFocus,
+}: {
+    name: string;
+    color: string;
+    width: number;
+    onPress: () => void;
+    hasTVPreferredFocus: boolean;
+}) {
+    const [focused, setFocused] = useState(false);
+
+    return (
+        <Pressable
+            onPress={onPress}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            hasTVPreferredFocus={hasTVPreferredFocus}
+            accessibilityRole="button"
+            style={[
+                styles.tvGenreTile,
+                { width, backgroundColor: color },
+                SHOW_FOCUS && focused && styles.tvGenreTileFocused,
+            ]}
+        >
+            <Text style={styles.genreText} numberOfLines={2}>
+                {name}
+            </Text>
+        </Pressable>
+    );
+}

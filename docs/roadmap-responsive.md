@@ -721,14 +721,25 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
       episodios en tarjetas 16:9 (la fila empieza en el que toca ver, con "Siguiente"/"Continuar"); después
       "Reparto" (foto redonda o inicial, nombre y personaje; solo informativo). La sección enfocada sube arriba
       y el fondo se oscurece; asoma el título de la sección siguiente.
-    - ✅ Validada (sin el ajuste e2).
-  - e2. ⏳ Pendiente de validar. Transiciones: los detalles se abren y cierran con fundido; mientras cargan, negro
+    - ✅ Validada.
+  - e2. ✅ Validada. Transiciones: los detalles se abren y cierran con fundido; mientras cargan, negro
     sin flecha (el círculo, solo si tardan más de 1,5 s) y aparecen en fundido con el fondo y el logo listos.
     Al volver a Inicio no se ve el desplazamiento: con otra pantalla encima, Inicio ignora los cambios de foco
     (Android lo pasaba al hero, que subía la lista) y al volver recupera la fila sin animación.
   - **f — Búsqueda con teclado propio.** Teclado en la pantalla (letras, ñ, números, espacio, borrar) que se
     maneja con el mando sin abrir el del sistema; los resultados aparecen igual que ahora. Géneros para explorar
     como en el móvil. Revisión ligera de Mi lista (estado vacío), Servidor e Inicio de sesión (foco y tamaños).
+    - Búsqueda y géneros (la revisión de Mi lista, Servidor e Inicio de sesión va después).
+      `components/TvKeyboard.tsx`: teclado a la izquierda (elegido por el usuario, como Netflix) con lo escrito
+      arriba, letras con ñ y números en filas de seis, Espacio, Borrar y Borrar todo; foco blanco y recuerda la
+      última tecla. A la derecha, los resultados en filas (Películas, Series, Episodios) o, sin escribir nada,
+      fichas de género de color (elegidas por el usuario); OK abre el género en una cuadrícula de pósters y
+      Atrás vuelve a las fichas, con el foco en la que se abrió.
+    - ✅ Validada la primera versión; ajustes pedidos (f2):
+  - f2. ⏳ Pendiente de validar. Solo películas y series (sin episodios), juntas en una cuadrícula de 4 columnas
+    de pósters grandes y juntos (separación 8), sin título ni año. Lo escrito va arriba de los resultados, sin
+    caja ni fondo (solo el texto o "Busca películas o series"). Teclado más pequeño (teclas de 30) en cuadrícula exacta de 6 columnas (sin ñ; f3)
+    con Espacio, Borrar y Borrar todo (iconos, dos teclas cada uno) en la fila de arriba. Cada género se abre en la misma cuadrícula.
   - **g — Miniaturas al saltar con el mando (trickplay).** Al pulsar o mantener izquierda/derecha en la barra se
     ve la miniatura con el tiempo encima de la barra (mismas imágenes que el móvil, V12.6h).
 
