@@ -459,12 +459,12 @@ export function TvHero({
     const [trailerActive, setTrailerActive] = useState(false);
 
     useEffect(() => {
-        if (!showHero || !screenFocused || trailerActive || featured.length <= 1) return;
+        if (!showHero || !screenFocused || !appActive || trailerActive || featured.length <= 1) return;
 
         const timer = setTimeout(() => setIndex((current) => (current + 1) % featured.length), HERO_INTERVAL_MS);
 
         return () => clearTimeout(timer);
-    }, [showHero, screenFocused, trailerActive, featured.length, index]);
+    }, [showHero, screenFocused, appActive, trailerActive, featured.length, index]);
 
     // Tráiler del destacado (hero) o del título enfocado (vista previa); se
     // detiene al cambiar de pantalla o al salir de la app.

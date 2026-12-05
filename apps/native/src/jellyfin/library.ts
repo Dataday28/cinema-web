@@ -140,6 +140,22 @@ export async function getGenreRows(session: StoredSession): Promise<GenreRow[]> 
     return rows.filter((row): row is GenreRow => row !== null);
 }
 
+/** Títulos del salvapantallas de la TV por tipo (V12.7k). */
+const SCREENSAVER_PER_KIND = 20;
+
+/**
+ * Imágenes del salvapantallas (V12.7k): películas y series al azar con fondo,
+ * mezcladas. Si una de las dos consultas falla, se usa la otra.
+ */
+export async function getScreensaverItems(session: StoredSession): Promise<MediaItem[]> {
+    const [movies, series] = await Promise.all([
+        getFeaturedLibraryItems('movie', session, SCREENSAVER_PER_KIND).catch(() => [] as MediaItem[]),
+        getFeaturedLibraryItems('series', session, SCREENSAVER_PER_KIND).catch(() => [] as MediaItem[]),
+    ]);
+
+    return shuffle([...movies, ...series].filter((item) => item.backdrop));
+}
+
 /** 4 + 4 = hasta 8 destacados, como el carrusel de la web. */
 const FEATURED_PER_KIND = 4;
 

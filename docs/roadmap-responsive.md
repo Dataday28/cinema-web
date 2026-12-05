@@ -786,10 +786,16 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     - Esqueleto al entrar: el hero con su forma (logo, datos, sinopsis, botones, puntos) y brillo que recorre los
       bloques (TV); tarjetas sin redondeo y tantas como caben.
     - Menú superior: letra 15 (antes 17); con el foco, fondo blanco y texto negro.
-  - j. ⏳ Pendiente de validar. Hero: la imagen o el tráiler ocupan toda la pantalla, como en detalles (también
+  - j. ✅ Validada. Hero: la imagen o el tráiler ocupan toda la pantalla, como en detalles (también
     detrás de las tarjetas que asoman), con degradados de gris más claro (`HERO_SHADE`). Vista previa: el fondo baja
     por detrás de la primera fila (sin recortar la vista previa) y se funde con el negro al final de la imagen, en
     lugar del degradado en el borde de la vista previa.
+  - k. ✅ Validada. Salvapantallas (TV): tras 7 min (antes 3) sin pulsar el mando (`IDLE_MS`, `ScreensaverProvider`
+    en el layout raíz) aparece a pantalla completa con fondos de películas y series al azar (`getScreensaverItems`,
+    20 + 20), acercamiento lento y fundido cada 12 s, logo o título con tipo, año y duración, y la hora. Es un `Modal`:
+    cualquier tecla lo cierra al soltarla sin actuar sobre la pantalla de debajo, que conserva el foco. Nunca en el
+    reproductor ni sin sesión. Mientras se ve, `useAppActive` es `false`: se detienen los tráileres y el hero no
+    cambia de destacado.
 
 ### V12.8 — Distribución ⏳
 
