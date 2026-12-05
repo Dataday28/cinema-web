@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, TVFocusGuideView, View } from 'react-native';
 
 import { useAppSession } from '../context/AppSession';
@@ -25,8 +25,18 @@ export function TvTopMenu({ state, descriptors, navigateToTab }: BottomTabBarPro
     const menu = useTvMenu();
     const { session, changeServer, logout } = useAppSession();
     const [profileOpen, setProfileOpen] = useState(false);
+    // V12.7f6: al cerrar el menú de perfil, el foco vuelve al avatar.
+    const avatarRef = useRef<ComponentRef<typeof Pressable>>(null);
+
+    const closeProfile = () => {
+        setProfileOpen(false);
+        setTimeout(() => {
+            (avatarRef.current as unknown as { requestTVFocus?: () => void } | null)?.requestTVFocus?.();
+        }, 50);
+    };
     const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const visible = !menu || menu.menuFocused || menu.contentAtTop;
+    // Con el menú de perfil abierto el foco está en él: el menú superior sigue visible.
+    const visible = !menu || menu.menuFocused || menu.contentAtTop || profileOpen;
     const opacity = useRef(new Animated.Value(1)).current;
 
     useEffect(() => {
@@ -55,6 +65,7 @@ export function TvTopMenu({ state, descriptors, navigateToTab }: BottomTabBarPro
         setProfileOpen(false);
         action();
     };
+
 
     return (
         <Animated.View style={[styles.menu, { opacity }]} pointerEvents="box-none">
@@ -114,6 +125,7 @@ export function TvTopMenu({ state, descriptors, navigateToTab }: BottomTabBarPro
                 <View style={[styles.side, styles.sideRight]}>
                     {session && (
                         <Pressable
+                            ref={avatarRef}
                             onFocus={onItemFocus}
                             onBlur={onItemBlur}
                             onPress={() => setProfileOpen(true)}
@@ -134,7 +146,7 @@ export function TvTopMenu({ state, descriptors, navigateToTab }: BottomTabBarPro
             {session && (
                 <ProfilePopover
                     visible={profileOpen}
-                    onClose={() => setProfileOpen(false)}
+                    onClose={closeProfile}
                     username={session.username}
                     onChangeServer={() => chooseProfile(changeServer)}
                     onLogout={() => chooseProfile(logout)}

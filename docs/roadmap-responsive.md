@@ -748,7 +748,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
       abrir (`requestTVFocus`): el guía se lo pasa al campo con el foco nativo, sin abrir el teclado.
     - Servidor e Inicio de sesión: cabecera más compacta en la TV (logo 44, título 24) y menos separación en
       Servidor, para que con un servidor quepa todo (también "Volver"); con más, se desplaza con el foco.
-  - f5. ⏳ Pendiente de validar. Servidores en la red y perfiles guardados (como la app de Jellyfin para TV):
+  - f5. ✅ Validada. Servidores en la red y perfiles guardados (como la app de Jellyfin para TV):
     - Módulo nativo local `modules/server-discovery`: "Who is JellyfinServer?" por difusión UDP al puerto 7359;
       si el servidor anuncia una dirección local (127.0.0.1, p. ej. desde el emulador) se usa la IP que respondió.
       Servidor muestra "En tu red" (buscando…, "Buscar de nuevo"); no repite los que ya están en "Tus servidores"
@@ -759,8 +759,14 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
       contraseña. Mantener pulsado quita el perfil (e invalida su token). Atrás en el formulario vuelve a los
       perfiles. Las sesiones guardadas de antes pasan a perfiles al arrancar.
     - Cerrar sesión ya no invalida el token: vuelve a los perfiles para entrar sin contraseña.
-  - **g — Miniaturas al saltar con el mando (trickplay).** Al pulsar o mantener izquierda/derecha en la barra se
-    ve la miniatura con el tiempo encima de la barra (mismas imágenes que el móvil, V12.6h).
+  - f6. ⏳ Pendiente de validar. Menú de perfil de la TV: era un `Modal` (otra ventana que tarda en recibir el
+    foco) y una flecha pulsada justo al abrirlo movía el foco por la pantalla de detrás, que se quedaba
+    iluminada (p. ej. la tecla Espacio de Buscar). Ahora se dibuja en la misma ventana con el foco atrapado
+    (`TVFocusGuideView trapFocus*`), Atrás lo cierra y el foco vuelve al avatar.
+  - g. ⏳ Pendiente de validar. Miniaturas al saltar con el mando (trickplay): izquierda/derecha (y mantener,
+    retroceder/avanzar) ya no saltan en cada pulsación: mueven un destino que la barra muestra con la miniatura
+    y el tiempo encima (240 de ancho, mismas imágenes que el móvil, V12.6h). El salto se hace 0,7 s después de
+    la última pulsación (`SCRUB_COMMIT_MS`): menos cargas del vídeo al saltar varias veces.
 
 ### V12.8 — Distribución ⏳
 

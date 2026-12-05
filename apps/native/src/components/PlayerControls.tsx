@@ -27,6 +27,8 @@ interface Props {
     onSeekBarFocusChange: (focused: boolean) => void;
     /** Miniaturas de la barra (si el servidor las tiene). */
     seekPreview?: SeekPreview;
+    /** TV: destino del salto con el mando, aún sin hacer (V12.7g). */
+    scrubPosition?: number | null;
 }
 
 /**
@@ -51,6 +53,7 @@ export function PlayerControls({
     onInteraction,
     onSeekBarFocusChange,
     seekPreview,
+    scrubPosition,
 }: Props) {
     return (
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -87,6 +90,7 @@ export function PlayerControls({
                     onFocusChange={onSeekBarFocusChange}
                     hasTVPreferredFocus={Platform.isTV && focusTarget === 'seek'}
                     preview={seekPreview}
+                    scrubPosition={scrubPosition}
                 />
             </View>
         </View>

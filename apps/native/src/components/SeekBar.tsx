@@ -27,6 +27,8 @@ interface Props {
     hasTVPreferredFocus?: boolean;
     /** Miniaturas de la escena al arrastrar en el móvil (V12.6h). */
     preview?: SeekPreview;
+    /** TV: destino del salto con el mando (V12.7g): la barra lo muestra con su miniatura. */
+    scrubPosition?: number | null;
 }
 
 /**
@@ -43,6 +45,7 @@ export function SeekBar({
     onFocusChange,
     hasTVPreferredFocus,
     preview,
+    scrubPosition = null,
 }: Props) {
     const [scrub, setScrub] = useState<number | null>(null);
     const [focused, setFocused] = useState(false);
@@ -58,7 +61,7 @@ export function SeekBar({
         setSelfHandle(findNodeHandle(pressableRef.current) ?? undefined);
     }, []);
 
-    const shown = scrub ?? position;
+    const shown = scrub ?? scrubPosition ?? position;
     const fraction = duration > 0 ? Math.min(1, Math.max(0, shown / duration)) : 0;
 
     const toSeconds = (event: GestureResponderEvent) =>
@@ -99,16 +102,18 @@ export function SeekBar({
         </View>
     );
 
-    // Móvil: miniatura sobre el dedo mientras se arrastra, sin salirse de la barra.
+    // Miniatura sobre el punto de destino, sin salirse de la barra: en el móvil
+    // al arrastrar; en la TV al saltar con el mando (V12.7g).
     const barWidth = widthRef.current;
-    const previewWidth = Math.min(PREVIEW_WIDTH, barWidth);
+    const previewWidth = Math.min(Platform.isTV ? TV_PREVIEW_WIDTH : PREVIEW_WIDTH, barWidth);
+    const previewSeconds = Platform.isTV ? scrubPosition : scrub;
     const previewLeft = Math.min(Math.max(fraction * barWidth - previewWidth / 2, 0), barWidth - previewWidth);
 
     return (
         <View style={styles.container}>
-            {!Platform.isTV && preview && scrub !== null && barWidth > 1 && (
+            {preview && previewSeconds !== null && barWidth > 1 && (
                 <View style={[styles.preview, { left: previewLeft }]} pointerEvents="none">
-                    <TrickplayPreview preview={preview} seconds={scrub} width={previewWidth} />
+                    <TrickplayPreview preview={preview} seconds={previewSeconds} width={previewWidth} />
                 </View>
             )}
             {Platform.isTV ? (
@@ -147,6 +152,8 @@ export function SeekBar({
 const THUMB = 16;
 /** Ancho de la miniatura en el móvil. */
 const PREVIEW_WIDTH = 200;
+/** En la TV, algo más grande: se ve desde el sofá. */
+const TV_PREVIEW_WIDTH = 240;
 const TOUCH_HEIGHT = 32;
 
 const styles = StyleSheet.create({

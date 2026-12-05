@@ -57,6 +57,9 @@ const CONTROLS_SECONDS = 5;
 const DOUBLE_TAP_MS = 300;
 
 /** Mantener pulsado (react-native-tvos): tecla → dirección del salto. */
+/** TV: espera sin pulsar antes de hacer el salto elegido con el mando (V12.7g). */
+const SCRUB_COMMIT_MS = 700;
+
 const HOLD_KEYS: Record<string, -1 | 1> = {
     longLeft: -1,
     longRight: 1,
@@ -140,6 +143,11 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
     const seekBarFocusedRef = useRef(false);
     const lastTapRef = useRef({ at: 0, side: 0, wasVisible: false });
     const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    // TV (V12.7g): destino al saltar con el mando. La barra y la miniatura lo
+    // muestran y el salto se hace al dejar de pulsar (no en cada pulsación).
+    const [tvScrub, setTvScrub] = useState<number | null>(null);
+    const scrubRef = useRef<number | null>(null);
+    const scrubTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     controlsVisibleRef.current = controlsVisible;
 
@@ -305,6 +313,50 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
 
     const skipBy = useCallback((delta: number) => seekTo(readPosition() + delta), [seekTo, readPosition]);
 
+    const commitScrub = useCallback(() => {
+        if (scrubTimerRef.current) clearTimeout(scrubTimerRef.current);
+
+        scrubTimerRef.current = null;
+
+        const target = scrubRef.current;
+
+        scrubRef.current = null;
+        setTvScrub(null);
+
+        if (target !== null) seekTo(target);
+    }, [seekTo]);
+
+    /** TV: mueve el destino del salto; se salta tras un momento sin pulsar. */
+    const scrubBy = useCallback(
+        (delta: number) => {
+            let duration = 0;
+
+            try {
+                duration = player.duration;
+            } catch {
+                return;
+            }
+
+            const base = scrubRef.current ?? readPosition();
+            const target = Math.max(0, duration > 0 ? Math.min(base + delta, duration - 1) : base + delta);
+
+            scrubRef.current = target;
+            setTvScrub(target);
+
+            if (scrubTimerRef.current) clearTimeout(scrubTimerRef.current);
+
+            scrubTimerRef.current = setTimeout(commitScrub, SCRUB_COMMIT_MS);
+        },
+        [player, readPosition, commitScrub]
+    );
+
+    useEffect(
+        () => () => {
+            if (scrubTimerRef.current) clearTimeout(scrubTimerRef.current);
+        },
+        []
+    );
+
     const togglePlay = useCallback(() => {
         if (player.playing) {
             player.pause();
@@ -330,13 +382,13 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
 
             let count = 0;
 
-            skipBy(sign * getHoldSkipSeconds(count));
+            scrubBy(sign * getHoldSkipSeconds(count));
             holdTimerRef.current = setInterval(() => {
                 count += 1;
-                skipBy(sign * getHoldSkipSeconds(count));
+                scrubBy(sign * getHoldSkipSeconds(count));
             }, HOLD_SKIP_INTERVAL_MS);
         },
-        [skipBy, stopHoldSkip]
+        [scrubBy, stopHoldSkip]
     );
 
     useEffect(() => stopHoldSkip, [stopHoldSkip]);
@@ -570,7 +622,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                         return;
                     case 'rewind':
                     case 'fastForward':
-                        skipBy(type === 'rewind' ? -10 : 10);
+                        scrubBy(type === 'rewind' ? -10 : 10);
                         showControls('seek');
                         return;
                 }
@@ -583,7 +635,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                         togglePlay();
                         showControls();
                     } else if (horizontal) {
-                        skipBy(sign * 10);
+                        scrubBy(sign * 10);
                         showControls('seek');
                     } else if (type === 'up' || type === 'down') {
                         showControls();
@@ -592,12 +644,12 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                     return;
                 }
 
-                if (horizontal && seekBarFocusedRef.current) skipBy(sign * 10);
+                if (horizontal && seekBarFocusedRef.current) scrubBy(sign * 10);
 
                 // Cualquier tecla con los controles visibles reinicia su temporizador.
                 showControls();
             },
-            [menuOpen, error, togglePlay, showControls, startHoldSkip, stopHoldSkip, skipBy, overlayHasFocus, player]
+            [menuOpen, error, togglePlay, showControls, startHoldSkip, stopHoldSkip, scrubBy, overlayHasFocus, player]
         )
     );
 
@@ -859,6 +911,7 @@ export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
                         seekBarFocusedRef.current = focused;
                     }}
                     seekPreview={seekPreview}
+                    scrubPosition={tvScrub}
                 />
             )}
 

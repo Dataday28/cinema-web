@@ -1,6 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+    BackHandler,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    TVFocusGuideView,
+    useWindowDimensions,
+    View,
+} from 'react-native';
 
 import { SHOW_FOCUS, TV_SAFE_X, TV_TOP_MENU_HEIGHT, tvFont } from '../theme/tv';
 import { BottomSheet } from './BottomSheet';
@@ -74,8 +83,12 @@ export function ProfileSheet({
 
 /**
  * Menú pequeño del perfil en la TV (V12.7b2), como el de Netflix: aparece bajo
- * la inicial del menú superior con el nombre y las opciones. Atrás o pulsar
- * fuera lo cierra; el foco empieza en la primera opción y no sale del menú.
+ * la inicial del menú superior con el nombre y las opciones. Atrás lo cierra;
+ * el foco empieza en la primera opción y no sale del menú.
+ *
+ * V12.7f6: se dibuja en la misma ventana (antes era un `Modal`, otra ventana
+ * que tardaba en recibir el foco: una flecha pulsada justo al abrirlo movía el
+ * foco por la pantalla de detrás y esta se quedaba iluminada).
  */
 export function ProfilePopover({
     visible,
@@ -90,26 +103,40 @@ export function ProfilePopover({
     onChangeServer: () => void;
     onLogout: () => void;
 }) {
+    const { width, height } = useWindowDimensions();
+
+    useEffect(() => {
+        if (!visible) return;
+
+        const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+            onClose();
+            return true;
+        });
+
+        return () => subscription.remove();
+    }, [visible, onClose]);
+
+    if (!visible) return null;
+
     return (
-        <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-            <Pressable style={styles.popoverBackdrop} onPress={onClose} focusable={false} accessible={false}>
-                <View style={styles.popover}>
-                    {/* Piquito que señala a la inicial del menú. */}
-                    <View style={styles.popoverArrow} />
-                    <View style={styles.popoverHeader}>
-                        <View style={styles.popoverAvatar}>
-                            <Text style={styles.avatarText}>{username.slice(0, 1).toUpperCase()}</Text>
-                        </View>
-                        <Text style={styles.popoverName} numberOfLines={1}>
-                            {username}
-                        </Text>
+        // Ocupa toda la pantalla aunque esté dentro del menú superior.
+        <View style={[styles.popoverBackdrop, { width, height }]}>
+            <TVFocusGuideView trapFocusUp trapFocusDown trapFocusLeft trapFocusRight style={styles.popover}>
+                {/* Piquito que señala a la inicial del menú. */}
+                <View style={styles.popoverArrow} />
+                <View style={styles.popoverHeader}>
+                    <View style={styles.popoverAvatar}>
+                        <Text style={styles.avatarText}>{username.slice(0, 1).toUpperCase()}</Text>
                     </View>
-                    <View style={styles.popoverDivider} />
-                    <MenuOption icon="server-outline" label="Cambiar servidor" onPress={onChangeServer} preferFocus compact />
-                    <MenuOption icon="log-out-outline" label="Cerrar sesión" onPress={onLogout} compact />
+                    <Text style={styles.popoverName} numberOfLines={1}>
+                        {username}
+                    </Text>
                 </View>
-            </Pressable>
-        </Modal>
+                <View style={styles.popoverDivider} />
+                <MenuOption icon="server-outline" label="Cambiar servidor" onPress={onChangeServer} preferFocus compact />
+                <MenuOption icon="log-out-outline" label="Cerrar sesión" onPress={onLogout} compact />
+            </TVFocusGuideView>
+        </View>
     );
 }
 
@@ -187,7 +214,9 @@ const styles = StyleSheet.create({
         fontSize: tvFont(14),
     },
     popoverBackdrop: {
-        flex: 1,
+        position: 'absolute',
+        top: 0,
+        left: 0,
         backgroundColor: 'rgba(0,0,0,0.35)',
     },
     // Bajo la inicial del menú superior (TvTopMenu), alineado a su derecha.
