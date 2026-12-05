@@ -9,7 +9,7 @@ import { PosterRow, useLandscapeCardWidth, useRowCardWidth } from '../components
 import { ProfileMenu } from '../components/ProfileMenu';
 import { ScreenStatus } from '../components/ScreenStatus';
 import { RowSkeleton, SkeletonBlock, SkeletonPulse } from '../components/Skeleton';
-import { TvHero, useTvPreviewItem } from '../components/TvPreview';
+import { TvHero, TvHeroSkeleton, useTvPreviewItem } from '../components/TvPreview';
 import { useTvMenuScroll } from '../context/TvMenu';
 import { usePlayItem } from '../hooks/usePlayItem';
 import { classifyError } from '../jellyfin/client';
@@ -208,23 +208,28 @@ export function HomeScreen({ session, onLogout, onChangeServer, reconnectCount, 
     if (Platform.isTV) {
         return (
             <View style={styles.container}>
-                <TvHero
-                    featured={featured}
-                    session={session}
-                    previewStore={preview.store}
-                    previewFallback={rows[0]?.items[0]?.media ?? null}
-                    heroMode={preview.heroMode}
-                    setHeroMode={preview.setHeroMode}
-                    peek={TV_HERO_PEEK}
-                    onPlay={playFeatured}
-                    onDetails={(media) => openDetails(media.id)}
-                    loadingId={resolvingKey?.startsWith('hero-') ? resolvingKey.slice(5) : null}
-                    onHeroFocus={() => {
-                        lastRow.current = null;
-                        tvScroll.current?.scrollTo({ y: 0, animated: true });
-                    }}
-                    preferFocus
-                />
+                {/* Al entrar en la app, esqueleto con la forma del hero (V12.7i). */}
+                {state.status === 'loading' ? (
+                    <TvHeroSkeleton peek={TV_HERO_PEEK} />
+                ) : (
+                    <TvHero
+                        featured={featured}
+                        session={session}
+                        previewStore={preview.store}
+                        previewFallback={rows[0]?.items[0]?.media ?? null}
+                        heroMode={preview.heroMode}
+                        setHeroMode={preview.setHeroMode}
+                        peek={TV_HERO_PEEK}
+                        onPlay={playFeatured}
+                        onDetails={(media) => openDetails(media.id)}
+                        loadingId={resolvingKey?.startsWith('hero-') ? resolvingKey.slice(5) : null}
+                        onHeroFocus={() => {
+                            lastRow.current = null;
+                            tvScroll.current?.scrollTo({ y: 0, animated: true });
+                        }}
+                        preferFocus
+                    />
+                )}
 
                 <ScrollView
                     ref={tvScroll}

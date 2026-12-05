@@ -34,7 +34,7 @@ const TV_PANEL_GAP = 32;
 const TV_GENRE_COLUMNS = 4;
 /** TV (V12.7f2): resultados en cuadrícula de pósters grandes y juntos. */
 const TV_GRID_COLUMNS = 4;
-const TV_GRID_GAP = 8;
+const TV_GRID_GAP = 6;
 const TV_RESULTS_PADDING = 12;
 /** Colores de las fichas de género (se repiten en orden). */
 const GENRE_COLORS = ['#7f1d1d', '#1e3a8a', '#14532d', '#581c87', '#7c2d12', '#134e4a', '#701a75', '#3f3f46'];

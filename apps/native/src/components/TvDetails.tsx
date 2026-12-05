@@ -52,6 +52,8 @@ interface Props {
     favorite: boolean | undefined;
     onToggleFavorite: () => void;
     onPlay: () => void;
+    /** Reproducir el mismo elemento desde 0:00 (V12.7i; solo se ofrece si hay avance). */
+    onPlayFromStart: () => void;
     onPlayEpisode: (episode: Episode) => void;
     notice: string | null;
     session: StoredSession;
@@ -76,6 +78,7 @@ export function TvDetails({
     favorite,
     onToggleFavorite,
     onPlay,
+    onPlayFromStart,
     onPlayEpisode,
     notice,
     session,
@@ -119,6 +122,19 @@ export function TvDetails({
     const actors = (details.cast ?? []).filter((person) => !person.type || person.type === 'Actor').slice(0, MAX_CAST);
     const directors = (details.directors ?? []).map((person) => person.name);
     const playLabel = getPlayLabel(target);
+    // V12.7i: avance de lo que toca ver (película o episodio a medias): barra y "Desde el inicio".
+    const progress = target?.progress && target.progress > 0 && target.progress < 100 ? target.progress : null;
+    const targetRuntime = isSeries
+        ? episodes?.find((episode) => episode.id === target?.itemId)?.runtime
+        : details.runtime;
+    const remaining =
+        progress !== null && targetRuntime ? Math.max(1, Math.round(targetRuntime * (1 - progress / 100))) : null;
+    const progressLabel =
+        remaining === null
+            ? `${Math.round(progress ?? 0)} % visto`
+            : remaining >= 60
+              ? `Quedan ${Math.floor(remaining / 60)} h${remaining % 60 ? ` ${remaining % 60} min` : ''}`
+              : `Quedan ${remaining} min`;
     const logo = details.logo && !logoFailed ? details.logo : undefined;
     const ready = revealTimedOut || (backdropReady && (!logo || logoRatio !== null));
 
@@ -248,6 +264,15 @@ export function TvDetails({
                             </Text>
                         )}
 
+                        {progress !== null && (
+                            <View style={styles.progressRow}>
+                                <View style={styles.progressTrack}>
+                                    <View style={[styles.progressFill, { width: `${progress}%` }]} />
+                                </View>
+                                <Text style={styles.progressText}>{progressLabel}</Text>
+                            </View>
+                        )}
+
                         <View style={styles.buttons}>
                             <Pressable
                                 ref={playRef}
@@ -267,6 +292,24 @@ export function TvDetails({
                                     </>
                                 )}
                             </Pressable>
+                            {progress !== null && (
+                                <Pressable
+                                    onPress={onPlayFromStart}
+                                    onFocus={scrollToTop}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Reproducir desde el inicio"
+                                    style={({ focused }) => [styles.button, focused && styles.buttonFocused]}
+                                >
+                                    {({ focused }) => (
+                                        <>
+                                            <Ionicons name="play-skip-back" size={18} color={focused ? '#000' : '#fff'} />
+                                            <Text style={[styles.buttonText, focused && styles.buttonTextFocused]}>
+                                                Desde el inicio
+                                            </Text>
+                                        </>
+                                    )}
+                                </Pressable>
+                            )}
                             <Pressable
                                 onPress={onToggleFavorite}
                                 onFocus={scrollToTop}
@@ -607,6 +650,29 @@ const styles = StyleSheet.create({
     genres: {
         color: '#a1a1aa',
         fontSize: tvFont(13),
+    },
+    // V12.7i: avance de lo que toca ver, sobre los botones.
+    progressRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        marginTop: 2,
+    },
+    progressTrack: {
+        width: 220,
+        height: 4,
+        borderRadius: 2,
+        backgroundColor: 'rgba(255,255,255,0.25)',
+        overflow: 'hidden',
+    },
+    progressFill: {
+        height: 4,
+        backgroundColor: '#ef4444',
+    },
+    progressText: {
+        color: '#d4d4d8',
+        fontSize: tvFont(13),
+        fontWeight: '600',
     },
     buttons: {
         flexDirection: 'row',

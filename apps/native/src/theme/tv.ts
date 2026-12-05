@@ -35,3 +35,16 @@ export function tvFont(size: number): number {
  * Al pulsar sí hay respuesta visual (`pressed`).
  */
 export const SHOW_FOCUS = Platform.isTV;
+
+/** Separación horizontal entre tarjetas en la TV (V12.7i; antes 14). */
+export const TV_CARD_GAP = 10;
+
+/**
+ * Tarjetas de la TV (pósters y "Continuar viendo", V12.7i): sin borde ni
+ * redondeo; resaltan por elevación. En reposo, una sombra suave; con el foco
+ * se agrandan, suben un poco y la sombra crece con un halo claro (sobre el
+ * fondo negro una sombra oscura sola no se vería).
+ */
+export const TV_CARD_SHADOW = '0px 4px 10px rgba(0, 0, 0, 0.7)';
+export const TV_CARD_SHADOW_FOCUSED = '0px 12px 24px rgba(0, 0, 0, 0.85), 0px 0px 22px rgba(255, 255, 255, 0.4)';
+export const TV_CARD_FOCUS_TRANSFORM = [{ scale: 1.08 }, { translateY: -4 }];

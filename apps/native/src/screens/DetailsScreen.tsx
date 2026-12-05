@@ -231,6 +231,7 @@ export function DetailsScreen({ mediaId, session, refreshKey }: Props) {
                 favorite={favorite}
                 onToggleFavorite={toggleFavorite}
                 onPlay={handlePlay}
+                onPlayFromStart={() => target && openPlayer(target.itemId, { fromStart: true })}
                 onPlayEpisode={(episode) => openPlayer(episode.id)}
                 notice={notice}
                 session={session}

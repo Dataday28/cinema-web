@@ -14,6 +14,7 @@ import {
 import { ActivityIndicator, Animated, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useAllowPreferredFocus } from '../context/TvMenu';
+import { SkeletonBlock, SkeletonPulse } from './Skeleton';
 import { useAppActive } from '../hooks/useAppActive';
 import type { PosterItem } from '../jellyfin/library';
 import type { StoredSession } from '../jellyfin/session';
@@ -598,7 +599,74 @@ export function TvHero({
     );
 }
 
+/**
+ * Esqueleto del hero mientras carga Inicio (V12.7i): la misma forma que el
+ * hero (logo, datos, sinopsis, los dos botones y los puntos) en su sitio, sobre
+ * un fondo con un brillo suave a la derecha, donde irá la imagen. Los bloques
+ * tienen el brillo que recorre los esqueletos de la TV.
+ */
+export function TvHeroSkeleton({ peek }: { peek: number }) {
+    const { height: screenHeight } = useWindowDimensions();
+
+    return (
+        <SkeletonPulse>
+            <View style={[styles.preview, { height: screenHeight - peek }]}>
+                {/* Donde irá el fondo: un gris que se funde con el negro hacia la izquierda y abajo. */}
+                <LinearGradient
+                    colors={['#000', '#141417']}
+                    start={{ x: 0.2, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={StyleSheet.absoluteFill}
+                />
+                <LinearGradient
+                    colors={['rgba(0,0,0,0)', '#000']}
+                    locations={[0.6, 1]}
+                    style={StyleSheet.absoluteFill}
+                />
+
+                <View style={[styles.info, styles.infoHero]}>
+                    <SkeletonBlock width={HERO_LOGO.maxWidth * 0.8} height={HERO_LOGO.height} radius={6} style={styles.logo} />
+                    <SkeletonBlock width={280} height={tvFont(13) + 2} radius={4} />
+                    <View style={styles.skeletonLines}>
+                        <SkeletonBlock width="100%" height={tvFont(14)} radius={4} />
+                        <SkeletonBlock width="94%" height={tvFont(14)} radius={4} />
+                        <SkeletonBlock width="70%" height={tvFont(14)} radius={4} />
+                    </View>
+                </View>
+
+                <View style={[styles.actions, styles.skeletonActions]}>
+                    <View style={styles.column}>
+                        <SkeletonBlock width={170} height={HERO_BUTTON_HEIGHT} radius={8} />
+                        <SkeletonBlock width={170} height={HERO_BUTTON_HEIGHT} radius={8} />
+                    </View>
+                    <View style={[styles.dots, styles.skeletonDots]}>
+                        {Array.from({ length: 8 }, (_, dot) => (
+                            <View key={dot} style={[styles.dot, dot === 0 && styles.skeletonDotActive]} />
+                        ))}
+                    </View>
+                </View>
+            </View>
+        </SkeletonPulse>
+    );
+}
+
 const styles = StyleSheet.create({
+    // Esqueleto del hero (V12.7i).
+    skeletonLines: {
+        gap: 8,
+        paddingTop: 4,
+    },
+    // Sin los destinos invisibles de los lados: los bloques, alineados con el texto.
+    skeletonActions: {
+        left: TV_SAFE_X + 24,
+    },
+    skeletonDots: {
+        paddingLeft: 0,
+    },
+    skeletonDotActive: {
+        width: 18,
+        backgroundColor: 'rgba(255,255,255,0.35)',
+    },
     // Todo el ancho: las pestañas tienen margen lateral (TV_SAFE_X) y aquí se anula.
     preview: {
         marginHorizontal: -TV_SAFE_X,

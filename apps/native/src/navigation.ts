@@ -5,9 +5,12 @@ export function openDetails(mediaId: string): void {
     router.push({ pathname: '/details/[id]', params: { id: mediaId } });
 }
 
-/** Reproductor con el elemento ya resuelto (película o episodio). */
-export function openPlayer(itemId: string): void {
-    router.push({ pathname: '/watch/[id]', params: { id: itemId } });
+/**
+ * Reproductor con el elemento ya resuelto (película o episodio). Con
+ * `fromStart`, empieza en 0:00 aunque haya una posición guardada (V12.7i).
+ */
+export function openPlayer(itemId: string, { fromStart = false }: { fromStart?: boolean } = {}): void {
+    router.push({ pathname: '/watch/[id]', params: fromStart ? { id: itemId, start: '0' } : { id: itemId } });
 }
 
 /** Siguiente episodio: sustituye al reproductor actual (Atrás vuelve a donde se abrió el primero). */

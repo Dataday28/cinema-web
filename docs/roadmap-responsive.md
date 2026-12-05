@@ -767,7 +767,7 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     retroceder/avanzar) ya no saltan en cada pulsación: mueven un destino que la barra muestra con la miniatura
     y el tiempo encima (240 de ancho, mismas imágenes que el móvil, V12.6h). El salto se hace 0,7 s después de
     la última pulsación (`SCRUB_COMMIT_MS`): menos cargas del vídeo al saltar varias veces.
-  - h. ⏳ Pendiente de validar (h1 validada). Rediseño de los controles del reproductor en la TV: sin -10/+10 s;
+  - h. ✅ Validada. Rediseño de los controles del reproductor en la TV: sin -10/+10 s;
     abajo, en una fila, reproducir/pausa (solo el icono, más pequeño; con el foco, círculo blanco), tiempo, barra
     (64 de margen a los lados) y tiempo restante; sin borde azul en el foco; arriba, "Volver a empezar" y sin la
     franja oscura. h2: la barra de la TV ya no tiene punto (ni al adelantar o atrasar).
@@ -776,6 +776,16 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     pulsación de más sacaba a Inicio). El hero ya no cambia de destacado al abrir "Más detalles" o
     Reproducir (Android pasaba el foco un momento a un lado invisible) y al volver el foco regresa al botón
     pulsado. Atrás del reproductor vuelve a la sección de origen (comprobado desde Películas y Series).
+  - i. ⏳ Pendiente de validar. Diseño en la TV:
+    - Pósters y tarjetas de "Continuar viendo" sin borde ni redondeo; resaltan por elevación (sombra en reposo; con
+      el foco, se agrandan, suben 4 y llevan sombra y halo claro, `TV_CARD_SHADOW*`). La celda enfocada se dibuja por
+      encima de las vecinas con `elevation` (`RaisedCell`): `zIndex` hacía que Android reordenara las vistas y la
+      tarjeta perdiera el foco. Separación entre tarjetas 10 (antes 14; búsqueda, 6).
+    - Detalles: si lo que toca ver tiene avance, barra de progreso con "Quedan …" y botón "Desde el inicio"
+      (`openPlayer(id, { fromStart: true })` → `/watch/[id]?start=0`).
+    - Esqueleto al entrar: el hero con su forma (logo, datos, sinopsis, botones, puntos) y brillo que recorre los
+      bloques (TV); tarjetas sin redondeo y tantas como caben.
+    - Menú superior: letra 15 (antes 17); con el foco, fondo blanco y texto negro.
 
 ### V12.8 — Distribución ⏳
 

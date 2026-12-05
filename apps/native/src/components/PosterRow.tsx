@@ -2,10 +2,11 @@ import { useRef, type ComponentRef } from 'react';
 import { FlatList, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { PosterItem } from '../jellyfin/library';
-import { useContentWidth } from '../theme/tv';
+import { TV_CARD_GAP, useContentWidth } from '../theme/tv';
 import { FocusRow } from './FocusRow';
 import { LandscapeCard } from './LandscapeCard';
 import { PosterCard } from './PosterCard';
+import { RaisedCell } from './RaisedCell';
 
 interface Props {
     title: string;
@@ -24,7 +25,7 @@ interface Props {
 
 /** Margen lateral de las filas y separación entre tarjetas. */
 const ROW_PADDING = 24;
-const ROW_GAP = 14;
+const ROW_GAP = Platform.isTV ? TV_CARD_GAP : 14;
 
 /**
  * Ancho de tarjeta para que quepan `visible` tarjetas en el ancho del
@@ -90,6 +91,8 @@ export function PosterRow({
                     keyExtractor={(item) => item.key}
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.content}
+                    // TV: la tarjeta enfocada, por encima de las vecinas (V12.7i).
+                    CellRendererComponent={Platform.isTV ? RaisedCell : undefined}
                     renderItem={({ item, index }) =>
                         landscape ? (
                             <LandscapeCard
@@ -131,7 +134,7 @@ const styles = StyleSheet.create({
     content: {
         gap: ROW_GAP,
         paddingHorizontal: ROW_PADDING,
-        // Margen para que la tarjeta enfocada (escalada) no se recorte.
-        paddingVertical: 8,
+        // Margen para que la tarjeta enfocada (escalada, elevada y con su sombra) no se recorte.
+        paddingVertical: Platform.isTV ? 14 : 8,
     },
 });

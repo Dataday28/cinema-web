@@ -48,6 +48,8 @@ interface Props {
     onClose: () => void;
     /** Abrir otro episodio en lugar de este (siguiente episodio). */
     onPlayNext: (itemId: string) => void;
+    /** Empezar desde el principio aunque haya una posición guardada (V12.7i, "Desde el inicio"). */
+    fromStart?: boolean;
 }
 
 /** Segundos que los controles siguen visibles tras el último toque o tecla (reproduciendo). */
@@ -104,10 +106,15 @@ interface PlaybackRequest {
  * V12.4: perfil según el aparato, conversión total si falla lo directo y menú
  * propio de audio y subtítulos con preferencias por serie.
  */
-export function PlayerScreen({ session, itemId, onClose, onPlayNext }: Props) {
+export function PlayerScreen({ session, itemId, onClose, onPlayNext, fromStart = false }: Props) {
     const [playback, setPlayback] = useState<NativePlayback | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [request, setRequest] = useState<PlaybackRequest>({ token: 0, forceTranscode: false, applyPreference: true });
+    const [request, setRequest] = useState<PlaybackRequest>({
+        token: 0,
+        forceTranscode: false,
+        applyPreference: true,
+        startSeconds: fromStart ? 0 : undefined,
+    });
     // V12.5: controles propios. Visibles al empezar y con cada toque o tecla del mando.
     const [controlsVisible, setControlsVisible] = useState(true);
     const [controlsToken, setControlsToken] = useState(0);

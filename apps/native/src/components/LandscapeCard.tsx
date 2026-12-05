@@ -4,7 +4,7 @@ import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, View }
 
 import type { PosterItem } from '../jellyfin/library';
 import { useAllowPreferredFocus } from '../context/TvMenu';
-import { SHOW_FOCUS, tvFont } from '../theme/tv';
+import { SHOW_FOCUS, TV_CARD_FOCUS_TRANSFORM, TV_CARD_SHADOW, TV_CARD_SHADOW_FOCUSED, tvFont } from '../theme/tv';
 
 interface Props {
     item: PosterItem;
@@ -46,7 +46,7 @@ function remainingLabel(item: PosterItem): string | undefined {
  * Tarjeta horizontal 16:9 de "Continuar viendo" (móvil V12.6d, TV V12.7a):
  * imagen de la escena, icono de reproducir, barra de progreso, título y cuánto
  * queda. Tocarla reproduce directamente, como en la web. En la TV, el foco la
- * agranda con borde blanco, como los pósters.
+ * agranda y se eleva (sombra y halo), como los pósters (V12.7i).
  */
 export function LandscapeCard({ item, width, onPress, loading = false, hasTVPreferredFocus, onFocusItem }: Props) {
     const allowPreferredFocus = useAllowPreferredFocus();
@@ -75,7 +75,7 @@ export function LandscapeCard({ item, width, onPress, loading = false, hasTVPref
             accessibilityRole="button"
             accessibilityLabel={`Reproducir ${item.title}${detail ? `, ${detail}` : ''}`}
         >
-            <View style={[styles.image, SHOW_FOCUS && focused && styles.imageFocused]}>
+            <View style={[styles.image, SHOW_FOCUS && styles.imageTv, SHOW_FOCUS && focused && styles.imageFocused]}>
                 {source ? (
                     <Image
                         key={source}
@@ -125,21 +125,24 @@ const styles = StyleSheet.create({
         opacity: 0.7,
     },
     cardFocused: {
-        transform: [{ scale: 1.06 }],
+        transform: TV_CARD_FOCUS_TRANSFORM,
     },
     image: {
         aspectRatio: 16 / 9,
         backgroundColor: '#27272a',
         borderRadius: 10,
-        // Borde de foco solo en la TV.
-        borderWidth: SHOW_FOCUS ? 3 : 0,
-        borderColor: 'transparent',
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',
     },
+    // TV (V12.7i): sin borde ni redondeo, con elevación (como los pósters).
+    imageTv: {
+        borderRadius: 0,
+        overflow: 'visible',
+        boxShadow: TV_CARD_SHADOW,
+    },
     imageFocused: {
-        borderColor: '#fff',
+        boxShadow: TV_CARD_SHADOW_FOCUSED,
     },
     placeholder: {
         color: '#a1a1aa',

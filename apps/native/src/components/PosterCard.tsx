@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Platform, Pressable, StyleSheet, Text, View }
 
 import type { PosterItem } from '../jellyfin/library';
 import { useAllowPreferredFocus } from '../context/TvMenu';
-import { SHOW_FOCUS, tvFont } from '../theme/tv';
+import { SHOW_FOCUS, TV_CARD_FOCUS_TRANSFORM, TV_CARD_SHADOW, TV_CARD_SHADOW_FOCUSED, tvFont } from '../theme/tv';
 
 interface Props {
     item: PosterItem;
@@ -46,7 +46,7 @@ export function PosterCard({
             accessibilityRole="button"
             accessibilityLabel={item.subtitle ? `${item.title}, ${item.subtitle}` : item.title}
         >
-            <View style={[styles.poster, SHOW_FOCUS && focused && styles.posterFocused]}>
+            <View style={[styles.poster, SHOW_FOCUS && styles.posterTv, SHOW_FOCUS && focused && styles.posterFocused]}>
                 {item.posterUrl && !imageFailed ? (
                     <Image
                         source={{ uri: item.posterUrl }}
@@ -97,8 +97,10 @@ const styles = StyleSheet.create({
     card: {
         gap: 4,
     },
+    // Por encima de las vecinas de su fila (cuadrícula).
     cardFocused: {
-        transform: [{ scale: 1.06 }],
+        transform: TV_CARD_FOCUS_TRANSFORM,
+        zIndex: 1,
     },
     poster: {
         aspectRatio: 2 / 3,
@@ -110,8 +112,15 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
     },
+    // TV (V12.7i): sin borde ni redondeo, con elevación.
+    posterTv: {
+        borderRadius: 0,
+        borderWidth: 0,
+        overflow: 'visible',
+        boxShadow: TV_CARD_SHADOW,
+    },
     posterFocused: {
-        borderColor: '#fff',
+        boxShadow: TV_CARD_SHADOW_FOCUSED,
     },
     placeholder: {
         color: '#a1a1aa',

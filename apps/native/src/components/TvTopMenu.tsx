@@ -7,7 +7,7 @@ import { Animated, BackHandler, Pressable, StyleSheet, Text, TVFocusGuideView, V
 
 import { useAppSession } from '../context/AppSession';
 import { useTvMenu } from '../context/TvMenu';
-import { TV_SAFE_X, TV_TOP_MENU_HEIGHT, tvFont } from '../theme/tv';
+import { TV_SAFE_X, TV_TOP_MENU_HEIGHT } from '../theme/tv';
 import { ProfilePopover } from './ProfileMenu';
 
 /**
@@ -29,7 +29,7 @@ const ICON_ONLY: Record<string, 'search'> = { search: 'search' };
 /**
  * Menú superior de la TV (V12.7b), como la cabecera de la web: transparente,
  * solo texto (Buscar, solo la lupa), centrado, y el perfil (solo la inicial) a
- * la derecha. El foco se marca con un fondo oscuro redondeado (V12.7b2). Al
+ * la derecha. El foco se marca con fondo blanco y texto negro (V12.7i). Al
  * mover el foco por él se cambia de sección sin pulsar Aceptar, como en Netflix
  * o Prime Video. Se oculta al bajar al contenido y vuelve al subir (`TvMenu`).
  * Recuerda el último elemento enfocado (`autoFocus`): al subir, el foco cae en
@@ -155,7 +155,7 @@ export function TvTopMenu({ state, descriptors, navigateToTab }: BottomTabBarPro
                             >
                                 {({ focused }) =>
                                     icon ? (
-                                        <Ionicons name={icon} size={22} color={focused || active ? '#fff' : '#a1a1aa'} />
+                                        <Ionicons name={icon} size={20} color={focused ? '#000' : active ? '#fff' : '#a1a1aa'} />
                                     ) : (
                                         <Text
                                             style={[styles.label, active && styles.labelActive, focused && styles.labelFocused]}
@@ -232,19 +232,21 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: 6,
     },
-    // Sin bordes ni línea: el foco se marca con un fondo oscuro redondeado.
+    // Sin bordes ni línea: el foco se marca con un fondo blanco redondeado y el
+    // texto en negro (V12.7i; antes, fondo gris oscuro).
     item: {
-        height: 36,
+        height: 32,
         justifyContent: 'center',
-        paddingHorizontal: 16,
-        borderRadius: 18,
+        paddingHorizontal: 14,
+        borderRadius: 16,
     },
     itemFocused: {
-        backgroundColor: 'rgba(63,63,70,0.8)',
+        backgroundColor: '#fff',
     },
+    // V12.7i: algo más pequeño (antes 17).
     label: {
         color: '#a1a1aa',
-        fontSize: tvFont(17),
+        fontSize: 15,
         fontWeight: '600',
     },
     labelActive: {
@@ -252,7 +254,7 @@ const styles = StyleSheet.create({
         fontWeight: '700',
     },
     labelFocused: {
-        color: '#fff',
+        color: '#000',
     },
     avatarButton: {
         borderRadius: 20,

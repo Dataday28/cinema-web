@@ -9,8 +9,9 @@ import {
 
 import type { PosterItem } from '../jellyfin/library';
 import { useTvMenuScroll } from '../context/TvMenu';
-import { TV_TOP_MENU_HEIGHT, useContentWidth } from '../theme/tv';
-import { PosterCard } from './PosterCard';
+import { TV_CARD_GAP, TV_TOP_MENU_HEIGHT, useContentWidth } from '../theme/tv';
+import { PosterCard } from './PosterCard';
+import { RaisedCell } from './RaisedCell';
 
 interface Props {
     items: PosterItem[];
@@ -42,7 +43,7 @@ export interface PosterGridHandle {
 }
 
 const PADDING = 24;
-const GAP = 14;
+const GAP = Platform.isTV ? TV_CARD_GAP : 14;
 
 /**
  * Columnas y ancho de tarjeta de la cuadrícula (también para su esqueleto,
@@ -138,6 +139,8 @@ export function PosterGrid({
             style={belowPreview ? styles.fill : undefined}
             contentContainerStyle={[styles.content, belowPreview && styles.contentBelowPreview]}
             columnWrapperStyle={styles.columns}
+            // TV: la fila con la tarjeta enfocada, por encima de las otras (V12.7i).
+            CellRendererComponent={Platform.isTV ? RaisedCell : undefined}
             // TV: menos pantallas montadas fuera de la vista (por defecto, 21) y de
             // dos en dos filas, para que bajar rápido no bloquee el mando (V12.7c3).
             windowSize={Platform.isTV ? 5 : undefined}
