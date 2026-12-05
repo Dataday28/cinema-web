@@ -736,10 +736,29 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
       fichas de género de color (elegidas por el usuario); OK abre el género en una cuadrícula de pósters y
       Atrás vuelve a las fichas, con el foco en la que se abrió.
     - ✅ Validada la primera versión; ajustes pedidos (f2):
-  - f2. ⏳ Pendiente de validar. Solo películas y series (sin episodios), juntas en una cuadrícula de 4 columnas
+  - f2. ✅ Validada (con f3). Solo películas y series (sin episodios), juntas en una cuadrícula de 4 columnas
     de pósters grandes y juntos (separación 8), sin título ni año. Lo escrito va arriba de los resultados, sin
     caja ni fondo (solo el texto o "Busca películas o series"). Teclado más pequeño (teclas de 30) en cuadrícula exacta de 6 columnas (sin ñ; f3)
     con Espacio, Borrar y Borrar todo (iconos, dos teclas cada uno) en la fila de arriba. Cada género se abre en la misma cuadrícula.
+  - f4. ✅ Validada. Revisión de Mi lista, Servidor e Inicio de sesión en la TV:
+    - Mi lista vacía: en la TV no había nada enfocable (el mando no respondía). Ahora, como en el móvil, icono,
+      texto y botón "Explorar películas".
+    - Inicio de sesión: abría sin foco (`hasTVPreferredFocus` no funciona en los campos de texto) y el primer
+      "abajo" iba a "Cambiar". Usuario va dentro de un `TVFocusGuideView autoFocus` y se le pide el foco al
+      abrir (`requestTVFocus`): el guía se lo pasa al campo con el foco nativo, sin abrir el teclado.
+    - Servidor e Inicio de sesión: cabecera más compacta en la TV (logo 44, título 24) y menos separación en
+      Servidor, para que con un servidor quepa todo (también "Volver"); con más, se desplaza con el foco.
+  - f5. ⏳ Pendiente de validar. Servidores en la red y perfiles guardados (como la app de Jellyfin para TV):
+    - Módulo nativo local `modules/server-discovery`: "Who is JellyfinServer?" por difusión UDP al puerto 7359;
+      si el servidor anuncia una dirección local (127.0.0.1, p. ej. desde el emulador) se usa la IP que respondió.
+      Servidor muestra "En tu red" (buscando…, "Buscar de nuevo"); no repite los que ya están en "Tus servidores"
+      (misma dirección o nombre). Al pulsar uno se comprueba con el SDK y se entra.
+    - Perfiles (`jellyfin-profiles`, cifrado como las sesiones): cada inicio de sesión guarda servidor, usuario y
+      token. Inicio de sesión muestra "¿Quién está viendo?" con los perfiles del servidor (foto de Jellyfin o
+      inicial) y "Otro usuario"; al pulsar uno se valida su token y se entra. Si caducó, se pide solo la
+      contraseña. Mantener pulsado quita el perfil (e invalida su token). Atrás en el formulario vuelve a los
+      perfiles. Las sesiones guardadas de antes pasan a perfiles al arrancar.
+    - Cerrar sesión ya no invalida el token: vuelve a los perfiles para entrar sin contraseña.
   - **g — Miniaturas al saltar con el mando (trickplay).** Al pulsar o mantener izquierda/derecha en la barra se
     ve la miniatura con el tiempo encima de la barra (mismas imágenes que el móvil, V12.6h).
 

@@ -87,24 +87,18 @@ export function MyListScreen({ session, refreshKey }: Props) {
                 }}
             />
         );
-    } else if (state.items.length === 0 && !Platform.isTV) {
+    } else if (state.items.length === 0) {
+        // También en la TV (V12.7f4): con un botón enfocable; sin nada enfocado el mando no responde.
         footer = (
             <View style={styles.empty}>
                 <Ionicons name="bookmark-outline" size={48} color="#52525b" />
                 <Text style={styles.emptyTitle}>Tu lista está vacía</Text>
                 <Text style={styles.emptyText}>
-                    Toca "Mi lista" en cualquier película o serie para guardarla aquí y verla más tarde.
+                    {Platform.isTV ? 'Pulsa' : 'Toca'} "Mi lista" en cualquier película o serie para guardarla aquí y
+                    verla más tarde.
                 </Text>
                 <FocusButton label="Explorar películas" variant="primary" onPress={() => router.navigate('/movies')} />
             </View>
-        );
-    } else if (state.items.length === 0) {
-        footer = (
-            <ScreenStatus
-                status="empty"
-                title="Tu lista está vacía"
-                description="Las películas y series que marques como favoritas en Jellyfin aparecerán aquí."
-            />
         );
     }
 

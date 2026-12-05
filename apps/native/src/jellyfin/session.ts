@@ -27,19 +27,34 @@ export interface StoredSession {
 
 type SessionData = Omit<StoredSession, 'serverUrl'>;
 
+/**
+ * Perfil con el que se inició sesión en un servidor (V12.7f5), como en la app
+ * de Jellyfin para TV: aparece en Inicio de sesión y al pulsarlo se entra sin
+ * escribir la contraseña. Sin token (caducó o se revocó) hay que escribirla.
+ */
+export interface SavedProfile {
+    serverUrl: string;
+    userId: string;
+    username: string;
+    accessToken: string | null;
+    lastUsed: number;
+}
+
 interface StoreData {
     active: string | null;
     servers: SavedServer[];
     sessions: Record<string, SessionData>;
+    profiles: SavedProfile[];
 }
 
 const SERVERS_KEY = 'jellyfin-servers';
 const SESSIONS_KEY = 'jellyfin-sessions';
+const PROFILES_KEY = 'jellyfin-profiles';
 /** Versión anterior (V12.0–V12.1): una sola sesión con su servidor. */
 const LEGACY_SESSION_KEY = 'jellyfin-session';
 const DEVICE_ID_KEY = 'jellyfin-device-id';
 
-let data: StoreData = { active: null, servers: [], sessions: {} };
+let data: StoreData = { active: null, servers: [], sessions: {}, profiles: [] };
 
 function parseJson(raw: string | null): unknown {
     if (!raw) return null;
@@ -71,6 +86,54 @@ function parseSessions(value: unknown): Record<string, SessionData> {
     return sessions;
 }
 
+function parseProfiles(value: unknown): SavedProfile[] {
+    if (!Array.isArray(value)) return [];
+
+    return value.flatMap((item: Partial<SavedProfile> | null) =>
+        item?.serverUrl && item.userId
+            ? [
+                  {
+                      serverUrl: item.serverUrl,
+                      userId: item.userId,
+                      username: item.username ?? '',
+                      accessToken: item.accessToken ?? null,
+                      lastUsed: typeof item.lastUsed === 'number' ? item.lastUsed : 0,
+                  },
+              ]
+            : []
+    );
+}
+
+async function persistProfiles(): Promise<void> {
+    try {
+        await SecureStore.setItemAsync(PROFILES_KEY, JSON.stringify(data.profiles));
+    } catch {
+        // Sin almacenamiento: los perfiles solo duran hasta cerrar la app.
+    }
+}
+
+/** Guarda (o actualiza) el perfil de una sesión iniciada. */
+function rememberProfile(session: StoredSession): void {
+    const others = data.profiles.filter(
+        (profile) => !(profile.serverUrl === session.serverUrl && profile.userId === session.userId)
+    );
+
+    data = {
+        ...data,
+        profiles: [
+            {
+                serverUrl: session.serverUrl,
+                userId: session.userId,
+                username: session.username,
+                accessToken: session.accessToken,
+                lastUsed: Date.now(),
+            },
+            ...others,
+        ],
+    };
+    void persistProfiles();
+}
+
 async function persistServers(): Promise<void> {
     try {
         await SecureStore.setItemAsync(
@@ -92,10 +155,11 @@ async function persistSessions(): Promise<void> {
 
 /** Lee servidores y sesiones guardados. Llamar una vez al arrancar. */
 export async function loadStore(): Promise<void> {
-    const [serversRaw, sessionsRaw, legacyRaw] = await Promise.all([
+    const [serversRaw, sessionsRaw, legacyRaw, profilesRaw] = await Promise.all([
         SecureStore.getItemAsync(SERVERS_KEY),
         SecureStore.getItemAsync(SESSIONS_KEY),
         SecureStore.getItemAsync(LEGACY_SESSION_KEY),
+        SecureStore.getItemAsync(PROFILES_KEY),
     ]);
 
     const stored = parseJson(serversRaw) as { active?: unknown; servers?: unknown } | null;
@@ -104,13 +168,27 @@ export async function loadStore(): Promise<void> {
         active: typeof stored?.active === 'string' ? stored.active : null,
         servers: parseSavedServers(stored?.servers),
         sessions: parseSessions(parseJson(sessionsRaw)),
+        profiles: parseProfiles(parseJson(profilesRaw)),
     };
+
+    // Perfiles (V12.7f5): las sesiones abiertas antes de existir pasan a ser perfiles.
+    let profilesChanged = false;
+
+    for (const [serverUrl, session] of Object.entries(data.sessions)) {
+        if (!data.profiles.some((profile) => profile.serverUrl === serverUrl && profile.userId === session.userId)) {
+            data.profiles.push({ serverUrl, ...session, lastUsed: 0 });
+            profilesChanged = true;
+        }
+    }
+
+    if (profilesChanged) await persistProfiles();
 
     // Migración: quien ya había iniciado sesión sigue dentro sin volver a escribir nada.
     const legacy = parseJson(legacyRaw) as Partial<StoredSession> | null;
 
     if (legacy?.serverUrl && legacy.accessToken && legacy.userId) {
         data = {
+            ...data,
             active: data.active ?? legacy.serverUrl,
             servers: rememberServer(data.servers, { address: legacy.serverUrl }, Date.now()),
             sessions: {
@@ -162,7 +240,7 @@ export function updateSavedServerInfo(address: string, info: { name?: string; ve
     void persistServers();
 }
 
-/** Olvida el servidor y su sesión. */
+/** Olvida el servidor, su sesión y sus perfiles. */
 export function forgetSavedServer(address: string): void {
     const { [address]: _removed, ...sessions } = data.sessions;
 
@@ -170,10 +248,12 @@ export function forgetSavedServer(address: string): void {
         active: data.active === address ? null : data.active,
         servers: forgetServer(data.servers, address),
         sessions,
+        profiles: data.profiles.filter((profile) => profile.serverUrl !== address),
     };
 
     void persistServers();
     void persistSessions();
+    void persistProfiles();
 }
 
 export function getServerSession(address: string): StoredSession | null {
@@ -182,11 +262,13 @@ export function getServerSession(address: string): StoredSession | null {
     return session ? { serverUrl: address, ...session } : null;
 }
 
+/** Sesión abierta en el servidor; también queda como perfil (V12.7f5). */
 export function saveServerSession(session: StoredSession): void {
     const { serverUrl, ...rest } = session;
 
     data = { ...data, sessions: { ...data.sessions, [serverUrl]: rest } };
     void persistSessions();
+    rememberProfile(session);
 }
 
 export function clearServerSession(address: string): void {
@@ -196,6 +278,33 @@ export function clearServerSession(address: string): void {
 
     data = { ...data, sessions };
     void persistSessions();
+}
+
+/** Perfiles guardados de un servidor, el más reciente primero. */
+export function getServerProfiles(address: string): SavedProfile[] {
+    return data.profiles
+        .filter((profile) => profile.serverUrl === address)
+        .sort((a, b) => b.lastUsed - a.lastUsed);
+}
+
+/** El token del perfil ya no vale (caducó o se revocó): habrá que escribir la contraseña. */
+export function clearProfileToken(address: string, userId: string): void {
+    data = {
+        ...data,
+        profiles: data.profiles.map((profile) =>
+            profile.serverUrl === address && profile.userId === userId ? { ...profile, accessToken: null } : profile
+        ),
+    };
+    void persistProfiles();
+}
+
+/** Quita un perfil de la lista. */
+export function removeProfile(address: string, userId: string): void {
+    data = {
+        ...data,
+        profiles: data.profiles.filter((profile) => !(profile.serverUrl === address && profile.userId === userId)),
+    };
+    void persistProfiles();
 }
 
 /** Id de dispositivo estable para Jellyfin (identifica la app en el panel de sesiones). */

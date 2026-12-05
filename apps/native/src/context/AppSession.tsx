@@ -13,8 +13,8 @@ import {
 
 import { useConnection, type ConnectionState } from '../hooks/useConnection';
 import { initJellyfin, setActiveServer, setJellyfinErrorHandlers } from '../jellyfin/client';
-import { logout as endSession } from '../jellyfin/library';
 import {
+    clearProfileToken,
     clearServerSession,
     forgetSavedServer,
     getActiveServer,
@@ -115,18 +115,21 @@ export function AppSessionProvider({ connectionEnabled, children }: ProviderProp
     }, []);
 
     const expireSession = useCallback(() => {
-        if (session) clearServerSession(session.serverUrl);
+        if (session) {
+            clearServerSession(session.serverUrl);
+            // El perfil sigue en la lista, pero habrá que escribir la contraseña.
+            clearProfileToken(session.serverUrl, session.userId);
+        }
 
         setSession(null);
         setLoginNotice('Tu sesión ha caducado. Vuelve a iniciar sesión.');
     }, [session]);
 
+    // Cerrar sesión (V12.7f5): vuelve a Inicio de sesión, donde queda el perfil
+    // para volver a entrar sin contraseña. El token solo se invalida al quitar el perfil.
     const logout = useCallback(() => {
         if (!session) return;
 
-        endSession(session).catch(() => {
-            // Servidor caído: la sesión local se borra igual.
-        });
         clearServerSession(session.serverUrl);
         setSession(null);
         setLoginNotice(undefined);

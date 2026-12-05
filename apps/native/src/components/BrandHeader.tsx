@@ -1,14 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { tvFont } from '../theme/tv';
 
-/** Logo (el triángulo rojo del icono), título y subtítulo de Servidor e Inicio de sesión. */
+/**
+ * Logo (el triángulo rojo del icono), título y subtítulo de Servidor e Inicio de sesión.
+ * En la TV, más compacto (V12.7f4) para que la pantalla quepa sin desplazarse.
+ */
 export function BrandHeader({ title, subtitle }: { title: string; subtitle: string }) {
     return (
         <View style={styles.header}>
             <View style={styles.logo} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Ionicons name="play" size={34} color="#dc2626" style={styles.logoIcon} />
+                <Ionicons name="play" size={Platform.isTV ? 24 : 34} color="#dc2626" style={styles.logoIcon} />
             </View>
             <Text style={styles.title} accessibilityRole="header">
                 {title}
@@ -24,13 +27,13 @@ const styles = StyleSheet.create({
         gap: 6,
     },
     logo: {
-        width: 64,
-        height: 64,
-        borderRadius: 16,
+        width: Platform.isTV ? 44 : 64,
+        height: Platform.isTV ? 44 : 64,
+        borderRadius: Platform.isTV ? 12 : 16,
         backgroundColor: '#fff',
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: 10,
+        marginBottom: Platform.isTV ? 4 : 10,
     },
     // El triángulo pesa a la izquierda: se centra a ojo.
     logoIcon: {
@@ -38,7 +41,7 @@ const styles = StyleSheet.create({
     },
     title: {
         color: '#fff',
-        fontSize: tvFont(28),
+        fontSize: Platform.isTV ? 24 : 28,
         fontWeight: '700',
         textAlign: 'center',
     },

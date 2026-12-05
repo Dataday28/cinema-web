@@ -1,4 +1,4 @@
-import { endServerSession, login as coreLogin } from '@jellyfin-cinema/core/jellyfin/auth';
+import { endServerSession, login as coreLogin, validateSession } from '@jellyfin-cinema/core/jellyfin/auth';
 import {
     getContinueWatching,
     getFeaturedLibraryItems,
@@ -13,7 +13,7 @@ import type { MediaItem } from '@jellyfin-cinema/core/types/media';
 import { selectGenres } from '@jellyfin-cinema/core/utils/genreSelection';
 
 import { setActiveServer } from './client';
-import type { StoredSession } from './session';
+import type { SavedProfile, StoredSession } from './session';
 
 /**
  * Capa de la app sobre los servicios compartidos (`@jellyfin-cinema/core`):
@@ -40,6 +40,29 @@ export async function login(serverUrl: string, username: string, password: strin
     const session = await coreLogin(username, password);
 
     return { serverUrl, ...session };
+}
+
+/**
+ * Entra con un perfil guardado (V12.7f5): comprueba que su token sigue valiendo.
+ * Lanza el error del SDK (401 si caducó o se revocó; de red si no responde).
+ */
+export async function resumeProfile(profile: SavedProfile): Promise<StoredSession> {
+    if (!profile.accessToken) throw new Error('El perfil no tiene sesión guardada');
+
+    setActiveServer(profile.serverUrl);
+    await validateSession(profile.accessToken);
+
+    return {
+        serverUrl: profile.serverUrl,
+        accessToken: profile.accessToken,
+        userId: profile.userId,
+        username: profile.username,
+    };
+}
+
+/** Foto del perfil del usuario (si no tiene, la petición falla y se muestra su inicial). */
+export function getUserImageUrl(serverUrl: string, userId: string): string {
+    return `${serverUrl}/Users/${userId}/Images/Primary?height=160&quality=90`;
 }
 
 /** Invalida el token en el servidor. Best-effort: la sesión local se borra igual. */

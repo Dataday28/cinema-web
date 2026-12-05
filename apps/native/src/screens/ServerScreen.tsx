@@ -1,9 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { checkServers, findServer, type FoundServer } from '@jellyfin-cinema/core/jellyfin/discovery';
-import type { SavedServer } from '@jellyfin-cinema/core/jellyfin/servers';
+import { normalizeServerAddress, type SavedServer } from '@jellyfin-cinema/core/jellyfin/servers';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import { Alert, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+    ActivityIndicator,
+    Alert,
+    BackHandler,
+    KeyboardAvoidingView,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+} from 'react-native';
+
+import { discoverServers, type DiscoveredServer } from '../../modules/server-discovery';
 
 import { BrandHeader } from '../components/BrandHeader';
 import { Field } from '../components/Field';
@@ -36,6 +49,61 @@ export function ServerScreen({ onSelect, onForget, onBack }: Props) {
     const [address, setAddress] = useState(servers.length === 0 ? DEV_SUGGESTION : '');
     const [searching, setSearching] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // Servidores en la red local (V12.7f5), como la app de Jellyfin para TV.
+    const [discovered, setDiscovered] = useState<DiscoveredServer[]>([]);
+    const [discovering, setDiscovering] = useState(true);
+    const [scan, setScan] = useState(0);
+    const [connectingTo, setConnectingTo] = useState<string | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        setDiscovering(true);
+        discoverServers()
+            .then((found) => {
+                if (!cancelled) setDiscovered(found);
+            })
+            .catch(() => {
+                // Sin red o sin permiso: solo no hay sugerencias.
+            })
+            .finally(() => {
+                if (!cancelled) setDiscovering(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [scan]);
+
+    // Los que ya están en "Tus servidores" (misma dirección o mismo nombre) no se repiten.
+    const savedAddresses = new Set(servers.map((server) => server.address));
+    const savedNames = new Set(servers.flatMap((server) => (server.name ? [server.name] : [])));
+    const nearby = discovered.filter(
+        (server) =>
+            !savedAddresses.has(normalizeServerAddress(server.address) ?? server.address) &&
+            !(server.name && savedNames.has(server.name))
+    );
+
+    const connectDiscovered = async (server: DiscoveredServer) => {
+        if (connectingTo) return;
+
+        setConnectingTo(server.id);
+        setError(null);
+
+        try {
+            const found = await findServer(getJellyfinSdk(), server.address);
+
+            if (found) {
+                onSelect(found);
+                return;
+            }
+        } catch {
+            // Se informa abajo.
+        }
+
+        setConnectingTo(null);
+        setError(`No se pudo conectar con ${server.name || server.address}. Inténtalo de nuevo.`);
+    };
 
     // Comprobar qué servidores guardados responden (y actualizar nombre/versión).
     useEffect(() => {
@@ -147,6 +215,67 @@ export function ServerScreen({ onSelect, onForget, onBack }: Props) {
                             ))}
                         </View>
                     )}
+
+                    <View style={styles.section}>
+                        <View style={styles.sectionHeader}>
+                            <Text style={styles.sectionTitle}>En tu red</Text>
+                            {discovering ? (
+                                <ActivityIndicator size="small" color="#a1a1aa" />
+                            ) : (
+                                <Pressable
+                                    onPress={() => setScan((value) => value + 1)}
+                                    accessibilityRole="button"
+                                    style={({ focused, pressed }) => [
+                                        styles.rescan,
+                                        ((SHOW_FOCUS && focused) || pressed) && styles.backFocused,
+                                    ]}
+                                >
+                                    <Ionicons name="refresh" size={14} color="#d4d4d8" />
+                                    <Text style={styles.rescanText}>Buscar de nuevo</Text>
+                                </Pressable>
+                            )}
+                        </View>
+
+                        {nearby.map((server, index) => (
+                            <Pressable
+                                key={server.id}
+                                onPress={() => void connectDiscovered(server)}
+                                hasTVPreferredFocus={Platform.isTV && servers.length === 0 && index === 0}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Conectar a ${server.name || server.address}`}
+                                style={({ focused, pressed }) => [
+                                    styles.server,
+                                    ((SHOW_FOCUS && focused) || pressed) && styles.serverFocused,
+                                ]}
+                            >
+                                <View style={[styles.serverIcon, styles.nearbyIcon]}>
+                                    <Ionicons name="wifi" size={20} color="#fff" />
+                                </View>
+                                <View style={styles.serverInfo}>
+                                    <Text style={styles.serverName} numberOfLines={1}>
+                                        {server.name || server.address}
+                                    </Text>
+                                    <Text style={styles.serverMeta} numberOfLines={1}>
+                                        {server.address}
+                                    </Text>
+                                </View>
+                                {connectingTo === server.id ? (
+                                    <ActivityIndicator color="#fff" />
+                                ) : (
+                                    <Ionicons name="chevron-forward" size={20} color="#71717a" />
+                                )}
+                            </Pressable>
+                        ))}
+
+                        {!discovering && nearby.length === 0 && (
+                            <Text style={styles.hint}>
+                                {discovered.length > 0
+                                    ? 'Los servidores de tu red ya están en tu lista.'
+                                    : 'No se encontraron servidores. Comprueba que Jellyfin esté encendido y en la misma red, o escribe su dirección abajo.'}
+                            </Text>
+                        )}
+                        {discovering && nearby.length === 0 && <Text style={styles.hint}>Buscando servidores de Jellyfin…</Text>}
+                    </View>
 
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>Añadir servidor</Text>
@@ -293,10 +422,35 @@ const styles = StyleSheet.create({
     content: {
         width: '100%',
         maxWidth: 560,
-        gap: 32,
+        // TV (V12.7f4): más junto, para que quepa todo (también "Volver") sin desplazarse.
+        gap: Platform.isTV ? 20 : 32,
     },
     section: {
         gap: 10,
+    },
+    sectionHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        minHeight: 28,
+    },
+    rescan: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
+        borderRadius: 6,
+        borderWidth: 2,
+        borderColor: 'transparent',
+    },
+    rescanText: {
+        color: '#d4d4d8',
+        fontSize: tvFont(12),
+        fontWeight: '600',
+    },
+    nearbyIcon: {
+        backgroundColor: 'rgba(255,255,255,0.12)',
     },
     sectionTitle: {
         color: '#a1a1aa',

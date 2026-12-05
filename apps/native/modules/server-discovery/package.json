@@ -1,0 +1,7 @@
+{
+  "name": "server-discovery",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Módulo nativo local: busca servidores de Jellyfin en la red local (Android)",
+  "main": "index.ts"
+}
