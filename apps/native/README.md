@@ -40,14 +40,32 @@ a `localhost:8081`, que sí pasa por `adb reverse`: menú de desarrollo (Ctrl+M)
 ```powershell
 cd android; .\gradlew.bat assembleRelease "-PreactNativeArchitectures=arm64-v8a,armeabi-v7a"; cd ..
 adb connect <IP-de-la-TV>:5555                    # TV: depuración por red activada
-adb -s <dispositivo> install -r android\app\build\outputs\apk\release\app-release.apk
+adb -s <dispositivo> install -r androidppuild\outputspkeleasepp-release.apk
 ```
 
 - La **TV del usuario es solo de 32 bits** (`armeabi-v7a`): incluir siempre esa arquitectura.
 - Servidor desde los aparatos: la IP del PC en la red local (`http://IP:8096`), no `10.0.2.2`.
 - En el móvil (OnePlus/Oppo) la primera instalación por USB puede fallar sin mensaje hasta confirmarla en
   pantalla; basta con repetir `adb install`.
-- La APK de prueba se firma con la clave de depuración. La firma propia (*keystore*) llega en la V12.8.
+
+## Versión y firma (V12.8)
+
+- **Versión:** `version` (la que se ve, `1.0.0`) y `android.versionCode` (entero, `100`) de `app.json`. Para cada
+  APK que se reparta: subir los dos (p. ej. `1.0.1` y `101`) y volver a hacer `npx expo prebuild --platform android`.
+  Android no instala encima una APK con `versionCode` menor.
+- **Firma propia:** `assembleRelease` firma con la clave de la app (`plugins/withReleaseSigning.js`); `assembleDebug`
+  sigue con la de pruebas. La clave **no está en el repositorio**:
+  - el almacén, en `%USERPROFILE%\.jellyfin-cinema\jellyfin-cinema-release.jks` (alias `jellyfin-cinema`);
+  - sus datos, en `%USERPROFILE%\.gradle\gradle.properties`: `JELLYFIN_CINEMA_STORE_FILE`,
+    `JELLYFIN_CINEMA_STORE_PASSWORD`, `JELLYFIN_CINEMA_KEY_ALIAS` y `JELLYFIN_CINEMA_KEY_PASSWORD`.
+  - Sin esas propiedades, `assembleRelease` se detiene con un aviso.
+- **Copia de seguridad** del `.jks` y de su contraseña fuera del PC. Si se pierden, las actualizaciones no se pueden
+  instalar encima: habría que desinstalar la app en cada aparato y crear una clave nueva.
+- Una APK firmada con otra clave (p. ej. la de pruebas) no se instala encima de la firmada
+  (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`): hay que desinstalar antes, y se pierden servidores y perfiles guardados.
+- Comprobar la firma: `apksigner verify --print-certs android\app\build\outputs\apk\release\app-release.apk`
+  (en `build-tools` del SDK) → `CN=Jellyfin Cinema`.
+- Antes de repartir una versión: [`docs/checklist-app.md`](../../docs/checklist-app.md).
 
 ## Estructura (Expo Router, V12.3)
 
@@ -56,7 +74,8 @@ adb -s <dispositivo> install -r android\app\build\outputs\apk\release\app-releas
 - `src/context/AppSession.tsx`: servidor activo, sesión, sesión caducada y conexión.
 - `src/screens/`, `src/components/`, `src/hooks/`, `src/jellyfin/`: pantallas, componentes, hooks y la capa sobre
   `@jellyfin-cinema/core`.
-- `plugins/withLongPathCmake.js`: plugin local de Expo (ver abajo).
+- `plugins/withLongPathCmake.js` y `plugins/withReleaseSigning.js`: plugins locales de Expo (ver abajo y "Versión y
+  firma").
 - `modules/device-codecs/`: módulo nativo local (Kotlin) que informa de los decodificadores y del audio en
   *passthrough* del aparato; con eso `core/jellyfin/exoPlayerProfile` arma el perfil que se envía a Jellyfin.
   `npx create-expo-module --local` se quedaba colgado en Windows, así que se escribió a mano siguiendo la estructura
