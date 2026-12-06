@@ -1,6 +1,6 @@
 # Jellyfin Cinema — app nativa (Android móvil y Android TV)
 
-Prueba de concepto (V12.0). Plan completo en [`docs/plan-react-native.md`](../../docs/plan-react-native.md).
+**Versión 1.0.0** (V12.8). Resumen del proyecto en el [README de la raíz](../../README.md); plan completo en [`docs/plan-react-native.md`](../../docs/plan-react-native.md).
 
 - **Expo SDK 58** + **`react-native-tvos` 0.88** (React Native 0.88.1, React 19.3).
 - **Una sola APK** para móvil y TV: el plugin `@react-native-tvos/config-tv` (`isTV: true` en `app.json`) añade

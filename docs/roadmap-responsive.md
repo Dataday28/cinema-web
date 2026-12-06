@@ -797,15 +797,16 @@ Decisiones del usuario: **Expo Router** y **pestañas abajo** en el móvil (en l
     reproductor ni sin sesión. Mientras se ve, `useAppActive` es `false`: se detienen los tráileres y el hero no
     cambia de destacado.
 
-### V12.8 — Distribución 🟡 en curso
-- **a. Firma y versión (pendiente de validar).** App **1.0.0** (`version` y `android.versionCode` 100 en
+### V12.8 — Distribución ✅ validada (app 1.0.0)
+- **a. Firma y versión (validada).** App **1.0.0** (`version` y `android.versionCode` 100 en
   `app.json`). `assembleRelease` se firma con la clave propia (`plugins/withReleaseSigning.js`, `CN=Jellyfin
   Cinema`); la clave y sus contraseñas, fuera del repositorio (`%USERPROFILE%\.jellyfin-cinema` y
   `%USERPROFILE%\.gradle\gradle.properties`); sin ellas la compilación se detiene. Por el cambio de firma se
   desinstaló una vez la app (con permiso del usuario) en el emulador, el móvil y las dos TV (192.168.100.11 y
   la nueva 192.168.100.18) y se instaló la 1.0.0: hay que volver a iniciar sesión. Instrucciones en
   `apps/native/README.md` ("Versión y firma").
-- **b. Checklist de regresión:** `docs/checklist-app.md` (pendiente de repasar en los aparatos reales).
+- **b. Checklist de regresión:** `docs/checklist-app.md`. 1.0.0 probada por el usuario en sus aparatos reales
+  (TV y móvil) tras volver a iniciar sesión: todo funciona.
 
 ## Riesgos conocidos
 

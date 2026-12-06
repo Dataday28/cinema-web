@@ -2,7 +2,7 @@
 
 Cliente web para explorar y reproducir una biblioteca de películas y series alojada en Jellyfin. Construido con React, TypeScript y Vite, con una interfaz en español inspirada en las plataformas de streaming y un reproductor integrado.
 
-**Versión 1.0.0** — pensada para navegadores de escritorio. Los cambios de cada versión están en [CHANGELOG.md](./CHANGELOG.md).
+**Versión 1.2.0** — escritorio, móvil y modo TV. Los cambios de cada versión están en [CHANGELOG.md](./CHANGELOG.md).
 
 <!-- ![Vista de la aplicación](./demo.png) -->
 
